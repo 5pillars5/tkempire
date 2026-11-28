@@ -8,8 +8,11 @@ on:
       - 'api/imperian/**'
       - 'assets/js/imperian-portal.js'
       - 'tests/imperian-*.test.js'
+      - 'tests/helpers/imperian-auth-db.js'
+      - 'migrations/imperian-auth-v1.sql'
       - 'docs/imperian-*.md'
       - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/imperian-crypto-portal.yml'
   workflow_dispatch:
 permissions:
@@ -26,10 +29,12 @@ jobs:
         with:
           node-version: '22'
       - name: Install fixed wallet verification dependency
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check syntax
         run: |
           node --check lib/imperian-auth.js
+          node --check lib/imperian-auth-store.js
+          node --check lib/imperian-auth-handlers.js
           node --check lib/imperian-settlement.js
           node --check lib/imperian-pricing-policy.js
           node --check api/imperian/challenge.js
@@ -37,4 +42,33 @@ jobs:
           node --check api/imperian/availability.js
           node --check assets/js/imperian-portal.js
       - name: Verify isolated pricing, wallet sign-in and settlement proofs
-        run: node --test tests/imperian-pricing-policy.test.js tests/imperian-payment-portal.test.js
+        run: node --test tests/imperian-pricing-policy.test.js tests/imperian-payment-portal.test.js tests/imperian-durable-auth.test.js
+  postgres-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: imperian-ci-only
+          POSTGRES_DB: imperian_auth_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify actual PostgreSQL multi-connection nonce and revocation behavior
+        env:
+          IMPERIAN_AUTH_TEST_DATABASE_URL: postgres://postgres:imperian-ci-only@127.0.0.1:5432/imperian_auth_test
+        run: node --test tests/imperian-durable-auth.test.js

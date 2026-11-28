@@ -154,7 +154,13 @@ test('preview has no payable address, active purchase or trading execution',()=>
 
 test('EOA login verifies exact signed challenge and never grants paid access',async()=>{
  const {Wallet}=require('ethers');
- const prev={secret:process.env.IMPERIAN_SESSION_SECRET,hosts:process.env.IMPERIAN_ALLOWED_HOSTS};
+ const {openTestDb}=require('./helpers/imperian-auth-db.js');
+ const {PgAuthStore}=require('../lib/imperian-auth-store.js');
+ const db=await openTestDb();
+ const {challenge,session}=require('../lib/imperian-auth-handlers.js').createHandlers({storeFactory:()=>new PgAuthStore(db)});
+ const prev={secret:process.env.IMPERIAN_SESSION_SECRET,hosts:process.env.IMPERIAN_ALLOWED_HOSTS,
+  enabled:process.env.IMPERIAN_DURABLE_AUTH_ENABLED};
+ process.env.IMPERIAN_DURABLE_AUTH_ENABLED='1';
  process.env.IMPERIAN_SESSION_SECRET='z'.repeat(72);
  process.env.IMPERIAN_ALLOWED_HOSTS='tkempire.io';
  try{
@@ -182,6 +188,8 @@ test('EOA login verifies exact signed challenge and never grants paid access',as
  }finally{
   if(prev.secret===undefined)delete process.env.IMPERIAN_SESSION_SECRET;else process.env.IMPERIAN_SESSION_SECRET=prev.secret;
   if(prev.hosts===undefined)delete process.env.IMPERIAN_ALLOWED_HOSTS;else process.env.IMPERIAN_ALLOWED_HOSTS=prev.hosts;
+  if(prev.enabled===undefined)delete process.env.IMPERIAN_DURABLE_AUTH_ENABLED;else process.env.IMPERIAN_DURABLE_AUTH_ENABLED=prev.enabled;
+  await db.close();
  }
 });
 

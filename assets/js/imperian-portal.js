@@ -74,7 +74,8 @@ connect.addEventListener('click',async()=>{
  }finally{connect.disabled=false;}
 });
 disconnect.addEventListener('click',async()=>{
- try{await json('/api/imperian/session','DELETE');}catch{}
+ try{await json('/api/imperian/session','DELETE');}
+ catch{report('Sign-out could not be confirmed. Please retry.');return;}
  setAuth(null);report('Signed out of Imperian website session.');
 });
 if(window.ethereum&&window.ethereum.on){
