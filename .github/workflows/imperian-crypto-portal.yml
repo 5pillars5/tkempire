@@ -10,8 +10,10 @@ on:
       - 'tests/imperian-*.test.js'
       - 'tests/helpers/imperian-auth-db.js'
       - 'tests/helpers/imperian-auth-ci-*.js'
+      - 'tests/helpers/imperian-membership-db.js'
       - 'tests/imperian-auth-postgres-recovery.cjs'
       - 'migrations/imperian-auth-v1.sql'
+      - 'migrations/imperian-membership-v1.sql'
       - 'docs/imperian-*.md'
       - 'package.json'
       - 'package-lock.json'
@@ -37,14 +39,44 @@ jobs:
           node --check lib/imperian-auth.js
           node --check lib/imperian-auth-store.js
           node --check lib/imperian-auth-handlers.js
+          node --check lib/imperian-membership-store.js
           node --check lib/imperian-settlement.js
           node --check lib/imperian-pricing-policy.js
           node --check api/imperian/challenge.js
           node --check api/imperian/session.js
           node --check api/imperian/availability.js
           node --check assets/js/imperian-portal.js
-      - name: Verify isolated pricing, wallet sign-in and settlement proofs
-        run: node --test tests/imperian-pricing-policy.test.js tests/imperian-payment-portal.test.js tests/imperian-durable-auth.test.js tests/imperian-auth-ci-safety.test.js
+      - name: Verify isolated pricing, wallet sign-in, settlement and membership storage
+        run: node --test tests/imperian-pricing-policy.test.js tests/imperian-payment-portal.test.js tests/imperian-durable-auth.test.js tests/imperian-auth-ci-safety.test.js tests/imperian-membership.test.js
+  postgres-membership:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: membership-ci-only-admin
+          POSTGRES_DB: imperian_membership_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify membership transactions with separate writer, reader and revocation roles
+        env:
+          IMPERIAN_MEMBERSHIP_TEST_DATABASE_URL: postgres://postgres:membership-ci-only-admin@127.0.0.1:5432/imperian_membership_test
+        run: node --test tests/imperian-membership.test.js
   postgres-auth:
     runs-on: ubuntu-latest
     timeout-minutes: 8
