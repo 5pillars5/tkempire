@@ -88,11 +88,14 @@ it does not revoke already-issued opaque sessions. Revoke those in the database 
 
 The local suite executes the actual migration and store SQL using PGlite, including
 file-backed restart tests. PGlite is a development dependency, never the production store.
-The proposed postgres-auth CI job runs the same cases using an ephemeral PostgreSQL 16
-service with a real four-connection pool and CI-only credentials. It refuses non-loopback
-test database URLs and never consumes IMPERIAN_AUTH_DATABASE_URL. That CI job has not run
-while this remains an unpushed local proposal. Pin the service image digest in release CI
-after selecting the supported provider/version.
+The published postgres-auth protocol job passed 15 tests on the durable-auth heads
+3366151 (#54) and 6f14d05 (#55); their offline suites passed 41 tests. That original job
+used an administrator account and reopened client pools rather than restarting the server.
+The restricted-role and recovery CI proposal now routes application statements through
+the restricted login and adds actual Docker stop/start and pg_dump/pg_restore checks.
+See docs/imperian-auth-recovery-ci-v1.md. Those new GitHub checks have not run while this
+proposal remains unpushed. They use only disposable loopback CI services and never consume
+IMPERIAN_AUTH_DATABASE_URL. Pin the PostgreSQL image digest before release CI.
 
 This closes only nonce replay and current-session revocation scaffolding. Abuse/rate
 limits, EIP-1271 contract wallets, account storage, key-management policy, protected

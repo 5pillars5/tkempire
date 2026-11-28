@@ -19,7 +19,8 @@ after(async()=>{if(db)await db.close();for(const [k,v] of Object.entries(previou
  if(v===undefined)delete process.env[k];else process.env[k]=v;
 }});
 function res(){return {headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(d){this.data=d;return this;}};}
-function handlers(store=new PgAuthStore(db)){return createHandlers({storeFactory:()=>store});}
+function store(){return new PgAuthStore({query:(...args)=>(db.authQuery||db.query)(...args)});}
+function handlers(authStore=store()){return createHandlers({storeFactory:()=>authStore});}
 async function issue(h=handlers()){
  const r=res();await h.challenge({method:'POST',headers},r);assert.equal(r.code,200);
  const cookie=r.headers['Set-Cookie'].split(';')[0];
@@ -82,22 +83,22 @@ test('an unpersisted or wrong-domain signed challenge cannot create a session',a
  assert.equal(r.code,403);assert.equal((await login(i)).code,200);
 });
 test('a failed session insert rolls back nonce consumption',async()=>{
- const i=await issue(),s=new PgAuthStore(db),id='a'.repeat(64);
+ const i=await issue(),s=store(),id='a'.repeat(64);
  await db.query(`INSERT INTO imperian_auth.sessions (session_hash,wallet_address,domain,expires_at)
   VALUES ($1,$2,$3,clock_timestamp()+interval '1 hour')`,[hash(id),wallet.address.toLowerCase(),headers.host]);
  await assert.rejects(s.exchange(i.challenge,wallet.address.toLowerCase(),id));
  assert.equal(await s.exchange(i.challenge,wallet.address.toLowerCase(),'b'.repeat(64)),true);
 });
-test('session and consumed nonce survive database restart and new handlers',async()=>{
- const i=await issue(),r=await login(i),cookie=sessionCookie(r);await db.restart();
+test('session and consumed nonce survive store reopen and new handlers',async()=>{
+ const i=await issue(),r=await login(i),cookie=sessionCookie(r);await db.reopen();
  assert.equal((await read(cookie)).data.status,'wallet_authenticated');
  assert.equal((await login(i)).code,403);
 });
-test('logout revokes a copied cookie across handlers and database restart',async()=>{
+test('logout revokes a copied cookie across handlers and store reopen',async()=>{
  const cookie=sessionCookie(await login(await issue()));
  assert.equal((await revoke(cookie)).code,200);
  assert.equal((await read(cookie)).data.status,'not_authenticated');
- await db.restart();assert.equal((await read(cookie)).data.status,'not_authenticated');
+ await db.reopen();assert.equal((await read(cookie)).data.status,'not_authenticated');
  assert.equal((await revoke(cookie)).code,200);
 });
 test('expired database session is denied before cookie max age',async()=>{
