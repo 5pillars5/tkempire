@@ -11,6 +11,9 @@ on:
       - 'tests/helpers/imperian-auth-db.js'
       - 'tests/helpers/imperian-auth-ci-*.js'
       - 'tests/helpers/imperian-membership-db.js'
+      - 'tests/helpers/imperian-membership-ci-control.js'
+      - 'tests/helpers/imperian-membership-recovery-fixture.js'
+      - 'tests/imperian-membership-postgres-recovery.cjs'
       - 'tests/imperian-auth-postgres-recovery.cjs'
       - 'migrations/imperian-auth-v1.sql'
       - 'migrations/imperian-membership-v1.sql'
@@ -40,6 +43,9 @@ jobs:
           node --check lib/imperian-auth-store.js
           node --check lib/imperian-auth-handlers.js
           node --check lib/imperian-membership-store.js
+          node --check tests/imperian-membership-postgres-recovery.cjs
+          node --check tests/helpers/imperian-membership-ci-control.js
+          node --check tests/helpers/imperian-membership-recovery-fixture.js
           node --check lib/imperian-settlement.js
           node --check lib/imperian-pricing-policy.js
           node --check api/imperian/challenge.js
@@ -47,7 +53,40 @@ jobs:
           node --check api/imperian/availability.js
           node --check assets/js/imperian-portal.js
       - name: Verify isolated pricing, wallet sign-in, settlement and membership storage
-        run: node --test tests/imperian-pricing-policy.test.js tests/imperian-payment-portal.test.js tests/imperian-durable-auth.test.js tests/imperian-auth-ci-safety.test.js tests/imperian-membership.test.js
+        run: node --test tests/imperian-pricing-policy.test.js tests/imperian-payment-portal.test.js tests/imperian-durable-auth.test.js tests/imperian-auth-ci-safety.test.js tests/imperian-membership.test.js tests/imperian-membership-recovery-safety.test.js
+  postgres-membership-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: membership-recovery-ci-only
+          POSTGRES_DB: imperian_membership_recovery_test
+        ports:
+          - 5432:5432
+        options: >-
+          --label imperian.membership-ci=disposable
+          --label imperian.membership-ci-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prove membership restart persistence and guarded old-backup reconciliation
+        env:
+          IMPERIAN_MEMBERSHIP_CI_CONTROL: '1'
+          IMPERIAN_MEMBERSHIP_CI_CONTAINER_ID: ${{ job.services.postgres.id }}
+          IMPERIAN_MEMBERSHIP_CI_ADMIN_URL: postgres://postgres:membership-recovery-ci-only@127.0.0.1:5432/imperian_membership_recovery_test
+        run: node tests/imperian-membership-postgres-recovery.cjs
   postgres-membership:
     runs-on: ubuntu-latest
     timeout-minutes: 8

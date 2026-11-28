@@ -103,6 +103,12 @@ reconcile all post-backup settlements/revocations before reopening, otherwise
 previously used funds or revoked access may reappear. The auth-only restore test
 does not qualify this new schema. Do not blindly replay credits after a restore.
 
+The follow-up `postgres-membership-recovery` CI proposal is specified in
+`docs/imperian-membership-recovery-ci-v1.md`. It tests actual service stop/start,
+old-backup revocation/payment-replay negative controls, blocked runtime roles and
+transactional reconstruction from a synthetic complete fixture. It has not run
+while unpushed and does not implement a production external reconciliation journal.
+
 ## Remaining activation holds
 
 No authenticated pricing/provider adapters, payable invoices, checkout, live login,
