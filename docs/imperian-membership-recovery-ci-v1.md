@@ -73,6 +73,11 @@ external journal, authenticate a provider, detect missing real payments, or prov
 real-world accounting completeness. The helper is test-only and must never be
 used as a production restore/import utility. All amounts and identities are synthetic.
 
+The follow-up `docs/imperian-reconciliation-journal-v1.md` stages a separate durable
+journal and signed completeness verifier. It does not replace this synthetic
+oracle, provide a production reconciliation issuer, or connect journal persistence
+to membership commits. Those integration boundaries remain explicit release holds.
+
 Production recovery still needs a separately approved durable, authenticated,
 lossless reconciliation source and completeness/watermark checks, protected backup
 access and documented operator gates. Without that source or after any mismatch,
