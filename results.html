@@ -106,7 +106,7 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
 
   <section aria-labelledby="aggregate-title">
     <h2 id="aggregate-title" class="panel-heading">Reported paper-validation results</h2>
-    <p class="panel-description">Current aggregate data · Source: Genesis paper research API</p>
+    <p class="panel-description">Paper validation sample · Source: Genesis paper research API</p>
     <div class="metric-grid" style="margin-top:14px">
       <div class="metric"><span class="metric-label">Win rate</span><strong class="metric-value gold" id="statWR">—</strong><span class="metric-sub">Historical aggregate</span></div>
       <div class="metric"><span class="metric-label">Completed trades</span><strong class="metric-value" id="statTotal">—</strong><span class="metric-sub">Source-reported outcomes</span></div>
@@ -217,7 +217,7 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
     set('composition-other','Other / unclassified '+(trades-wins-losses));
     $('ratio-win').style.width = (trades>0?(100*wins/trades):0).toFixed(2)+'%';
     $('ratio-track').setAttribute('aria-label', wins+' wins, '+losses+' losses and '+(trades-wins-losses)+' other or unclassified outcomes across '+trades+' recorded paper trades');
-    set('aggregate-timestamp','Aggregate updated '+at(d.updated_at));
+    set('aggregate-timestamp','Snapshot refreshed '+at(d.updated_at)+' · sample dates not published');
     return true;
   }
   function renderHealth(d) {
