@@ -119,6 +119,11 @@ an old backup may resurrect stale receipts or omit newer revocations. A separate
 reviewed full reconstruction and integrated multi-database recovery test is required.
 No old backup or apparently successful ACK alone authorizes runtime activation.
 
+The follow-up `docs/imperian-integrated-recovery-ci-v1.md` proposes current-schema
+two-service recovery CI with signed journal reconstruction, independent rollback
+holds and pending-work recovery. It retains synthetic issuer/cutoff/floor fixtures
+and a test-only reconstruction profile; no production recovery service is deployed.
+
 ## Tests and CI
 
 The new suite applies membership-v1 plus the follow-up migration and uses a separate

@@ -11,6 +11,7 @@ async function openOutboxDb(){
  if(!!urls.membership!==!!urls.journal)throw Error('OUTBOX_REQUIRES_BOTH_TEST_DATABASES');
  const real=!!urls.membership,roots={},admins={},engines={},held={},clients={},views={};
  const root=path.resolve(__dirname,'../../work/outbox-test-data',crypto.randomBytes(12).toString('hex'));
+ let disconnected=false;
  async function connect(side){if(real){const {Client}=require('pg');admins[side]=new Client({connectionString:testUrl(urls[side],side).toString()});await admins[side].connect();}
   else{roots[side]=path.join(root,side);fs.mkdirSync(roots[side],{recursive:true});engines[side]=new (require('@electric-sql/pglite').PGlite)(roots[side]);}}
  const query=(side,...args)=>real?admins[side].query(...args):engines[side].query(...args);
@@ -51,10 +52,12 @@ async function openOutboxDb(){
     finally{if(!held[side])await engine.exec('SET SESSION AUTHORIZATION postgres');}
    }};
   },
-  async reopen(){await Promise.all(Object.values(clients).map(c=>c.end()));for(const k of Object.keys(clients))delete clients[k];
-   for(const side of ['membership','journal']){if(real)await admins[side].end();else await engines[side].close();await connect(side);if(!real)await engines[side].waitReady;}},
-  async close(){await Promise.all(Object.values(clients).map(c=>c.end()));for(const side of ['membership','journal']){
-   if(real)await admins[side].end();else await engines[side].close();}
+  async disconnect(){if(disconnected)return;await Promise.all(Object.values(clients).map(c=>c.end()));for(const k of Object.keys(clients))delete clients[k];
+   for(const side of ['membership','journal']){if(real)await admins[side].end();else await engines[side].close();}disconnected=true;},
+  async resume(){if(!disconnected)throw Error('OUTBOX_TEST_DATABASE_ALREADY_CONNECTED');
+   for(const side of ['membership','journal']){await connect(side);if(!real)await engines[side].waitReady;}disconnected=false;},
+  async reopen(){await this.disconnect();await this.resume();},
+  async close(){await this.disconnect();
    if(!real){const base=path.resolve(__dirname,'../../work/outbox-test-data');if(!root.startsWith(base+path.sep))throw Error('UNSAFE_OUTBOX_TEST_CLEANUP');fs.rmSync(root,{recursive:true,force:true});}}
  };
 }
