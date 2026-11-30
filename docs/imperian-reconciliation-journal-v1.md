@@ -136,3 +136,11 @@ Primitives use [PostgreSQL SHA-256](https://www.postgresql.org/docs/16/functions
 and [Node crypto signature verification](https://nodejs.org/api/crypto.html#cryptoverifyalgorithm-data-key-signature-callback).
 The application protocol itself still requires independent security review.
 Login, payments and customer delivery remain disabled pending separate approval.
+
+## Proposed private checkpoint authority and external custody
+
+See [checkpoint issuance and custody](imperian-checkpoint-authority-v1.md) for the
+injected issuer, four signed independent source cuts and third-database custody.
+This adds no live issuer, provider, endpoint or activation. Existing integrated
+recovery fixtures remain synthetic; production recovery must obtain fresh trusted
+evidence and retain an independent custody receipt anchor.
