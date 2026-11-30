@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="/assets/js/server-clock.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07101b">
 <meta name="description" content="Compact, read-only near-live Polymarket wallet trade observations for TK Empire.">
 <title>Wallet Watch | TK Empire</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
-<link rel="stylesheet" href="/assets/css/site-tabs.css?v=5">
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=6">
 <link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
 <style>
 :root{color-scheme:dark;--bg:#07101b;--panel:#0d1b2b;--panel2:#122339;--border:#2c4259;--fg:#edf4ff;--muted:#9fb3ca;--gold:#e7bf7d;--green:#77efbc;--red:#ff9fac}
@@ -158,7 +159,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
     if (isoOrSeconds == null) return '—';
     const ms = typeof isoOrSeconds === 'number' ? isoOrSeconds * 1000 : Date.parse(isoOrSeconds);
     if (!Number.isFinite(ms)) return '—';
-    const seconds = Math.max(0,Math.floor((Date.now() - ms)/1000));
+    const seconds = Math.max(0,Math.floor(((typeof tkNow==='function'?tkNow():Date.now()) - ms)/1000));
     if (seconds < 60) return seconds + 's ago';
     if (seconds < 3600) return Math.floor(seconds/60) + 'm ago';
     return Math.floor(seconds/3600) + 'h ago';
@@ -364,7 +365,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
   load();
 })();
 </script>
-<script src="/assets/js/site-tabs.js?v=5" defer></script>
+<script src="/assets/js/site-tabs.js?v=6" defer></script>
 <script src="/assets/js/empire-unified.js?v=2" defer></script>
 </body>
 </html>

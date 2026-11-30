@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080c18"><title>Genesis Smart Money Signals | TK Empire</title><style>
+<html lang="en"><head><meta charset="utf-8"><script src="/assets/js/server-clock.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080c18"><title>Genesis Smart Money Signals | TK Empire</title><style>
 :root{color-scheme:dark;--bg:#080d18;--panel:#111b2b;--edge:#2c3b52;--fg:#eef5ff;--muted:#a8b8cf;--gold:#efbe64;--blue:#8fc7ff;--green:#67e0bb;--red:#ff91ab}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 75% -15%,#18354d,transparent 50%),var(--bg);color:var(--fg);font:14px/1.55 system-ui,-apple-system,sans-serif}
 a{color:var(--blue)}header{border-bottom:1px solid var(--edge);background:#0a101c;padding:18px 5%}header div{max-width:1160px;margin:auto;display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap}header a{color:var(--fg);text-decoration:none;font-weight:700}
@@ -36,7 +36,7 @@ button,select{background:#213550;color:var(--fg);border:1px solid #415d7c;border
 #signalCards .empty{grid-column:1/-1}
 @media(max-width:680px){.signal-switch{grid-template-columns:1fr}.signal-cards{padding:12px}.signal-card{padding:16px}.signal-values{gap:5px}}
 .assessment{border-top:1px solid #354960;margin:14px 0;padding-top:14px}.assessment label{display:block;color:var(--muted);font-size:12px}.assessment input{width:90px;background:#080d18;color:var(--fg);border:1px solid #415d7c;border-radius:6px;padding:8px;margin:6px 8px 10px 0}.assessment-result{font-size:12px;overflow-wrap:anywhere}.assessment-result strong{display:block;color:var(--gold);font-size:14px;margin:10px 0}.assessment-result dl{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}.assessment-result dd{margin:0}.assessment-result dt{color:var(--muted)}.assessment-result p{margin:9px 0}
-</style><link rel="stylesheet" href="/assets/css/site-tabs.css?v=5"><link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
+</style><link rel="stylesheet" href="/assets/css/site-tabs.css?v=6"><link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
 </head><body>
 <header><div><a href="/">TK EMPIRE / GENESIS</a><span><a href="/smart-money-flow.html">Flow Map</a> &nbsp;•&nbsp; <a href="/smart-money.html">Wallet Watch</a> &nbsp;•&nbsp; <a href="/dashboard.html">Dashboard</a></span></div></header>
 <main>
@@ -158,7 +158,7 @@ function renderCards(records){
   const top=cardNode('div','signal-top');
   const side=s.side==='BUY'?'BUY':s.side==='SELL'?'SELL':'OBSERVED';
   const kind=cardNode('span','signal-kind '+(side==='BUY'?'buy':side==='SELL'?'sell':''),side+' · '+String(s.type||'OBSERVATION').replaceAll('_',' '));
-  const elapsed=Math.max(0,Math.floor((Date.now()-Date.parse(s.observed_at))/1000));
+  const elapsed=Math.max(0,Math.floor(((typeof tkNow==='function'?tkNow():Date.now())-Date.parse(s.observed_at))/1000));
   const isRecent=Number.isFinite(elapsed)&&elapsed<=900;
   const freshness=cardNode('span','signal-age'+(isRecent?' fresh':''),(isRecent?'Fresh · ':'Older · ')+age(elapsed));
   top.append(kind,freshness);card.append(top);
@@ -224,5 +224,5 @@ async function load(){
 }
 $('refresh').addEventListener('click',load);$('filter').addEventListener('change',render);$('notify').addEventListener('click',async()=>{if(!('Notification' in window)){$('notify').textContent='Not supported';return;}const p=await Notification.requestPermission();$('notify').textContent=p==='granted'?'Browser alerts enabled':'Alerts denied or unavailable';});
 load();setInterval(()=>{if(!document.hidden)load()},60000);
-</script><script src="/assets/js/site-tabs.js?v=5" defer></script><script src="/assets/js/empire-unified.js?v=2" defer></script>
+</script><script src="/assets/js/site-tabs.js?v=6" defer></script><script src="/assets/js/empire-unified.js?v=2" defer></script>
 </body></html>

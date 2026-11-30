@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="/assets/js/server-clock.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080d18">
 <meta name="description" content="Read-only Genesis PAPER signals, lifecycle decisions, confidence and verified position status.">
 <title>Genesis Signals | TK Empire</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
-<link rel="stylesheet" href="/assets/css/site-tabs.css?v=5">
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=6">
 <style>
 :root{color-scheme:dark;--bg:#080d18;--panel:#111b2b;--surface:#122238;--border:#32475e;--fg:#eef5ff;--muted:#a8b8cf;--gold:#efbe64;--blue:#8fc7ff;--green:#67e0bb;--red:#ff91ab}
 *{box-sizing:border-box}
@@ -24,6 +25,12 @@ h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.04em;line-height:1.06;margin:
 .disclosure{margin:22px 0 18px;padding:13px 15px;border-left:3px solid var(--gold);background:#1a202a;border-radius:0 10px 10px 0;color:#d3dfed;font-size:12px}
 .disclosure strong{color:var(--gold)}
 .statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 20px;color:var(--muted);font-size:12px}
+.quote-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:-8px 0 22px}
+.quote-board .qb{padding:14px 16px;border:1px solid #456681;border-radius:12px;background:#0a2035;min-width:0}
+.quote-board small{display:block;color:#a9c5df;font-size:11px;font-weight:750;letter-spacing:.06em}
+.quote-board strong{display:block;margin-top:4px;color:#f0f8ff;font-size:clamp(18px,2.4vw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.quote-board .qb[data-state="unavailable"] strong{color:#ffd6a3;font-size:15px}
+@media(max-width:520px){.quote-board{grid-template-columns:1fr}}
 .feed-pill{font-size:11px;font-weight:900;letter-spacing:.03em;border-radius:24px;padding:6px 10px;border:1px solid #6a5037;color:#ffd6a3;background:#302216}
 .feed-pill.ok{border-color:#3a7960;background:#123d2b;color:#87f5cf}
 .feed-pill.error{border-color:#a65264;background:#421a28;color:#ffc5d1}
@@ -137,6 +144,11 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   <div class="statusbar" role="status"><strong id="paper-health-status">Paper position count: checking…</strong><span id="paper-health-time"></span></div>
   <div class="statusbar" role="status" id="history"><strong id="history-status">Closed paper history: checking…</strong><a href="/results.html">View aggregate Paper Results →</a></div>
   <div class="statusbar" aria-live="polite"><span id="price-feed-status">Market prices: checking…</span><span>Indicative Hyperliquid perpetual mid-prices · refreshed about every 15 seconds</span></div>
+  <div class="quote-board" id="quote-board" aria-label="Hyperliquid indicative mid-prices">
+    <div class="qb" data-asset="BNB" data-state="unavailable"><small>BNB-PERP · HL MID</small><strong>Checking…</strong></div>
+    <div class="qb" data-asset="SOL" data-state="unavailable"><small>SOL-PERP · HL MID</small><strong>Checking…</strong></div>
+    <div class="qb" data-asset="APT" data-state="unavailable"><small>APT-PERP · HL MID</small><strong>Checking…</strong></div>
+  </div>
   <section class="stats" aria-label="Genesis signal overview">
     <div class="stat"><small>Signals in snapshot</small><strong id="all-count">—</strong></div>
     <div class="stat"><small>Qualified candidates</small><strong id="qualified-count" class="qualified">—</strong></div>
@@ -194,7 +206,7 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
     unavailable:['SIGNAL FEED UNAVAILABLE','No current approved signal snapshot is available. That does not mean there are zero signals.']
   };
   function fresh(value){
-    const t=Date.parse(value),a=Date.now()-t;
+    const t=Date.parse(value),a=(typeof tkNow==='function'?tkNow():Date.now())-t;
     return Number.isFinite(t)&&a>=-30000&&a<=120000;
   }
   function rejected(data){
@@ -225,7 +237,7 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   const price=n=>typeof n==='number'&&Number.isFinite(n)&&n>0?
     '$'+new Intl.NumberFormat('en-US',{maximumFractionDigits:8}).format(n):'Not provided';
   const age=s=>{
-    const a=Math.max(0,Math.floor((Date.now()-Date.parse(s))/1000));
+    const a=Math.max(0,Math.floor(((typeof tkNow==='function'?tkNow():Date.now())-Date.parse(s))/1000));
     return a<60?'Just observed':a<3600?Math.floor(a/60)+'m ago':a<86400?Math.floor(a/3600)+'h ago':Math.floor(a/86400)+'d ago';
   };
   function set(id,text){$(id).textContent=String(text);}
@@ -366,7 +378,12 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   }
   function renderQuotes(){
     const now=Date.now(),age=now-quoteFetchedAt;
-    const fresh=quoteFetchedAt>0&&age>=0&&age<=45000&&Math.abs(quoteAt-quoteFetchedAt)<=30000;
+    const fresh=quoteFetchedAt>0&&age>=0&&age<=45000&&quoteAt>0;
+    document.querySelectorAll('#quote-board .qb').forEach(el=>{
+      const has=fresh&&Object.prototype.hasOwnProperty.call(quotes,el.dataset.asset);
+      el.dataset.state=has?'fresh':'unavailable';
+      el.querySelector('strong').textContent=has?price(quotes[el.dataset.asset]):(quoteFetchedAt?'Price stale':'Unavailable');
+    });
     document.querySelectorAll('.market-quote').forEach(el=>{
       const value=el.querySelector('.quote-value'),meta=el.querySelector('.quote-meta');
       const has=Object.prototype.hasOwnProperty.call(quotes,el.dataset.asset);
@@ -403,9 +420,9 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
     });
   }
   async function refreshPrices(){
-    if(quoteBusy||!ready)return;
-    const assets=[...new Set(records.map(s=>s.asset))].slice(0,20);
-    if(!assets.length)return;
+    // Quotes are independent of the signal feed: the fixed Genesis universe is always shown.
+    if(quoteBusy)return;
+    const assets=[...new Set(['BNB','SOL','APT',...records.map(s=>s.asset)])].slice(0,20);
     quoteBusy=true;
     try{
       const response=await fetch('/api/genesis/prices',{
@@ -413,7 +430,9 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
       });
       if(!response.ok)throw Error('Quote endpoint unavailable');
       const data=await response.json(),checked=Date.parse(data.retrieved_at);
-      const difference=Date.now()-checked;
+      // Judge freshness against the server clock so a visitor's skewed device clock cannot hide quotes.
+      const serverNow=Date.parse(response.headers.get('Date')||'');
+      const difference=(Number.isFinite(serverNow)?serverNow:Date.now())-checked;
       if(data.schema_version!==1||data.status!=='ok'||
         data.source!=='HYPERLIQUID_PERP_MID'||
         data.market!=='hyperliquid_mainnet_perpetuals'||
@@ -427,7 +446,7 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
         if(typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=1e9)fresh[asset]=v;
       }
       quotes=fresh;quoteAt=checked;quoteFetchedAt=Date.now();
-      set('price-feed-status','Market prices: '+Object.keys(fresh).length+' / '+assets.length+' quoted · '+new Date(checked).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'}));
+      set('price-feed-status','Market prices: '+Object.keys(fresh).length+' / '+assets.length+' quoted · '+new Date(quoteFetchedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'}));
     }catch{
       quotes=Object.create(null);quoteAt=0;quoteFetchedAt=0;
       set('price-feed-status','Market prices unavailable · no estimates shown');
@@ -541,7 +560,7 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
       if(!response.ok||data.status!=='ok'||data.source!=='GENESIS_PUBLIC_SIGNAL_PROJECTION'||
         data.mode!=='PAPER'||data.execution_authority!=='none'||!Array.isArray(data.signals))
         throw new Error(rejected(data));
-      const at=Date.parse(data.generated_at),difference=Date.now()-at;
+      const at=Date.parse(data.generated_at),difference=(typeof tkNow==='function'?tkNow():Date.now())-at;
       if(!Number.isFinite(at)||difference< -30000||difference>120000)
         throw new Error('stale');
       records=data.signals.filter(s=>s&&typeof s.id==='string'&&
@@ -569,8 +588,6 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
     }catch(error){
       signalState=['publication_disabled','stale'].includes(error.message)?error.message:'unavailable';
       ready=false;records=[];
-      quotes=Object.create(null);quoteAt=0;quoteFetchedAt=0;
-      set('price-feed-status','Market prices unavailable · no estimates shown');
       ['all-count','qualified-count','paper-count','mode-label','tab-open-count','tab-signal-count'].forEach(id=>set(id,'—'));
       $('feed-pill').className='feed-pill error';set('feed-pill',FEED_STATES[signalState][0]);
       set('last-update',FEED_STATES[signalState][1]);
@@ -580,7 +597,7 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   async function refresh(){
     if(busy)return;
     busy=true;$('refresh').disabled=true;
-    try{await Promise.all([refreshHealth(),refreshSignals(),refreshClosed()]);}
+    try{await Promise.all([refreshHealth(),refreshSignals(),refreshClosed(),refreshPrices()]);}
     finally{busy=false;$('refresh').disabled=false;}
   }
   $('view-positions').addEventListener('click',()=>{chooseHistory=false;view='positions';render()});
@@ -596,7 +613,7 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   setInterval(()=>{if(!document.hidden){refreshPrices();renderQuotes()}},15000);
 })();
 </script>
-<script src="/assets/js/site-tabs.js?v=5" defer></script>
+<script src="/assets/js/site-tabs.js?v=6" defer></script>
 <script src="/assets/js/empire-unified.js?v=2" defer></script>
 </body>
 </html>

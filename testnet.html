@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="/assets/js/server-clock.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090917">
 <meta name="description" content="Genesis Hyperliquid TESTNET exchange account dashboard: mock USDC balances, positions, orders, fills and verified P&L.">
 <title>Genesis TESTNET Portfolio | TK Empire</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
-<link rel="stylesheet" href="/assets/css/site-tabs.css?v=5">
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=6">
 <style>
 :root{color-scheme:dark;--bg:#080916;--panel:#121327;--panel2:#0c1020;--line:#31314f;--text:#f4f2ff;--muted:#a5aac5;--gold:#f6ca75;--purple:#b69cff;--green:#65e4b2;--red:#ff879c}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0%,#2a1747 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -269,7 +270,7 @@ if(addressPattern.test(saved)){$('wallet').value=saved;activeWallet=saved.toLowe
 setInterval(()=>{if(activeWallet&&!document.hidden)refresh()},90000);
 })();
 </script>
-<script src="/assets/js/site-tabs.js?v=5" defer></script>
+<script src="/assets/js/site-tabs.js?v=6" defer></script>
 <script src="/assets/js/empire-unified.js?v=2" defer></script>
 </body>
 </html>

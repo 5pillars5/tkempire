@@ -27,7 +27,7 @@ async function fetchChecked(path,retries=5){
   fetchChecked('/api/smart-money-flow')
  ]);
  assert.match(page.text,/Smart Money <span>Flow Map<\/span>/,'deployed public page heading');
- assert.ok(page.text.includes('site-tabs.js?v=5'),'shared navigation missing');
+ assert.ok(page.text.includes('site-tabs.js?v=6'),'shared navigation missing');
  assert.ok(client.text.includes("'/api/smart-money-flow'"),'client not attached to production API');
  if(page.text.includes('DURABLE OBSERVATION HISTORY')) assert.ok(client.text.includes("'/api/smart-money-history?"),'new historian UI not attached to live history API');
  const d=JSON.parse(api.text);

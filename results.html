@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="/assets/js/server-clock.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090916">
 <meta name="description" content="TK Empire Genesis reported paper-validation performance and clearly separated, redacted historical observations. Not live trading signals.">
 <title>Genesis Paper Results | TK Empire</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
-<link rel="stylesheet" href="/assets/css/site-tabs.css?v=5">
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=6">
 <style>
 :root{color-scheme:dark;--bg:#070711;--panel:#111126;--panel2:#0c1020;--text:#f2f0ff;--muted:#a5a5be;--line:#2b2947;--purple:#a78bfa;--gold:#f5c66a;--green:#4adeab;--red:#ff7895}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 70% 0%,#261347 0%,transparent 38%),var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -184,7 +185,7 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
   var stamp = function () { return Date.now(); };
   function isFresh(timestamp) {
     var ms = Date.parse(timestamp || '');
-    var age = Date.now() - ms;
+    var age = (typeof tkNow==='function'?tkNow():Date.now()) - ms;
     return Number.isFinite(ms) && age >= -30000 && age <= FRESH_LIMIT_MS;
   }
   function at(timestamp) {
@@ -313,7 +314,7 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
   setInterval(refresh,30000);
 })();
 </script>
-<script src="/assets/js/site-tabs.js?v=5" defer></script>
+<script src="/assets/js/site-tabs.js?v=6" defer></script>
 <script src="/assets/js/empire-unified.js?v=2" defer></script>
 </body>
 </html>

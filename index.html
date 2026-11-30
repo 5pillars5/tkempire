@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
+<script src="/assets/js/server-clock.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TK Empire | Genesis Adaptive Market Intelligence</title>
 <meta name="description" content="TK Empire Genesis is a private-validation market intelligence system for research, signal evaluation, risk controls, and disciplined execution design."/>
@@ -48,7 +49,7 @@ footer{padding:36px 0;background:#060c16;border-top:1px solid #1c2a3a}.footer{di
 @media(max-width:600px){.statusbar .shell{flex-wrap:wrap;row-gap:2px;font-size:11px}.statusbar .shell span:last-child{flex:1 1 100%;padding-left:18px;color:#cdb68a}.hero{padding:40px 0 56px}.command-grid{grid-template-columns:1fr 1fr}section{padding:64px 0}.shell{width:min(92vw,1180px)}.cards,.links-grid{grid-template-columns:1fr}.proof-grid{grid-template-columns:1fr 1fr}.hero-actions .btn{width:100%}.step{grid-template-columns:42px 1fr}.tag{grid-column:2}.footer{flex-direction:column}.footer-right{text-align:left}h1{font-size:44px}.lead{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="/assets/css/site-tabs.css?v=5"/>
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=6"/>
 <link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
 </head>
 <body>
@@ -211,7 +212,7 @@ async function syncHomepageCanonical(){
     if(!r.ok)throw new Error('PAPER_AGGREGATE_UNAVAILABLE');
     const d=await r.json();
     const p=d?.performance||{};
-    const t=Date.parse(d?.updated_at),age=Date.now()-t;
+    const t=Date.parse(d?.updated_at),age=(typeof tkNow==='function'?tkNow():Date.now())-t;
     const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
     const valid=d?.schema_version===1&&d?.source==='GENESIS_PAPER_AGGREGATE'&&
       d?.engine?.mode==='paper'&&Number.isFinite(t)&&age>=-30000&&age<=120000&&
@@ -230,7 +231,7 @@ syncHomepageCanonical();
 setInterval(syncHomepageCanonical,30000);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}
 </script>
-<script src="/assets/js/site-tabs.js?v=5" defer></script>
+<script src="/assets/js/site-tabs.js?v=6" defer></script>
 <script src="/assets/js/empire-unified.js?v=2" defer></script>
 </body>
 </html>

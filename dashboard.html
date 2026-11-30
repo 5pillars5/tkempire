@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
+<script src="/assets/js/server-clock.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>TK Empire | Command Center</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png"/>
@@ -536,7 +537,7 @@ body.private-mode .view-private{display:block;}
 </style>
 
 <link rel="stylesheet" href="assets/css/genesis-brain.css?v=3"/>
-<link rel="stylesheet" href="/assets/css/site-tabs.css?v=5"/>
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=6"/>
 <link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
 </head>
 <body>
@@ -1381,7 +1382,7 @@ setInterval(loadEaiV3,30000);
 /* PAPER POSITION STATUS V2: Public count only. Never infer zero from withheld trades. */
 function paperHealthFresh(stamp){
   const time = Date.parse(stamp || "");
-  const age = Date.now() - time;
+  const age = (typeof tkNow==='function'?tkNow():Date.now()) - time;
   return Number.isFinite(time) && age >= -30000 && age <= 120000;
 }
 
@@ -2019,7 +2020,7 @@ setInterval(loadDecisionTimeline, 30000);
 
 <script src="assets/js/genesis-brain.js?v=3" defer></script>
 <script src="/assets/js/genesis-connection.js?v=1" defer></script>
-<script src="/assets/js/site-tabs.js?v=5" defer></script>
+<script src="/assets/js/site-tabs.js?v=6" defer></script>
 <script src="/assets/js/empire-unified.js?v=2" defer></script>
 </body>
 </html>
