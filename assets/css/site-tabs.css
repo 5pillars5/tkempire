@@ -95,3 +95,7 @@
 .empire-global-nav__status > *{max-width:100%;min-width:0}
 .genesis-live-strip__inner{width:min(1320px,calc(100% - 32px))!important;padding-left:14px;padding-right:14px}
 @media(max-width:1120px){.genesis-live-strip__inner{width:100%!important}}
+.gls-quotes{display:inline-flex;align-items:center;gap:12px;margin-left:auto;padding-left:12px;border-left:1px solid #1f3247}
+.gls-quotes em{font-style:normal;color:#e9bb71;font-weight:800}
+.gls-quote{color:#e6eef8;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:1120px){.gls-quotes{margin-left:0;padding-left:0;border-left:0;flex-wrap:wrap;row-gap:2px}}

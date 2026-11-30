@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
+<script src="/assets/js/server-clock.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Genesis Research | TK Empire</title>
 <meta name="description" content="Live Genesis research: market regime, active mission context, adaptive indicator weights, reasoning stream, and external experimental observations."/>
 <meta name="theme-color" content="#070711"/>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png"/>
-<link rel="stylesheet" href="/assets/css/site-tabs.css?v=5"/>
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=6"/>
 <style>
 :root{--bg:#070711;--panel:#0d0d1b;--panel2:#121225;--line:#24243f;--text:#f0f0f7;--muted:#8a8aa3;--purple:#7c3aed;--purple2:#a78bfa;--gold:#f59e0b;--green:#00e5a0;--red:#ff5a78;--orange:#f97316}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}a{color:inherit;text-decoration:none}
@@ -110,7 +111,7 @@ footer{padding:32px 0;color:#66667d;font-size:10px}.footer{display:flex;justify-
   <div class="shell footer"><div>© 2026 TK Empire · Genesis Research</div><div>Built for Legacy · Research is not financial advice.</div></div>
 </footer>
 
-<script src="/assets/js/genesis-live.js?v=1" defer></script>
+<script src="/assets/js/genesis-live.js?v=2" defer></script>
 <script>
 let extSignals=[],activeFilter='all';
 const strengths={SIGNALS_SUMMARY_STRONG_BUY:85,SIGNALS_SUMMARY_STRONG_SELL:85,EMA9_CROSSED_ABOVE_EMA21:75,EMA9_CROSSED_BELOW_EMA21:75,MACD_CROSSED_SIGNAL_BULLISH:72,MACD_CROSSED_SIGNAL_BEARISH:72,RSI_CROSSED_ABOVE_30:70,RSI_CROSSED_BELOW_70:70,SUPPORT_RESISTANCE_BREAKOUT:80,SUPPORT_RESISTANCE_BREAKDOWN:80,CHANNEL_BREAKOUT_UP:78,CHANNEL_BREAKOUT_DOWN:78,TRIANGLE_BREAKOUT:76,WEDGE_BREAKOUT:76};
@@ -150,7 +151,7 @@ async function loadExternal(){
     extSignals=Array.isArray(p.signals)?p.signals:[];
     const status=String(p.status||'unknown');
     const sourceTime=Date.parse(p.updated_at||'');
-    const sourceAge=Date.now()-sourceTime;
+    const sourceAge=(typeof tkNow==='function'?tkNow():Date.now())-sourceTime;
     const sourceFresh=Number.isFinite(sourceTime)&&sourceAge>=-30000&&sourceAge<=3600000;
     const healthy=sourceFresh&&extSignals.length>0&&!/rate_limit|error|fail/i.test(status);
     document.getElementById('rExternal').textContent=healthy?'ACTIVE':(!sourceFresh?'ARCHIVED / STALE':(status.includes('429')?'RATE LIMITED':'IDLE'));
@@ -177,7 +178,7 @@ function renderExternal(){
 loadThoughts();loadWeights();loadExternal();
 setInterval(loadThoughts,5000);setInterval(loadWeights,30000);setInterval(loadExternal,60000);
 </script>
-<script src="/assets/js/site-tabs.js?v=5" defer></script>
+<script src="/assets/js/site-tabs.js?v=6" defer></script>
 <script src="/assets/js/empire-unified.js?v=2" defer></script>
 </body>
 </html>

@@ -138,7 +138,7 @@
     document.querySelectorAll('#empire-site-tabs').forEach(x => x.remove());
     if (!document.querySelector('script[src*="/assets/js/genesis-live.js"]')) {
       const live = document.createElement('script');
-      live.src = '/assets/js/genesis-live.js?v=1';
+      live.src = '/assets/js/genesis-live.js?v=2';
       live.defer = true;
       document.head.appendChild(live);
     }

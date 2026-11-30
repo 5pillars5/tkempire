@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><script src="/assets/js/server-clock.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080c18">
 <title>Genesis Smart Money Watch | TK Empire</title>
 <meta name="description" content="Read-only Polymarket wallet performance and public trade monitor.">
@@ -46,7 +46,7 @@ button{padding:11px 15px;border:1px solid #465670;border-radius:8px;background:#
 #walletCards .empty{grid-column:1/-1}
 @media(max-width:680px){.wallet-switch{grid-template-columns:1fr}.wallet-card{padding:15px}.wallet-cards{padding:12px}}
 </style>
-<link rel="stylesheet" href="/assets/css/site-tabs.css?v=5">
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=6">
 <link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
 </head>
 <body>
@@ -249,6 +249,6 @@ $('tabPositions').addEventListener('click',()=>setView('positions'));
 const deepLink=new URLSearchParams(location.search);const linkedWallet=deepLink.get('wallet');if(linkedWallet&&/^0x[a-fA-F0-9]{40}$/.test(linkedWallet)){state.view=deepLink.get('view')==='trades'?'trades':'positions';setView(state.view);chooseWallet(linkedWallet);}else{setView('positions');}
 loadBoard();setInterval(()=>{if(!document.hidden){loadBoard();if(state.wallet)loadActivity();}},60000);
 </script>
-<script src="/assets/js/site-tabs.js?v=5" defer></script>
+<script src="/assets/js/site-tabs.js?v=6" defer></script>
 <script src="/assets/js/empire-unified.js?v=2" defer></script>
 </body></html>
