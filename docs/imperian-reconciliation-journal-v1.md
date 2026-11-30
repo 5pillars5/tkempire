@@ -112,6 +112,11 @@ by a generic production import utility. A reviewed reconstruction adapter must
 validate event business schemas, original ceilings, used transfers and audit
 records against verified evidence, then prove complete state before reopening.
 
+The follow-up `docs/imperian-membership-outbox-v1.md` proposes atomic membership
+outbox capture, a separately privileged relay/verifier protocol and receipt-gated
+internal eligibility. It is not deployed and does not supply a real checkpoint
+issuer, external trusted floor custody or production recovery reconstruction.
+
 ## Tests and CI evidence limits
 
 Local tests execute the migration/roles and file-backed embedded PostgreSQL storage,

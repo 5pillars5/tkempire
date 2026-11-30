@@ -12,12 +12,14 @@ on:
       - 'tests/helpers/imperian-auth-ci-*.js'
       - 'tests/helpers/imperian-membership-db.js'
       - 'tests/helpers/imperian-journal-db.js'
+      - 'tests/helpers/imperian-outbox-db.js'
       - 'tests/helpers/imperian-membership-ci-control.js'
       - 'tests/helpers/imperian-membership-recovery-fixture.js'
       - 'tests/imperian-membership-postgres-recovery.cjs'
       - 'tests/imperian-auth-postgres-recovery.cjs'
       - 'migrations/imperian-auth-v1.sql'
       - 'migrations/imperian-membership-v1.sql'
+      - 'migrations/imperian-membership-outbox-v1.sql'
       - 'migrations/imperian-reconciliation-journal-v1.sql'
       - 'docs/imperian-*.md'
       - 'package.json'
@@ -46,6 +48,9 @@ jobs:
           node --check lib/imperian-auth-handlers.js
           node --check lib/imperian-membership-store.js
           node --check lib/imperian-reconciliation-journal.js
+          node --check lib/imperian-membership-outbox.js
+          node --check tests/helpers/imperian-outbox-db.js
+          node --check tests/imperian-membership-outbox.test.js
           node --check tests/helpers/imperian-journal-db.js
           node --check tests/imperian-reconciliation-journal.test.js
           node --check tests/imperian-membership-postgres-recovery.cjs
@@ -58,7 +63,50 @@ jobs:
           node --check api/imperian/availability.js
           node --check assets/js/imperian-portal.js
       - name: Verify isolated pricing, wallet sign-in, settlement and membership storage
-        run: node --test tests/imperian-pricing-policy.test.js tests/imperian-payment-portal.test.js tests/imperian-durable-auth.test.js tests/imperian-auth-ci-safety.test.js tests/imperian-membership.test.js tests/imperian-membership-recovery-safety.test.js tests/imperian-reconciliation-journal.test.js
+        run: node --test --test-concurrency=2 tests/imperian-pricing-policy.test.js tests/imperian-payment-portal.test.js tests/imperian-durable-auth.test.js tests/imperian-auth-ci-safety.test.js tests/imperian-membership.test.js tests/imperian-membership-recovery-safety.test.js tests/imperian-reconciliation-journal.test.js tests/imperian-membership-outbox.test.js
+  postgres-membership-outbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      membership:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: outbox-ci-only-admin
+          POSTGRES_DB: imperian_outbox_membership_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      journal:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: outbox-ci-only-admin
+          POSTGRES_DB: imperian_outbox_journal_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify outbox, signed journal ACK and eligibility across separate test databases
+        env:
+          IMPERIAN_OUTBOX_MEMBERSHIP_TEST_DATABASE_URL: postgres://postgres:outbox-ci-only-admin@127.0.0.1:5432/imperian_outbox_membership_test
+          IMPERIAN_OUTBOX_JOURNAL_TEST_DATABASE_URL: postgres://postgres:outbox-ci-only-admin@127.0.0.1:5433/imperian_outbox_journal_test
+        run: node --test tests/imperian-membership-outbox.test.js
   postgres-reconciliation-journal:
     runs-on: ubuntu-latest
     timeout-minutes: 8
