@@ -5,6 +5,8 @@
  --emp-text:#edf5ff; --emp-muted:#a9bdd2; --emp-green:#85ddba; --emp-red:#ff9dae;
 }
 html{scroll-padding-top:90px}
+/* Guard against stray few-pixel overflow causing sideways wobble on phones (clip keeps sticky nav working). */
+body.empire-modern{overflow-x:clip}
 body.empire-modern:not(.empire-overview){
  color:var(--emp-text);
  background:radial-gradient(ellipse at 82% -15%,rgba(24,61,91,.55),transparent 42%),linear-gradient(#08111f,#080f1b) !important;
@@ -48,6 +50,9 @@ body.empire-modern :is(input,select,textarea){
  min-height:41px;border-radius:9px;color-scheme:dark;
 }
 body.empire-modern table{border-collapse:collapse}
+/* Collapsed evidence tables must not widen the page on phones. */
+body.empire-modern details.raw-table{min-width:0}
+body.empire-modern details.raw-table:not([open]) > :not(summary){display:none}
 body.empire-modern th{
  font-size:11px;letter-spacing:.055em;text-transform:uppercase;color:#b3c7da;
 }
@@ -148,3 +153,6 @@ body.empire-modern :is(.metric-grid,.stats,.status-grid,.overview-grid){
 @media(prefers-reduced-motion:reduce){
  body.empire-modern *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+/* Long stat values (e.g. "Unavailable", large USDC figures) wrap instead of spilling out of their tile. */
+body.empire-modern :is(.stat,.stat-card,.metric,.proof-card,.status-tile){min-width:0}
+body.empire-modern :is(.stat,.stat-card,.metric,.proof-card,.status-tile) :is(strong,.value,.v){overflow-wrap:anywhere}

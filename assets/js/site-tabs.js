@@ -50,7 +50,7 @@
     const brand = document.createElement('a');
     brand.className = 'empire-global-nav__brand';
     brand.href = '/';
-    brand.innerHTML = '<img src="https://i.imgur.com/Kf99eJt.jpeg" alt="TK Empire crest"><span>TK EMPIRE<small>BUILT FOR LEGACY</small></span>';
+    brand.innerHTML = '<img src="/assets/img/tk-empire-crest-192.jpg" alt="TK Empire crest"><span>TK EMPIRE<small>BUILT FOR LEGACY</small></span>';
 
     const toggle = document.createElement('button');
     toggle.type = 'button';
@@ -114,7 +114,19 @@
     genesisShortcut.textContent = 'Genesis Signals';
     genesisShortcut.setAttribute('aria-label','Open Genesis Signals — paper positions');
     if (current === 'genesis-signals.html') genesisShortcut.setAttribute('aria-current','page');
+    // Wide screens: a few frequent destinations stay visible beside the Genesis Signals shortcut and menu.
+    // aria-current stays on the menu link only, so assistive tech announces one current page.
+    const quick = document.createElement('div');
+    quick.className = 'empire-global-nav__quick';
+    [['Overview','/app.html'],['Results','/results.html'],['Research','/research.html']].forEach(([label,href]) => {
+      const a = document.createElement('a');
+      a.href = href; a.textContent = label;
+      a.className = 'empire-global-nav__quick-link';
+      if (file(href) === current) a.classList.add('is-current');
+      quick.appendChild(a);
+    });
     inner.append(brand,genesisShortcut,toggle,links);
+    brand.after(quick);
     nav.appendChild(inner);
     if (statusNodes.length) {
       const status = document.createElement('div');

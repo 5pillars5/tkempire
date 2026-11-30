@@ -1,5 +1,5 @@
-// TK Empire Service Worker v4
-const CACHE = 'tkempire-v4';
+// TK Empire Service Worker v5
+const CACHE = 'tkempire-v5';
 
 const STATIC_ASSETS = [
   '/',
@@ -13,7 +13,6 @@ const STATIC_ASSETS = [
   '/community.html',
   '/recovery.html',
   '/join.html',
-  '/empire.css',
   '/empire.js',
   '/manifest.json'
 ];
@@ -103,8 +102,8 @@ self.addEventListener('push', event => {
 
   const options = {
     body: data.body || 'New Genesis update available. Open the app to review it.',
-    icon: 'https://i.imgur.com/Kf99eJt.jpeg',
-    badge: 'https://i.imgur.com/Kf99eJt.jpeg',
+    icon: '/assets/img/icon-192.png',
+    badge: '/assets/img/favicon-32.png',
     vibrate: [200, 100, 200],
     data: { url: data.url || '/' },
     actions: [
