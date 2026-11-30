@@ -121,3 +121,12 @@ existing integrated membership recovery job still uses its synthetic issuer/floo
 No public login, checkout, payment acceptance, entitlement route, subscriber lookup,
 bot, account link, Telegram queue, cron, live service or Genesis permission is added.
 All branch deployment guards and existing eight PostgreSQL jobs remain unchanged.
+
+## Proposed four-store real membership ACK follow-up
+
+See [four-store recovery and actual ACK CI](imperian-four-store-recovery-ci-v1.md).
+The separate proposed job replaces the ACK stub with actual membership SQL and
+the existing custodied wrapper for this new fixture, including real restricted
+receipt writes and member reconstruction. This three-store job and the older
+integrated job remain unchanged. Sources, financial approvals and own-anchor
+disaster witnesses remain synthetic; no production recovery service is activated.
