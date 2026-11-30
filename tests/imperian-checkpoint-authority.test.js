@@ -157,5 +157,5 @@ test('PostgreSQL concurrent issuers commit one custody revision and consume only
   journalReader:{read:async()=>snapshot},request_nonce:r.request_nonce,source_reports:reports(r),sign}))));
  const good=results.filter(r=>r.status==='fulfilled');assert.equal(good.length,1);assert.equal(results.filter(r=>r.status==='rejected').length,1);anchor=good[0].value.receipt;
  assert.equal((await a.readCustody(context())).records.length,before+1);
- const states=await Promise.all([first,second].map(r=>custody.requestState(r.request_nonce)));assert.equal(states.filter(r=>r.consumed_revision!==null).length,1);
+ const states=[];for(const r of [first,second])states.push(await custody.requestState(r.request_nonce));assert.equal(states.filter(r=>r.consumed_revision!==null).length,1);
 });
