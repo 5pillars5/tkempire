@@ -113,3 +113,11 @@ these limits. A retained checkpoint proves a verified historical cut, not curren
 payment finality, entitlement, live permission or permission to send Telegram.
 
 No payments, login, delivery, merge or deployment is authorized by this protocol.
+
+## Proposed durable consumer anchor and recovery follow-up
+
+See [checkpoint recovery and consumer anchors](imperian-checkpoint-recovery-and-anchors-v1.md).
+The follow-up adds an injected separately stored consumer minimum and a private
+custody/anchor-before-ACK wrapper, plus a proposed three-service restart/restore
+job. Hosted custody, source/signing services, own-anchor disaster qualification
+and full membership recovery integration remain unqualified and disabled.

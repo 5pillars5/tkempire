@@ -1,5 +1,10 @@
 # Membership outbox, journal acknowledgment and eligibility proposal
 
+Follow-up: [checkpoint recovery and durable consumer anchors](imperian-checkpoint-recovery-and-anchors-v1.md)
+adds private `acknowledgeCustodied`, which verifies custody and commits the
+external consumer minimum before invoking the existing ACK transaction. This
+does not deploy a verifier or qualify full membership reconstruction with it.
+
 Local proposal against #54 1d0a3758 and aligned #55 ecb26185. No push, live database,
 migration, provider, worker deployment or activation is performed. Existing wallet
 routes, session responses, availability/payment gates and deployment guards remain

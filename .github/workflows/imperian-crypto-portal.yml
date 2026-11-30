@@ -13,6 +13,8 @@ on:
       - 'tests/helpers/imperian-membership-db.js'
       - 'tests/helpers/imperian-journal-db.js'
       - 'tests/helpers/imperian-checkpoint-db.js'
+      - 'tests/helpers/imperian-checkpoint-recovery-*.js'
+      - 'tests/imperian-checkpoint-postgres-recovery.cjs'
       - 'tests/helpers/imperian-outbox-db.js'
       - 'tests/helpers/imperian-integrated-ci-control.js'
       - 'tests/helpers/imperian-integrated-recovery-fixture.js'
@@ -26,6 +28,7 @@ on:
       - 'migrations/imperian-membership-outbox-v1.sql'
       - 'migrations/imperian-reconciliation-journal-v1.sql'
       - 'migrations/imperian-checkpoint-custody-v1.sql'
+      - 'migrations/imperian-consumer-anchor-v1.sql'
       - 'docs/imperian-*.md'
       - 'package.json'
       - 'package-lock.json'
@@ -55,6 +58,13 @@ jobs:
           node --check lib/imperian-reconciliation-journal.js
           node --check lib/imperian-membership-outbox.js
           node --check lib/imperian-checkpoint-authority.js
+          node --check lib/imperian-consumer-anchor.js
+          node --check tests/helpers/imperian-checkpoint-recovery-control.js
+          node --check tests/helpers/imperian-checkpoint-recovery-db.js
+          node --check tests/helpers/imperian-checkpoint-recovery-fixture.js
+          node --check tests/imperian-checkpoint-postgres-recovery.cjs
+          node --check tests/imperian-consumer-anchor.test.js
+          node --check tests/imperian-checkpoint-recovery-safety.test.js
           node --check tests/helpers/imperian-checkpoint-db.js
           node --check tests/imperian-checkpoint-authority.test.js
           node --check tests/imperian-integrated-postgres-recovery.cjs
@@ -74,7 +84,77 @@ jobs:
           node --check api/imperian/availability.js
           node --check assets/js/imperian-portal.js
       - name: Verify isolated pricing, wallet sign-in, settlement and membership storage
-        run: node --test --test-concurrency=2 tests/imperian-pricing-policy.test.js tests/imperian-payment-portal.test.js tests/imperian-durable-auth.test.js tests/imperian-auth-ci-safety.test.js tests/imperian-membership.test.js tests/imperian-membership-recovery-safety.test.js tests/imperian-reconciliation-journal.test.js tests/imperian-membership-outbox.test.js tests/imperian-integrated-recovery-safety.test.js tests/imperian-checkpoint-authority.test.js
+        run: node --test --test-concurrency=2 tests/imperian-pricing-policy.test.js tests/imperian-payment-portal.test.js tests/imperian-durable-auth.test.js tests/imperian-auth-ci-safety.test.js tests/imperian-membership.test.js tests/imperian-membership-recovery-safety.test.js tests/imperian-reconciliation-journal.test.js tests/imperian-membership-outbox.test.js tests/imperian-integrated-recovery-safety.test.js tests/imperian-checkpoint-authority.test.js tests/imperian-consumer-anchor.test.js tests/imperian-checkpoint-recovery-safety.test.js
+  postgres-checkpoint-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      journal:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: checkpoint-recovery-ci-only-admin
+          POSTGRES_DB: imperian_checkpoint_recovery_journal_test
+        ports:
+          - 5432:5432
+        options: >-
+          --label imperian.checkpoint-recovery=disposable
+          --label imperian.checkpoint-side=journal
+          --label imperian.checkpoint-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd "pg_isready --username=postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      custody:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: checkpoint-recovery-ci-only-admin
+          POSTGRES_DB: imperian_checkpoint_recovery_custody_test
+        ports:
+          - 5433:5432
+        options: >-
+          --label imperian.checkpoint-recovery=disposable
+          --label imperian.checkpoint-side=custody
+          --label imperian.checkpoint-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd "pg_isready --username=postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      anchor:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: checkpoint-recovery-ci-only-admin
+          POSTGRES_DB: imperian_checkpoint_recovery_anchor_test
+        ports:
+          - 5434:5432
+        options: >-
+          --label imperian.checkpoint-recovery=disposable
+          --label imperian.checkpoint-side=anchor
+          --label imperian.checkpoint-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd "pg_isready --username=postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prove checkpoint and consumer-anchor server restart and guarded restore
+        env:
+          IMPERIAN_CHECKPOINT_RECOVERY_CI_CONTROL: '1'
+          IMPERIAN_CHECKPOINT_RECOVERY_JOURNAL_CONTAINER_ID: ${{ job.services.journal.id }}
+          IMPERIAN_CHECKPOINT_RECOVERY_JOURNAL_URL: postgres://postgres:checkpoint-recovery-ci-only-admin@127.0.0.1:5432/imperian_checkpoint_recovery_journal_test
+          IMPERIAN_CHECKPOINT_RECOVERY_CUSTODY_CONTAINER_ID: ${{ job.services.custody.id }}
+          IMPERIAN_CHECKPOINT_RECOVERY_CUSTODY_URL: postgres://postgres:checkpoint-recovery-ci-only-admin@127.0.0.1:5433/imperian_checkpoint_recovery_custody_test
+          IMPERIAN_CHECKPOINT_RECOVERY_ANCHOR_CONTAINER_ID: ${{ job.services.anchor.id }}
+          IMPERIAN_CHECKPOINT_RECOVERY_ANCHOR_URL: postgres://postgres:checkpoint-recovery-ci-only-admin@127.0.0.1:5434/imperian_checkpoint_recovery_anchor_test
+        run: node tests/imperian-checkpoint-postgres-recovery.cjs
   postgres-checkpoint-custody:
     runs-on: ubuntu-latest
     timeout-minutes: 8
