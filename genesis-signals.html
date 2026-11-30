@@ -34,6 +34,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .view-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 4px}
 .view-tabs button{min-height:46px;display:flex;align-items:center;gap:9px;background:#102135;border:1px solid var(--border);border-radius:10px;padding:12px 16px;color:#c7d6e8;font-weight:800}
 .view-tabs button[aria-pressed="true"]{background:#283f50;color:#fff;border-color:var(--gold);box-shadow:inset 0 -3px 0 var(--gold)}
+.view-tabs button[hidden],.controls [hidden]{display:none!important}
 .view-tabs .count{font-variant-numeric:tabular-nums;background:#223952;border:1px solid #4b6887;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .stat{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
@@ -117,7 +118,7 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
     <div>
       <div class="eyebrow">TK EMPIRE / GENESIS PAPER ENGINE</div>
       <h1>Genesis <span>Signals</span></h1>
-      <p class="intro">See verified open paper positions first, then inspect the signals that Genesis qualified. Clear entry triggers, risk levels, and evidence—without confusing a signal with a trade.</p>
+      <p class="intro">See the reported paper position count, the public signal feed, and whether verified closed history is published. A signal is not a trade.</p>
     </div>
     <button class="refresh" id="refresh" type="button">Refresh signals</button>
   </div>
@@ -129,10 +130,12 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   </div>
   <div class="disclosure"><strong>Paper research, not live orders.</strong> BUY/SELL signals are not exchange executions. Only canonical-ledger-linked records qualify as verified paper positions. Current quotes are indicative Hyperliquid perpetual mid-prices, not fills. Gross price movement is shown per coin and as a percentage of verified paper entry; it is <strong>not position-level dollar P&amp;L</strong> because trade size, fees and funding are not published. Missing or stale prices never produce P&amp;L.</div>
   <div class="statusbar" role="status" aria-live="polite">
-    <span id="feed-pill" class="feed-pill">AWAITING APPROVED FEED</span>
+    <span id="feed-pill" class="feed-pill">CHECKING SIGNAL FEED</span>
     <span id="last-update">No verified signal snapshot yet</span>
     <span>Auto-refreshes every 30 seconds while this page is open</span>
   </div>
+  <div class="statusbar" role="status"><strong id="paper-health-status">Paper position count: checking…</strong><span id="paper-health-time"></span></div>
+  <div class="statusbar" role="status" id="history"><strong id="history-status">Closed paper history: checking…</strong><a href="/results.html">View aggregate Paper Results →</a></div>
   <div class="statusbar" aria-live="polite"><span id="price-feed-status">Market prices: checking…</span><span>Indicative Hyperliquid perpetual mid-prices · refreshed about every 15 seconds</span></div>
   <section class="stats" aria-label="Genesis signal overview">
     <div class="stat"><small>Signals in snapshot</small><strong id="all-count">—</strong></div>
@@ -142,7 +145,7 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   </section>
   <div class="view-tabs" role="group" aria-label="Choose Genesis view">
     <button id="view-positions" type="button" aria-pressed="true" aria-controls="signals-panel">Open paper positions <span class="count" id="tab-open-count">—</span></button>
-    <button id="view-closed" type="button" aria-pressed="false" aria-controls="signals-panel">Full trading history <span class="count" id="tab-closed-count">—</span></button>
+    <button id="view-closed" type="button" hidden aria-pressed="false" aria-controls="signals-panel">Published paper history <span class="count" id="tab-closed-count">—</span></button>
     <button id="view-signals" type="button" aria-pressed="false" aria-controls="signals-panel">All signal activity <span class="count" id="tab-signal-count">—</span></button>
   </div>
   <section class="panel" id="signals-panel" aria-labelledby="signals-title">
@@ -180,7 +183,23 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
-  let records=[],closedRows=[],closedReady=false,ready=false,busy=false,view=location.hash==="#history"?"closed":"positions";
+  const historyRequested=location.hash==="#history";
+  let records=[],closedRows=[],closedReady=false,ready=false,busy=false,view="positions";
+  let chooseHistory=historyRequested;
+  let signalState='checking',historyState='checking';
+  const FEED_STATES={
+    checking:['CHECKING SIGNAL FEED','Checking for a public-approved paper signal snapshot.'],
+    publication_disabled:['SIGNALS NOT PUBLISHED','Public signal publication is off.'],
+    stale:['SIGNAL SNAPSHOT STALE','The latest signal snapshot is too old to show.'],
+    unavailable:['SIGNAL FEED UNAVAILABLE','No current approved signal snapshot is available. That does not mean there are zero signals.']
+  };
+  function fresh(value){
+    const t=Date.parse(value),a=Date.now()-t;
+    return Number.isFinite(t)&&a>=-30000&&a<=120000;
+  }
+  function rejected(data){
+    return ['publication_disabled','stale'].includes(data?.status)?data.status:'unavailable';
+  }
   let closedPage=0,closedMore=false,closedRevision='',closedTotal=0,closedExcluded=0,closedBusy=false;
   let quotes=Object.create(null),quoteAt=0,quoteFetchedAt=0,quoteBusy=false;
   const STAGES=new Set(['QUALIFIED','PAPER_OPEN','PAPER_CLOSED']);
@@ -296,8 +315,13 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   }
   function render(){
     const positions=view==='positions',closed=view==='closed';
-    $('history-progress').hidden=!closed;
-    $('history-actions').hidden=!closed;
+    $('view-closed').hidden=!closedReady;
+    $('search').hidden=closed?!closedReady:!ready;
+    $('history-progress').hidden=!closed||!closedReady;
+    $('history-actions').hidden=!closed||!closedReady;
+    set('history-status',closedReady?'Closed paper history: published':historyState==='publication_disabled'?
+      'Closed paper history: publication is off':historyState==='stale'?'Closed paper history: snapshot is stale':
+      historyState==='checking'?'Closed paper history: checking…':'Closed paper history: feed unavailable');
     $('history-load').hidden=!closed||!closedReady||!closedMore;
     $('history-load').disabled=closedBusy;
     if(closed){
@@ -308,8 +332,8 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
     $('view-positions').setAttribute('aria-pressed',String(positions));
     $('view-closed').setAttribute('aria-pressed',String(closed));
     $('view-signals').setAttribute('aria-pressed',String(!positions&&!closed));
-    $('status-filter').hidden=positions||closed;
-    $('status-label').hidden=positions||closed;
+    $('status-filter').hidden=positions||closed||!ready;
+    $('status-label').hidden=positions||closed||!ready;
     set('signals-title',positions?'Verified open paper positions':closed?'Verified closed paper trades':'Genesis signal activity');
     const filter=$('status-filter').value,search=$('search').value.trim().toUpperCase();
     const visible=(closed?closedRows:records).filter(s=>{
@@ -320,10 +344,11 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
     });
     const root=$('signal-cards');root.replaceChildren();
     if(!ready && !closed){
-      set('feed-message','The approved data connection is not active. The page never substitutes sample trades for private Genesis records.');
+      const [label,message]=FEED_STATES[signalState];
+      set('feed-message',message);
       const empty=node('div','empty');
-      empty.append(node('strong','','Awaiting approved Genesis signal feed'),
-        node('span','','The read-only data source is disabled or stale. No trading details are exposed.'));
+      empty.append(node('strong','',label),
+        node('span','','The separate position count above comes from the public health summary. No private record is shown.'));
       root.append(empty);return;
     }
     set('feed-message',positions?
@@ -413,14 +438,14 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   async function fetchHistoryPage(page){
     const response=await fetch('/api/genesis/trade-history?page='+page,{
       cache:'no-store',headers:{Accept:'application/json'}});
-    if(!response.ok)throw Error('History not approved');
-    const data=await response.json(),t=Date.parse(data.generated_at);
+    const data=await response.json();
+    if(!response.ok)throw Error(rejected(data));
+    if(!fresh(data.generated_at))throw Error('stale');
     if(data.schema_version!==1||data.status!=='ok'||
       data.source!=='GENESIS_VERIFIED_PAPER_HISTORY_V1'||
       data.execution_authority!=='none'||data.mode!=='PAPER'||
       data.pnl_unit!=='LEDGER_UNIT_UNVERIFIED'||
       typeof data.revision!=='string'||!/^[a-f0-9]{64}$/.test(data.revision)||
-      !Number.isFinite(t)||Date.now()-t>120000||Date.now()-t < -30000||
       data.page!==page||data.page_size!==50||
       !Number.isSafeInteger(data.verified_count)||data.verified_count<0||
       !Number.isSafeInteger(data.excluded_count)||data.excluded_count<0||
@@ -463,8 +488,11 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
       closedRevision=data.revision;
       closedTotal=data.verified_count;closedExcluded=data.excluded_count;
       closedMore=closedRows.length<closedTotal;
-      closedReady=true;
-    }catch{
+      closedReady=true;historyState='published';
+      if(chooseHistory){view='closed';chooseHistory=false;}
+    }catch(error){
+      historyState=['publication_disabled','stale'].includes(error.message)?error.message:'unavailable';
+      if(view==='closed'){view='positions';chooseHistory=location.hash==='#history';}
       closedRows=[];closedReady=false;closedRevision='';closedTotal=0;
       closedExcluded=0;closedPage=0;closedMore=false;
     }finally{
@@ -485,23 +513,37 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
       closedRows.push(...data.closed_trades);
       closedPage=page;closedMore=data.has_more;
     }catch{
+      historyState='unavailable';view='positions';chooseHistory=location.hash==='#history';
       closedReady=false;closedRows=[];closedPage=0;closedMore=false;
       closedRevision='';closedTotal=0;closedExcluded=0;
     }finally{
-      closedBusy=false;render();
+      closedBusy=false;set('tab-closed-count',closedReady?closedTotal:'—');render();
     }
   }
-  async function refresh(){
-    if(busy)return;busy=true;$('refresh').disabled=true;
+  async function refreshHealth(){
+    try{
+      const response=await fetch('/api/health',{cache:'no-store',headers:{Accept:'application/json'}});
+      const data=await response.json(),count=data?.open_trades?.count;
+      if(!response.ok||data.schema_version!==1||data.source!=='GENESIS_PAPER_PUBLIC_SUMMARY'||
+         data.engine?.mode!=='paper'||!fresh(data.served_at)||!Number.isSafeInteger(count)||count<0)
+        throw Error('Unverified position count');
+      set('paper-health-status','Paper health reports '+count+' open '+(count===1?'position':'positions'));
+      set('paper-health-time','Health checked '+stamp(data.served_at)+' · count only, not trade details');
+    }catch{
+      set('paper-health-status','Paper position count unavailable');
+      set('paper-health-time','No current verified health snapshot');
+    }
+  }
+  async function refreshSignals(){
     try{
       const response=await fetch('/api/genesis/signals',{cache:'no-store',headers:{Accept:'application/json'}});
       const data=await response.json();
       if(!response.ok||data.status!=='ok'||data.source!=='GENESIS_PUBLIC_SIGNAL_PROJECTION'||
         data.mode!=='PAPER'||data.execution_authority!=='none'||!Array.isArray(data.signals))
-        throw new Error('Feed not publicly verified');
+        throw new Error(rejected(data));
       const at=Date.parse(data.generated_at),difference=Date.now()-at;
       if(!Number.isFinite(at)||difference< -30000||difference>120000)
-        throw new Error('Stale feed');
+        throw new Error('stale');
       records=data.signals.filter(s=>s&&typeof s.id==='string'&&
         typeof s.asset==='string'&&/^[A-Z0-9]{2,15}$/.test(s.asset)&&
         (s.side==='BUY'||s.side==='SELL')&&STAGES.has(s.stage)&&
@@ -512,38 +554,43 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
           typeof s.exit_price==='number'&&s.exit_price>0&&
           typeof s.realized_pnl==='number'&&Number.isFinite(s.realized_pnl)&&
           ['PAPER_UNITS','SIMULATED_USDC'].includes(s.pnl_unit))));
-      ready=true;
+      ready=true;signalState='ready';
       const paper=records.filter(s=>s.stage==='PAPER_OPEN'&&s.paper_position_verified===true);
-      const closed=closedRows;
       set('all-count',records.length);
       set('qualified-count',records.filter(s=>s.stage==='QUALIFIED').length);
       set('mode-label','PAPER');
       set('paper-count',paper.length);
       set('tab-open-count',paper.length);
-      set('tab-closed-count',closedReady?closed.length:'—');
       set('tab-signal-count',records.length);
       $('feed-pill').className='feed-pill ok';set('feed-pill','VERIFIED PAPER FEED');
       set('last-update','Source generated '+stamp(data.generated_at));
-      await refreshClosed();
       render();
       await refreshPrices();
-    }catch{
+    }catch(error){
+      signalState=['publication_disabled','stale'].includes(error.message)?error.message:'unavailable';
       ready=false;records=[];
       quotes=Object.create(null);quoteAt=0;quoteFetchedAt=0;
       set('price-feed-status','Market prices unavailable · no estimates shown');
-      ['all-count','qualified-count','paper-count','mode-label','tab-open-count','tab-closed-count','tab-signal-count'].forEach(id=>set(id,'—'));
-      $('feed-pill').className='feed-pill error';set('feed-pill','FEED NOT VERIFIED');
-      set('last-update','No current approved signal snapshot');
+      ['all-count','qualified-count','paper-count','mode-label','tab-open-count','tab-signal-count'].forEach(id=>set(id,'—'));
+      $('feed-pill').className='feed-pill error';set('feed-pill',FEED_STATES[signalState][0]);
+      set('last-update',FEED_STATES[signalState][1]);
       render();
-    }finally{busy=false;$('refresh').disabled=false;}
+    }
   }
-  $('view-positions').addEventListener('click',()=>{view='positions';render()});
-  $('view-closed').addEventListener('click',()=>{view='closed';history.replaceState(null,'','#history');render()});
+  async function refresh(){
+    if(busy)return;
+    busy=true;$('refresh').disabled=true;
+    try{await Promise.all([refreshHealth(),refreshSignals(),refreshClosed()]);}
+    finally{busy=false;$('refresh').disabled=false;}
+  }
+  $('view-positions').addEventListener('click',()=>{chooseHistory=false;view='positions';render()});
+  $('view-closed').addEventListener('click',()=>{if(!closedReady)return;view='closed';history.replaceState(null,'','#history');render()});
   $('history-load').addEventListener('click',loadMoreClosed);
-  $('view-signals').addEventListener('click',()=>{view='signals';render()});
+  $('view-signals').addEventListener('click',()=>{chooseHistory=false;view='signals';render()});
   $('refresh').addEventListener('click',refresh);
   $('status-filter').addEventListener('change',render);
   $('search').addEventListener('input',render);
+  render();
   refresh();
   setInterval(()=>{if(!document.hidden)refresh()},30000);
   setInterval(()=>{if(!document.hidden){refreshPrices();renderQuotes()}},15000);
