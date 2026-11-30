@@ -79,3 +79,19 @@
   .empire-global-nav__group.is-primary{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){.empire-global-nav *{transition:none!important}}
+
+/* Wide-screen quick links beside the Explore menu. */
+.empire-global-nav__quick{display:flex;align-items:center;gap:4px;margin-left:auto}
+.empire-global-nav__quick-link{padding:9px 12px;border-radius:9px;border:1px solid transparent;color:#b9cbe0!important;text-decoration:none;font:700 12.5px/1 system-ui,sans-serif;white-space:nowrap}
+.empire-global-nav__quick-link:hover{color:#fff!important;background:#17283b;border-color:#30465d}
+.empire-global-nav__quick-link.is-current{color:#fff!important;border-color:#dcaf67}
+.empire-global-nav__quick-link:focus-visible{outline:2px solid #fcd34d;outline-offset:3px}
+@media(min-width:1121px){.empire-global-nav__quick ~ .empire-global-nav__shortcut{display:inline-flex!important;align-items:center;min-height:40px;padding:9px 13px;margin-left:6px;border:1px solid #6b5530;border-radius:9px;background:#1a160e;color:#ffe1a8!important;text-decoration:none;font:800 12.5px/1 system-ui,sans-serif;white-space:nowrap}.empire-global-nav__quick ~ .empire-global-nav__shortcut:hover{border-color:#e9bb71}.empire-global-nav__quick ~ .empire-global-nav__toggle{margin-left:6px!important}}
+@media(max-width:1120px){.empire-global-nav__quick{display:none}}
+/* Live strip: match the navy system and never force sideways scrolling. */
+.genesis-live-strip{background:#0a1422;border-bottom-color:#1f3247;color:#a9bdd2}
+.genesis-live-strip b{color:#e9bb71}
+.empire-global-nav__status{max-width:100%;overflow-wrap:anywhere}
+.empire-global-nav__status > *{max-width:100%;min-width:0}
+.genesis-live-strip__inner{width:min(1320px,calc(100% - 32px))!important;padding-left:14px;padding-right:14px}
+@media(max-width:1120px){.genesis-live-strip__inner{width:100%!important}}

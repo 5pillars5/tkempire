@@ -25,6 +25,8 @@
     const [title,mode,related]=views[file];
     document.body.classList.add('empire-modern');
     document.body.dataset.empirePage=file;
+    // The homepage hero already offers these paths; a breadcrumb pointing away from Home adds noise there.
+    if(file==='index')return;
     const shell=document.createElement('div');shell.className='empire-section-rail';shell.setAttribute('aria-label','Page context');
     const context=document.createElement('div');context.className='empire-rail-context';
     const home=document.createElement('a');home.href='/app.html';home.textContent='Command overview';

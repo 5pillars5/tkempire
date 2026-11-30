@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#090917">
 <meta name="description" content="Genesis Hyperliquid TESTNET exchange account dashboard: mock USDC balances, positions, orders, fills and verified P&L.">
 <title>Genesis TESTNET Portfolio | TK Empire</title>
-<link rel="icon" type="image/jpeg" href="https://i.imgur.com/Kf99eJt.jpeg">
-<link rel="stylesheet" href="/assets/css/site-tabs.css?v=4">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=5">
 <style>
 :root{color-scheme:dark;--bg:#080916;--panel:#121327;--panel2:#0c1020;--line:#31314f;--text:#f4f2ff;--muted:#a5aac5;--gold:#f6ca75;--purple:#b69cff;--green:#65e4b2;--red:#ff879c}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0%,#2a1747 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -41,7 +41,7 @@ footer{padding:28px 15px;border-top:1px solid #242443;font-size:11px;color:#969b
 @media(max-width:930px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.twocol{grid-template-columns:1fr}}
 @media(max-width:530px){main{width:calc(100% - 26px);padding-top:23px}.form-panel,.panel{padding:15px}.metrics{gap:8px}.metric{padding:15px 12px}.metric strong{font-size:22px}.metric small{font-size:10px}.form-row button{flex:1 1 130px}.grid-table{font-size:11px}}
 </style>
-<link rel="stylesheet" href="/assets/css/empire-unified.css?v=1">
+<link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
 </head>
 <body>
 <nav></nav>
@@ -269,7 +269,7 @@ if(addressPattern.test(saved)){$('wallet').value=saved;activeWallet=saved.toLowe
 setInterval(()=>{if(activeWallet&&!document.hidden)refresh()},90000);
 })();
 </script>
-<script src="/assets/js/site-tabs.js?v=4" defer></script>
-<script src="/assets/js/empire-unified.js?v=1" defer></script>
+<script src="/assets/js/site-tabs.js?v=5" defer></script>
+<script src="/assets/js/empire-unified.js?v=2" defer></script>
 </body>
 </html>
