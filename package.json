@@ -1,0 +1,16 @@
+{
+  "name": "tkempire-site",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Static TK Empire website with staged Imperian wallet preview",
+  "dependencies": {
+    "ethers": "6.15.0",
+    "pg": "8.23.1"
+  },
+  "scripts": {
+    "test:imperian": "node --test tests/imperian-*.test.js"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1"
+  }
+}

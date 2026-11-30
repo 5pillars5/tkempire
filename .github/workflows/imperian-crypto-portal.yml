@@ -1,0 +1,545 @@
+name: Verify Imperian Crypto Portal (No Payments)
+on:
+  pull_request:
+    paths:
+      - 'imperian.html'
+      - 'join.html'
+      - 'lib/imperian-*.js'
+      - 'api/imperian/**'
+      - 'assets/js/imperian-portal.js'
+      - 'tests/imperian-*.test.js'
+      - 'tests/helpers/imperian-auth-db.js'
+      - 'tests/helpers/imperian-auth-ci-*.js'
+      - 'tests/helpers/imperian-membership-db.js'
+      - 'tests/helpers/imperian-journal-db.js'
+      - 'tests/helpers/imperian-checkpoint-db.js'
+      - 'tests/helpers/imperian-checkpoint-recovery-*.js'
+      - 'tests/helpers/imperian-four-store-recovery-*.js'
+      - 'tests/imperian-four-store-postgres-recovery.cjs'
+      - 'tests/imperian-checkpoint-postgres-recovery.cjs'
+      - 'tests/helpers/imperian-outbox-db.js'
+      - 'tests/helpers/imperian-integrated-ci-control.js'
+      - 'tests/helpers/imperian-integrated-recovery-fixture.js'
+      - 'tests/imperian-integrated-postgres-recovery.cjs'
+      - 'tests/helpers/imperian-membership-ci-control.js'
+      - 'tests/helpers/imperian-membership-recovery-fixture.js'
+      - 'tests/imperian-membership-postgres-recovery.cjs'
+      - 'tests/imperian-auth-postgres-recovery.cjs'
+      - 'migrations/imperian-auth-v1.sql'
+      - 'migrations/imperian-membership-v1.sql'
+      - 'migrations/imperian-membership-outbox-v1.sql'
+      - 'migrations/imperian-reconciliation-journal-v1.sql'
+      - 'migrations/imperian-checkpoint-custody-v1.sql'
+      - 'migrations/imperian-consumer-anchor-v1.sql'
+      - 'docs/imperian-*.md'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/imperian-crypto-portal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-crypto-portal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install fixed wallet verification dependency
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check syntax
+        run: |
+          node --check lib/imperian-auth.js
+          node --check lib/imperian-auth-store.js
+          node --check lib/imperian-auth-handlers.js
+          node --check lib/imperian-membership-store.js
+          node --check lib/imperian-reconciliation-journal.js
+          node --check lib/imperian-membership-outbox.js
+          node --check lib/imperian-checkpoint-authority.js
+          node --check lib/imperian-consumer-anchor.js
+          node --check tests/helpers/imperian-four-store-recovery-control.js
+          node --check tests/helpers/imperian-four-store-recovery-db.js
+          node --check tests/helpers/imperian-four-store-recovery-fixture.js
+          node --check tests/imperian-four-store-postgres-recovery.cjs
+          node --check tests/imperian-four-store-recovery.test.js
+          node --check tests/imperian-four-store-recovery-safety.test.js
+          node --check tests/helpers/imperian-checkpoint-recovery-control.js
+          node --check tests/helpers/imperian-checkpoint-recovery-db.js
+          node --check tests/helpers/imperian-checkpoint-recovery-fixture.js
+          node --check tests/imperian-checkpoint-postgres-recovery.cjs
+          node --check tests/imperian-consumer-anchor.test.js
+          node --check tests/imperian-checkpoint-recovery-safety.test.js
+          node --check tests/helpers/imperian-checkpoint-db.js
+          node --check tests/imperian-checkpoint-authority.test.js
+          node --check tests/imperian-integrated-postgres-recovery.cjs
+          node --check tests/helpers/imperian-integrated-ci-control.js
+          node --check tests/helpers/imperian-integrated-recovery-fixture.js
+          node --check tests/helpers/imperian-outbox-db.js
+          node --check tests/imperian-membership-outbox.test.js
+          node --check tests/helpers/imperian-journal-db.js
+          node --check tests/imperian-reconciliation-journal.test.js
+          node --check tests/imperian-membership-postgres-recovery.cjs
+          node --check tests/helpers/imperian-membership-ci-control.js
+          node --check tests/helpers/imperian-membership-recovery-fixture.js
+          node --check lib/imperian-settlement.js
+          node --check lib/imperian-pricing-policy.js
+          node --check api/imperian/challenge.js
+          node --check api/imperian/session.js
+          node --check api/imperian/availability.js
+          node --check assets/js/imperian-portal.js
+      - name: Verify isolated pricing, wallet sign-in, settlement and membership storage
+        run: node --test --test-concurrency=2 tests/imperian-pricing-policy.test.js tests/imperian-payment-portal.test.js tests/imperian-durable-auth.test.js tests/imperian-auth-ci-safety.test.js tests/imperian-membership.test.js tests/imperian-membership-recovery-safety.test.js tests/imperian-reconciliation-journal.test.js tests/imperian-membership-outbox.test.js tests/imperian-integrated-recovery-safety.test.js tests/imperian-checkpoint-authority.test.js tests/imperian-consumer-anchor.test.js tests/imperian-checkpoint-recovery-safety.test.js tests/imperian-four-store-recovery.test.js tests/imperian-four-store-recovery-safety.test.js
+  postgres-four-store-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      membership:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: four-store-recovery-ci-only-admin
+          POSTGRES_DB: imperian_four_store_recovery_membership_test
+        ports:
+          - 5432:5432
+        options: >-
+          --label imperian.four-store-recovery=disposable
+          --label imperian.four-store-side=membership
+          --label imperian.four-store-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd "pg_isready --username=postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      journal:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: four-store-recovery-ci-only-admin
+          POSTGRES_DB: imperian_four_store_recovery_journal_test
+        ports:
+          - 5433:5432
+        options: >-
+          --label imperian.four-store-recovery=disposable
+          --label imperian.four-store-side=journal
+          --label imperian.four-store-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd "pg_isready --username=postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      custody:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: four-store-recovery-ci-only-admin
+          POSTGRES_DB: imperian_four_store_recovery_custody_test
+        ports:
+          - 5434:5432
+        options: >-
+          --label imperian.four-store-recovery=disposable
+          --label imperian.four-store-side=custody
+          --label imperian.four-store-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd "pg_isready --username=postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      anchor:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: four-store-recovery-ci-only-admin
+          POSTGRES_DB: imperian_four_store_recovery_anchor_test
+        ports:
+          - 5435:5432
+        options: >-
+          --label imperian.four-store-recovery=disposable
+          --label imperian.four-store-side=anchor
+          --label imperian.four-store-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd "pg_isready --username=postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prove four-store restart, guarded recovery and actual custodied membership ACK
+        env:
+          IMPERIAN_FOUR_STORE_RECOVERY_CI_CONTROL: '1'
+          IMPERIAN_FOUR_STORE_RECOVERY_MEMBERSHIP_CONTAINER_ID: ${{ job.services.membership.id }}
+          IMPERIAN_FOUR_STORE_RECOVERY_MEMBERSHIP_URL: postgres://postgres:four-store-recovery-ci-only-admin@127.0.0.1:5432/imperian_four_store_recovery_membership_test
+          IMPERIAN_FOUR_STORE_RECOVERY_JOURNAL_CONTAINER_ID: ${{ job.services.journal.id }}
+          IMPERIAN_FOUR_STORE_RECOVERY_JOURNAL_URL: postgres://postgres:four-store-recovery-ci-only-admin@127.0.0.1:5433/imperian_four_store_recovery_journal_test
+          IMPERIAN_FOUR_STORE_RECOVERY_CUSTODY_CONTAINER_ID: ${{ job.services.custody.id }}
+          IMPERIAN_FOUR_STORE_RECOVERY_CUSTODY_URL: postgres://postgres:four-store-recovery-ci-only-admin@127.0.0.1:5434/imperian_four_store_recovery_custody_test
+          IMPERIAN_FOUR_STORE_RECOVERY_ANCHOR_CONTAINER_ID: ${{ job.services.anchor.id }}
+          IMPERIAN_FOUR_STORE_RECOVERY_ANCHOR_URL: postgres://postgres:four-store-recovery-ci-only-admin@127.0.0.1:5435/imperian_four_store_recovery_anchor_test
+        run: node tests/imperian-four-store-postgres-recovery.cjs
+  postgres-checkpoint-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      journal:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: checkpoint-recovery-ci-only-admin
+          POSTGRES_DB: imperian_checkpoint_recovery_journal_test
+        ports:
+          - 5432:5432
+        options: >-
+          --label imperian.checkpoint-recovery=disposable
+          --label imperian.checkpoint-side=journal
+          --label imperian.checkpoint-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd "pg_isready --username=postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      custody:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: checkpoint-recovery-ci-only-admin
+          POSTGRES_DB: imperian_checkpoint_recovery_custody_test
+        ports:
+          - 5433:5432
+        options: >-
+          --label imperian.checkpoint-recovery=disposable
+          --label imperian.checkpoint-side=custody
+          --label imperian.checkpoint-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd "pg_isready --username=postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      anchor:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: checkpoint-recovery-ci-only-admin
+          POSTGRES_DB: imperian_checkpoint_recovery_anchor_test
+        ports:
+          - 5434:5432
+        options: >-
+          --label imperian.checkpoint-recovery=disposable
+          --label imperian.checkpoint-side=anchor
+          --label imperian.checkpoint-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd "pg_isready --username=postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prove checkpoint and consumer-anchor server restart and guarded restore
+        env:
+          IMPERIAN_CHECKPOINT_RECOVERY_CI_CONTROL: '1'
+          IMPERIAN_CHECKPOINT_RECOVERY_JOURNAL_CONTAINER_ID: ${{ job.services.journal.id }}
+          IMPERIAN_CHECKPOINT_RECOVERY_JOURNAL_URL: postgres://postgres:checkpoint-recovery-ci-only-admin@127.0.0.1:5432/imperian_checkpoint_recovery_journal_test
+          IMPERIAN_CHECKPOINT_RECOVERY_CUSTODY_CONTAINER_ID: ${{ job.services.custody.id }}
+          IMPERIAN_CHECKPOINT_RECOVERY_CUSTODY_URL: postgres://postgres:checkpoint-recovery-ci-only-admin@127.0.0.1:5433/imperian_checkpoint_recovery_custody_test
+          IMPERIAN_CHECKPOINT_RECOVERY_ANCHOR_CONTAINER_ID: ${{ job.services.anchor.id }}
+          IMPERIAN_CHECKPOINT_RECOVERY_ANCHOR_URL: postgres://postgres:checkpoint-recovery-ci-only-admin@127.0.0.1:5434/imperian_checkpoint_recovery_anchor_test
+        run: node tests/imperian-checkpoint-postgres-recovery.cjs
+  postgres-checkpoint-custody:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      journal:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: journal-ci-only-admin
+          POSTGRES_DB: imperian_journal_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      custody:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: checkpoint-ci-only-admin
+          POSTGRES_DB: imperian_checkpoint_custody_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify issuance, custody, rollback holds and restricted concurrent writers
+        env:
+          IMPERIAN_JOURNAL_TEST_DATABASE_URL: postgres://postgres:journal-ci-only-admin@127.0.0.1:5432/imperian_journal_test
+          IMPERIAN_CHECKPOINT_TEST_DATABASE_URL: postgres://postgres:checkpoint-ci-only-admin@127.0.0.1:5433/imperian_checkpoint_custody_test
+        run: node --test tests/imperian-checkpoint-authority.test.js
+  postgres-integrated-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      membership:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: outbox-ci-only-admin
+          POSTGRES_DB: imperian_outbox_membership_test
+        ports:
+          - 5432:5432
+        options: >-
+          --label imperian.integrated-ci=disposable
+          --label imperian.integrated-side=membership
+          --label imperian.integrated-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      journal:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: outbox-ci-only-admin
+          POSTGRES_DB: imperian_outbox_journal_test
+        ports:
+          - 5433:5432
+        options: >-
+          --label imperian.integrated-ci=disposable
+          --label imperian.integrated-side=journal
+          --label imperian.integrated-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prove integrated current-schema restart, signed reconstruction and rollback holds
+        env:
+          IMPERIAN_INTEGRATED_CI_CONTROL: '1'
+          IMPERIAN_INTEGRATED_MEMBERSHIP_CONTAINER_ID: ${{ job.services.membership.id }}
+          IMPERIAN_INTEGRATED_JOURNAL_CONTAINER_ID: ${{ job.services.journal.id }}
+          IMPERIAN_OUTBOX_MEMBERSHIP_TEST_DATABASE_URL: postgres://postgres:outbox-ci-only-admin@127.0.0.1:5432/imperian_outbox_membership_test
+          IMPERIAN_OUTBOX_JOURNAL_TEST_DATABASE_URL: postgres://postgres:outbox-ci-only-admin@127.0.0.1:5433/imperian_outbox_journal_test
+        run: node tests/imperian-integrated-postgres-recovery.cjs
+  postgres-membership-outbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      membership:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: outbox-ci-only-admin
+          POSTGRES_DB: imperian_outbox_membership_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      journal:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: outbox-ci-only-admin
+          POSTGRES_DB: imperian_outbox_journal_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify outbox, signed journal ACK and eligibility across separate test databases
+        env:
+          IMPERIAN_OUTBOX_MEMBERSHIP_TEST_DATABASE_URL: postgres://postgres:outbox-ci-only-admin@127.0.0.1:5432/imperian_outbox_membership_test
+          IMPERIAN_OUTBOX_JOURNAL_TEST_DATABASE_URL: postgres://postgres:outbox-ci-only-admin@127.0.0.1:5433/imperian_outbox_journal_test
+        run: node --test tests/imperian-membership-outbox.test.js
+  postgres-reconciliation-journal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: journal-ci-only-admin
+          POSTGRES_DB: imperian_journal_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify independent journal SQL, durable records and signed completeness checks
+        env:
+          IMPERIAN_JOURNAL_TEST_DATABASE_URL: postgres://postgres:journal-ci-only-admin@127.0.0.1:5432/imperian_journal_test
+        run: node --test tests/imperian-reconciliation-journal.test.js
+  postgres-membership-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: membership-recovery-ci-only
+          POSTGRES_DB: imperian_membership_recovery_test
+        ports:
+          - 5432:5432
+        options: >-
+          --label imperian.membership-ci=disposable
+          --label imperian.membership-ci-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prove membership restart persistence and guarded old-backup reconciliation
+        env:
+          IMPERIAN_MEMBERSHIP_CI_CONTROL: '1'
+          IMPERIAN_MEMBERSHIP_CI_CONTAINER_ID: ${{ job.services.postgres.id }}
+          IMPERIAN_MEMBERSHIP_CI_ADMIN_URL: postgres://postgres:membership-recovery-ci-only@127.0.0.1:5432/imperian_membership_recovery_test
+        run: node tests/imperian-membership-postgres-recovery.cjs
+  postgres-membership:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: membership-ci-only-admin
+          POSTGRES_DB: imperian_membership_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify membership transactions with separate writer, reader and revocation roles
+        env:
+          IMPERIAN_MEMBERSHIP_TEST_DATABASE_URL: postgres://postgres:membership-ci-only-admin@127.0.0.1:5432/imperian_membership_test
+        run: node --test tests/imperian-membership.test.js
+  postgres-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: imperian-ci-only
+          POSTGRES_DB: imperian_auth_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify PostgreSQL auth behavior using the restricted runtime login
+        env:
+          IMPERIAN_AUTH_TEST_DATABASE_URL: postgres://postgres:imperian-ci-only@127.0.0.1:5432/imperian_auth_test
+        run: node --test tests/imperian-durable-auth.test.js
+  postgres-auth-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: imperian-ci-only
+          POSTGRES_DB: imperian_auth_test
+        ports:
+          - 5432:5432
+        options: >-
+          --label imperian.auth-ci=disposable
+          --label imperian.auth-ci-run=${{ github.run_id }}-${{ github.run_attempt }}
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prove restricted privileges, actual server stop/start, and guarded backup restore
+        env:
+          IMPERIAN_AUTH_CI_CONTROL: '1'
+          IMPERIAN_AUTH_CI_CONTAINER_ID: ${{ job.services.postgres.id }}
+          IMPERIAN_AUTH_CI_ADMIN_URL: postgres://postgres:imperian-ci-only@127.0.0.1:5432/imperian_auth_test
+          IMPERIAN_AUTH_CI_RUNTIME_URL: postgres://imperian_auth_runtime:imperian-ci-only-runtime@127.0.0.1:5432/imperian_auth_test
+        run: node tests/imperian-auth-postgres-recovery.cjs
