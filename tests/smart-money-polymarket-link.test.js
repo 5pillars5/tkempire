@@ -62,3 +62,39 @@ test('flow map links to matching source condition not Coinbase',()=>{
  assert.doesNotMatch(html,/Coinbase Predictions/);
  assert.doesNotMatch(js,/empireCoinbasePredictionsRoute/);
 });
+
+test('closed market lookup retries only the same exact condition with a shared deadline',async()=>{
+ const prev=global.fetch,calls=[];
+ global.fetch=async(url,opts)=>{
+  calls.push([new URL(url),opts.signal]);
+  const data=calls.length===1?[]:[
+    {conditionId:other,closed:true,events:[{slug:'wrong-closed-event'}]},
+    {conditionId:good,closed:true,events:[{slug:'settled-original-event'}]}
+  ];
+  return {ok:true,headers:{get:()=>null},text:async()=>JSON.stringify(data)};
+ };
+ try{
+  const r=response();await handler({method:'GET',query:{condition:good}},r);
+  assert.equal(calls.length,2);
+  for(const [url] of calls)assert.equal(url.searchParams.get('condition_ids'),good);
+  assert.equal(calls[0][0].searchParams.has('closed'),false);
+  assert.equal(calls[1][0].searchParams.get('closed'),'true');
+  assert.equal(calls[0][1],calls[1][1]);
+  assert.equal(r.code,302);
+  assert.equal(r.headers.Location,'https://polymarket.com/event/settled-original-event');
+ }finally{global.fetch=prev;}
+});
+test('closed lookup outage never redirects to an unrelated market',async()=>{
+ const prev=global.fetch;let calls=0;
+ global.fetch=async()=>{
+  calls++;
+  if(calls===2)return {ok:false};
+  return {ok:true,headers:{get:()=>null},text:async()=>JSON.stringify([{conditionId:other,events:[{slug:'not-this-market'}]}])};
+ };
+ try {
+  const r=response();await handler({method:'GET',query:{condition:good}},r);
+  assert.equal(calls,2);
+  assert.equal(r.code,503);
+  assert.equal(r.headers.Location,undefined);
+ }finally{global.fetch=prev;}
+});

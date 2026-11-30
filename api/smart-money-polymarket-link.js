@@ -18,12 +18,12 @@ function fallback(res, status, message) {
     + '<p><a href="https://polymarket.com">Visit Polymarket</a> · <a href="/smart-money-flow.html">Back to Smart Money flow</a></p></html>';
   return res.status(status).send(html);
 }
-async function readMarkets(condition, fetcher = fetch) {
-  const endpoint = GAMMA + '?condition_ids=' + encodeURIComponent(condition) + '&limit=5';
+async function readMarkets(condition, fetcher = fetch, {closed = false, signal = AbortSignal.timeout(8500)} = {}) {
+  const endpoint = GAMMA + '?condition_ids=' + encodeURIComponent(condition) + '&limit=5' + (closed ? '&closed=true' : '');
   const response = await fetcher(endpoint, {
     method:'GET', redirect:'error',
     headers:{Accept:'application/json'},
-    signal:AbortSignal.timeout(8500)
+    signal
   });
   if (!response.ok) throw new Error('gamma_unavailable');
   const declared=Number(response.headers?.get('content-length'));
@@ -36,7 +36,7 @@ async function readMarkets(condition, fetcher = fetch) {
 }
 function exactEventSlug(markets, condition) {
   if (!Array.isArray(markets)) return null;
-  const exact=markets.find(m => m && typeof m==='object' && m.conditionId?.toLowerCase() === condition.toLowerCase());
+  const exact=markets.find(m => m && typeof m==='object' && typeof m.conditionId==='string' && m.conditionId.toLowerCase() === condition.toLowerCase());
   if (!exact || !Array.isArray(exact.events)) return null;
   const event=exact.events.find(e=>e && typeof e.slug === 'string' && e.slug.length <= 160 && SAFE_EVENT_SLUG.test(e.slug));
   return event ? event.slug : null;
@@ -51,8 +51,11 @@ module.exports = async function handler(req,res) {
     return fallback(res,400,'This market has no valid public condition identifier.');
   }
   try {
-    const markets=await readMarkets(condition.toLowerCase());
-    const slug=exactEventSlug(markets,condition);
+    const id=condition.toLowerCase(), signal=AbortSignal.timeout(8500);
+    const openMarkets=await readMarkets(id,fetch,{signal});
+    let slug=exactEventSlug(openMarkets,id);
+    // Gamma's default lookup omits closed markets. Retry the same exact ID only.
+    if (!slug) slug=exactEventSlug(await readMarkets(id,fetch,{closed:true,signal}),id);
     if (!slug) return fallback(res,404,'An exact Polymarket market/event match could not be verified. It may be archived or unavailable.');
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
