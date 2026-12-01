@@ -11,6 +11,7 @@
    'smart-money-signals':['Wallet Signals','research',[['Wallet Positions','/smart-money.html'],['Flow Map','/smart-money-flow.html'],['Market outcomes','/smart-money-market.html']]],
    'smart-money-flow':['Flow Map','research',[['Wallet signals','/smart-money-signals.html'],['Wallet Positions','/smart-money.html'],['Market outcomes','/smart-money-market.html']]],
    'smart-money-market':['Market Outcomes','research',[['Wallet signals','/smart-money-signals.html'],['Wallet Positions','/smart-money.html']]],
+   'coinbase-predictions':['Coinbase Predictions','research',[['Polymarket wallets','/smart-money.html'],['Flow Map','/smart-money-flow.html'],['Research','/research.html']]],
    testnet:['Testnet Portfolio','testnet',[['Paper signals','/genesis-signals.html'],['Paper results','/results.html']]],
    portfolio:['Portfolio Lab','paper',[['Paper signals','/genesis-signals.html'],['Results','/results.html']]],
    learn:['Learning Center','research',[['Research','/research.html'],['Overview','/app.html']]],

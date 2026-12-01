@@ -224,5 +224,5 @@ async function load(){
 }
 $('refresh').addEventListener('click',load);$('filter').addEventListener('change',render);$('notify').addEventListener('click',async()=>{if(!('Notification' in window)){$('notify').textContent='Not supported';return;}const p=await Notification.requestPermission();$('notify').textContent=p==='granted'?'Browser alerts enabled':'Alerts denied or unavailable';});
 load();setInterval(()=>{if(!document.hidden)load()},60000);
-</script><script src="/assets/js/site-tabs.js?v=6" defer></script><script src="/assets/js/empire-unified.js?v=2" defer></script>
+</script><script src="/assets/js/site-tabs.js?v=7" defer></script><script src="/assets/js/empire-unified.js?v=3" defer></script>
 </body></html>

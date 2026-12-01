@@ -59,7 +59,7 @@ test('flow map links to matching source condition not Coinbase',()=>{
  assert.match(js,/link\.target='_blank'/);
  assert.match(js,/row\.addEventListener\('click',\(\)=>selectMarket\(m\.market_id\)\)/);
  assert.match(html,/Open original market on Polymarket/);
- assert.doesNotMatch(html,/Coinbase Predictions/);
+ assert.match(html,/href="\/coinbase-predictions\.html">Coinbase Predictions/);
  assert.doesNotMatch(js,/empireCoinbasePredictionsRoute/);
 });
 
