@@ -33,7 +33,7 @@ test('Genesis signals page is mobile-responsive, accessible and error-safe',()=>
   assert.match(html,/Signal trigger/);
   assert.match(html,/paper_position_verified===true/);
   assert.doesNotMatch(html,/id="rejected-count"/);
-  assert.match(html,/site-tabs\.js\?v=6/);
+  assert.match(html,/site-tabs\.js\?v=8/);
   assert.match(html,/cache:'no-store'/);
   assert.match(html,/GENESIS_PUBLIC_SIGNAL_PROJECTION/);
   assert.match(html,/data\.execution_authority!=='none'/);
