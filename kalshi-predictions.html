@@ -13,8 +13,8 @@
 <script src="/assets/js/server-clock.js?v=1"></script>
 <script src="/assets/js/site-tabs.js?v=8" defer></script>
 <script src="/assets/js/empire-unified.js?v=4" defer></script>
-<script src="/assets/js/weather-contract-core.js?v=1" defer></script>
-<script src="/assets/js/kalshi-predictions.js?v=9" defer></script>
+<script src="/assets/js/weather-contract-core.js?v=2" defer></script>
+<script src="/assets/js/kalshi-predictions.js?v=10" defer></script>
 <script src="/assets/js/weather-signals.js?v=1" defer></script>
 </head>
 <body>
@@ -51,6 +51,7 @@
     <section id="weatherResearch" class="source-note" aria-labelledby="weatherHeading" hidden>
       <div class="eyebrow">WEATHER RESEARCH · NOAA / NWS</div>
       <h2 id="weatherHeading">Weather forecast signals</h2>
+      <p>Open <strong>Compare forecast sources</strong> on a contract card to inspect available forecasts over the same window. NWS grid and hourly forecasts share a provider. Additional MET Norway estimates appear when enabled and available. Disagreement withholds the combined lean; agreement alone does not prove accuracy or create a calibrated win probability.</p>
       <p><strong>Contract signals now appear on the weather market cards below.</strong> Matching checks the contract’s report identifier, date, units and exact comparison against Kalshi’s rules and strike metadata. Supported forecasts show a YES/NO lean with low confidence; incomplete or unsupported matches show a reason. Market-implied percentages come from the quoted bid–ask range, not from the forecast. No calibrated win probability or trading edge is available.</p>
       <p>Research temperature, precipitation, snow, ice and wind against a threshold. Select the location named in your contract rules. These are grid forecasts near the selected station; a matching city name does not verify a settlement station or contract.</p>
       <div class="controls">
@@ -67,6 +68,7 @@
       <div id="weatherAlerts"></div>
       <p class="muted">Times below use the selected location’s time zone. Forecast intervals may start before the current time and may cover different durations. Check the full settlement rules, station, reporting window, rounding and official final report before comparing with an exchange price. Fetch time is separate from the source update time; weather snapshots clear after one minute.</p>
       <a href="https://www.weather.gov/documentation/services-web-api" target="_blank" rel="noopener noreferrer">About NOAA / NWS weather data</a>
+      <p class="muted">Additional forecast data, when enabled: <a href="https://docs.api.met.no/doc/License" target="_blank" rel="noopener noreferrer">MET Norway · CC BY 4.0</a>. Hourly extremes and precipitation totals are derived by TK Empire; derived signals are not forecasts issued by MET Norway.</p>
     </section>
     <noscript><p class="empty">Enable JavaScript to load public market research, or use the Kalshi link above.</p></noscript>
     <div id="markets" class="markets" aria-busy="true"></div>

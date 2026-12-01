@@ -96,9 +96,48 @@
       value=rows[0].value;coverage='Published NWS '+(c.metric==='high'?'daytime maximum':'minimum')+' interval; not a full-day station extreme.';
     }
     return {status:'indicative',side:compare(c,value)?'YES':'NO',confidence:inProgress?'very_low':'low',probability:null,value,unit:c.unit,
+      window:{starts_at:c.metric==='rain'?new Date(start).toISOString():rows[0].starts_at,ends_at:c.metric==='rain'?new Date(end).toISOString():rows[0].ends_at},
       issued_at:w.forecast.issued_at,expires_at:w.expires_at,coverage,
       reason:(inProgress?'Very low confidence: the reporting day is in progress and earlier station extremes have not been incorporated. ':'Low confidence: ')+
         'Uncalibrated NWS grid forecast differs from The Weather Company settlement report. No win probability or trading edge has been calculated.'};
   }
-  return {match,evaluate,localDate,midnight};
+  const sourceNames={nws_hourly:{name:'NWS hourly · same NOAA provider',provider_id:'nws'},met_no:{name:'MET Norway · ECMWF global',provider_id:'met_no'}};
+  function compareSource(c,source,base,now){
+    const definition=source&&Object.hasOwn(sourceNames,source.id)?sourceNames[source.id]:null;
+    if(!definition)return null;
+    const out={id:source.id,...definition,status:'unavailable',side:null,reason:source.status==='disabled'?'Provider not enabled.':'No comparable fresh forecast.'};
+    if(source.status!=='ok'||source.location_id!==c.location_id||source.provider_id!==definition.provider_id)return out;
+    const issued=Date.parse(source.issued_at),valid=Date.parse(source.valid_until);
+    if(!Number.isFinite(issued)||!Number.isFinite(valid)||issued>now+300000||now-issued>12*3600000||valid<=now||valid>issued+12*3600000){out.reason='Source forecast is stale or invalid.';return out;}
+    const start=Date.parse(base.window?.starts_at),end=Date.parse(base.window?.ends_at);
+    if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return out;
+    let value;
+    if(c.metric==='rain'){
+      if(source.rain?.unit!=='in'||!Array.isArray(source.rain.intervals)||source.rain.intervals.length>500)return out;
+      const rows=source.rain.intervals.filter(r=>Date.parse(r?.starts_at)<end&&Date.parse(r?.ends_at)>start);
+      let cursor=start,total=0;
+      for(const r of rows){const until=Date.parse(r.ends_at);if(Date.parse(r.starts_at)!==cursor||!Number.isFinite(until)||until<=cursor||until>end||typeof r.value!=='number'||!Number.isFinite(r.value)||r.value<0){out.reason='Precipitation coverage has gaps, overlaps or invalid quantities.';return out;}cursor=until;total+=r.value;}
+      if(cursor!==end||total>0&&total<.01){out.reason='Complete non-trace daily precipitation estimate unavailable.';return out;}value=total;
+    }else{
+      if(source.temperature?.unit!=='°F'||!Array.isArray(source.temperature.points)||source.temperature.points.length>500)return out;
+      const points=source.temperature.points.filter(p=>Date.parse(p?.at)>=start&&Date.parse(p?.at)<end);
+      if(!points.length||points.length*3600000!==end-start||points.some((p,i)=>Date.parse(p.at)!==start+i*3600000||typeof p.value!=='number'||!Number.isFinite(p.value))){out.reason='Hourly temperatures do not cover the identical NWS comparison window.';return out;}
+      value=(c.metric==='high'?Math.max:Math.min)(...points.map(p=>p.value));
+    }
+    return {...out,status:'ok',side:compare(c,value)?'YES':'NO',value,unit:c.unit,issued_at:source.issued_at,valid_until:source.valid_until,reason:c.metric==='rain'?'Derived precipitation total for the same window.':'Derived extreme of hourly samples in the same window; sub-hour extremes may differ.'};
+  }
+  function evaluateWithSources(c,w,now){
+    const base=evaluate(c,w,now);
+    if(base.status!=='indicative')return {...base,sources:[],agreement:'No comparable base forecast.'};
+    const primary={id:'nws_grid',provider_id:'nws',name:'NWS grid forecast',status:'ok',side:base.side,value:base.value,unit:base.unit,issued_at:base.issued_at,reason:base.coverage};
+    const seen=new Set(['nws_grid']),extra=[];
+    for(const source of Array.isArray(w.comparison_sources)?w.comparison_sources.slice(0,10):[]){
+      if(seen.has(source?.id))continue;seen.add(source?.id);const result=compareSource(c,source,base,now);if(result)extra.push(result);
+    }
+    const sources=[primary,...extra],usable=sources.filter(s=>s.status==='ok'),providers=new Set(usable.map(s=>s.provider_id)).size;
+    const conflict=usable.some(s=>s.side!==base.side),agreement=conflict?'Forecast products disagree':usable.length>1?'Comparable forecast products agree':'Only the NWS grid estimate is comparable';
+    return {...base,status:conflict?'conflict':'indicative',side:conflict?null:base.side,confidence:conflict?'very_low':base.confidence,sources,agreement,product_count:usable.length,provider_count:providers,
+      reason:(conflict?'Sources disagree on this exact threshold; the combined lean is withheld. ':'')+base.reason+' Provider agreement is not a calibrated probability; products may share model inputs.'};
+  }
+  return {match,evaluate,evaluateWithSources,localDate,midnight};
 });

@@ -104,5 +104,60 @@ temperature terms preserve source precision. These sources define settlement,
 not a forecast model's calibration. Future probability estimates require archived
 forecasts available at prediction time and official outcomes for backtesting.
 
-Validation: `node --test tests/weather-signals*.test.js tests/weather-contract*.test.js` plus the existing Kalshi
+## Additional forecast products and consensus
+
+The API now supplies `comparison_sources` in addition to its existing NWS grid
+forecast. An NWS hourly forecast is discovered from the same point metadata;
+its URL must match the fixed official gridpoint hourly route. It belongs to the
+same NOAA/NWS provider as the grid forecast and never counts as a second provider.
+
+MET Norway Locationforecast supplies a separate global forecast product based
+on ECMWF IFS. Its adapter is enabled in `data/weather-source-config.json` after
+the site owner explicitly confirmed reading and accepting the terms on 2026-12-01.
+Activation requires enabled=true and a recorded human acceptance date for
+https://docs.api.met.no/doc/TermsOfService. No request is made while either
+requirement is absent.
+No API key is required. Data credit and the derived-product disclaimer link to
+https://docs.api.met.no/doc/License. No paid forecast service is silently enabled.
+
+The MET adapter identifies tkempire.io, uses at most four decimal coordinate
+places, rejects redirects, bounds response size, validates source issue times
+and units, and converts Celsius/mm into Fahrenheit/inches. Responses are cached
+in memory and Vercel Runtime Cache (pinned `@vercel/functions` dependency). A shared
+reservation prevents immediate retries after errors; successful or failed reads
+wait at least three hours and no earlier than upstream Expires/Retry-After. A
+Last-Modified value is reused exactly as If-Modified-Since, and 304 responses
+retain the original forecast issue time. Production fails closed if shared cache
+reads/writes cannot be used. The cache is regional and scoped by deployment
+environment; in-process duplicate reads are coalesced. No browser contacts MET
+directly. Both sources share the weather endpoint's bounded request deadline.
+
+For comparison, hourly temperature samples must cover the exact same start/end
+window as the NWS grid estimate without missing hours. Their maximum/minimum is
+a derived sampled extreme and can miss a sub-hour peak. Precipitation must cover
+the identical complete local day without gaps/overlap or prorating. Coarser MET
+time steps beyond the hourly horizon cannot corroborate a missing hourly window.
+Invalid, duplicate, disabled, mismatched or stale products do not count.
+
+`evaluateWithSources` retains per-source estimates, issue times, YES/NO outcomes,
+product count and distinct-provider count. It withholds the combined lean if any
+usable comparable source disagrees, with very low qualitative confidence.
+Otherwise the original low/very-low confidence ceiling remains. A missing
+secondary provider never silently becomes agreement. Source expiry independently
+removes that source from corroboration while still-fresh quotes remain visible.
+Cards expose these details under **Compare forecast sources**.
+
+Agreement is corroboration, not proof of improved accuracy, a calibrated
+probability, or independent evidence: providers can share underlying model
+inputs. Accuracy improvement still requires archived as-issued predictions and
+official settled outcomes to measure error, calibration and performance by
+station, variable, horizon and regime. No new accuracy claims, trading authority,
+scheduled jobs or paid subscriptions are introduced.
+
+Provider references (checked 2026-12-01):
+https://docs.api.met.no/doc/locationforecast/datamodel
+https://api.met.no/weatherapi/locationforecast/2.0/documentation
+https://www.weather.gov/documentation/services-web-api
+
+Validation: `node --test tests/weather-source*.test.js tests/weather-signals*.test.js tests/weather-contract*.test.js` plus the existing Kalshi
 and navigation tests. Syntax-check both weather scripts with `node --check`.

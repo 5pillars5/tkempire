@@ -1,4 +1,5 @@
 'use strict';
+const sources=require('../lib/weather-forecast-sources');
 
 // Public research only. Coordinates are research locations, not verified settlement mappings.
 const LOCATIONS = {
@@ -93,9 +94,15 @@ module.exports=async function handler(req,res){
   if(cached&&now-cached.at<60000)return send(res,200,cached.body);
   try{
     const signal=AbortSignal.timeout(10000);
+    const pointRead=read(`${ORIGIN}/points/${location.lat},${location.lon}`,signal);
+    const hourlyRead=async()=>{
+      const point=await pointRead,url=point?.properties?.forecastHourly;
+      if(typeof url!=='string'||!/^https:\/\/api\.weather\.gov\/gridpoints\/[A-Z]{3}\/\d{1,4},\d{1,4}\/forecast\/hourly$/.test(url))throw Error('hourly_source');
+      return sources.normalizeHourly(await read(url,signal),{id,...location},Date.now());
+    };
     let grid=null;
     const forecastRead=async()=>{
-      const point=await read(`${ORIGIN}/points/${location.lat},${location.lon}`,signal);
+      const point=await pointRead;
       grid=point?.properties?.forecastGridData;
       if(typeof grid!=='string'||!/^https:\/\/api\.weather\.gov\/gridpoints\/[A-Z]{3}\/\d{1,4},\d{1,4}$/.test(grid))throw Error('point_schema');
       return read(grid,signal);
@@ -103,16 +110,22 @@ module.exports=async function handler(req,res){
     const results=await Promise.allSettled([
       forecastRead(),
       read(`${ORIGIN}/stations/${location.station}/observations/latest`,signal),
-      read(`${ORIGIN}/alerts/active?point=${location.lat},${location.lon}`,signal)
+      read(`${ORIGIN}/alerts/active?point=${location.lat},${location.lon}`,signal),
+      hourlyRead(),sources.metForecast({id,...location},signal)
     ]);
     let forecast=null,observed=null,activeAlerts=null;
     try{if(results[0].status==='fulfilled')forecast=normalizeGrid(results[0].value,now);}catch{}
     try{if(results[1].status==='fulfilled')observed=observation(results[1].value,now);}catch{}
     try{if(results[2].status==='fulfilled')activeAlerts=alerts(results[2].value,now);}catch{}
+    const comparisonSources=[
+      results[3].status==='fulfilled'?results[3].value:{id:'nws_hourly',provider_id:'nws',name:'NWS hourly · same NOAA provider',status:'unavailable',reason:'NWS hourly forecast unavailable.'},
+      results[4].status==='fulfilled'?results[4].value:{id:'met_no',provider_id:'met_no',name:'MET Norway · ECMWF global',status:'unavailable',reason:'MET Norway forecast unavailable.'}
+    ];
     if(!forecast&&!observed&&activeAlerts===null)throw Error('all_unavailable');
     const body={schema_version:1,status:'ok',source:'NOAA / National Weather Service',location:{id,...location},
       snapshot_fetched_at:new Date().toISOString(),expires_at:new Date(now+60000).toISOString(),forecast,observation:observed,alerts:activeAlerts,
       source_urls:{forecast:forecast?grid:null,observation:`${ORIGIN}/stations/${location.station}/observations/latest`,alerts:`${ORIGIN}/alerts/active?point=${location.lat},${location.lon}`},
+      comparison_sources:comparisonSources,comparison_partial:comparisonSources.some(s=>s.status==='unavailable'),
       partial:!forecast||!observed||activeAlerts===null,execution_enabled:false,settlement_mapping_verified:false};
     if(!body.partial)cache.set(id,{at:now,body});
     return send(res,200,body);

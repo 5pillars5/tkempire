@@ -41,3 +41,17 @@ test('switching categories discards delayed weather responses and keeps the cryp
 test('one-sided prices do not become invented market probabilities',async()=>{
  const app=setup(async url=>response(url.startsWith('/api/weather-signals')?weather():{...feed(),markets:[{...market,yes_bid:null}]}));await app.settle();await app.settle();assert.match(app.nodes.markets.text,/two-sided quote required/);assert.match(app.nodes.markets.text,/Forecast leans YES/);
 });
+function comparisonSource(w,value=50){
+ const range=w.forecast.metrics.high.intervals[0],start=Date.parse(range.starts_at),end=Date.parse(range.ends_at);
+ return {id:'met_no',provider_id:'met_no',status:'ok',location_id:'nyc',issued_at:w.forecast.issued_at,valid_until:w.forecast.valid_until,temperature:{unit:'°F',points:Array.from({length:(end-start)/3600000},(_,i)=>({at:new Date(start+i*3600000).toISOString(),value}))}};
+}
+test('source disagreements replace the combined lean and show each source estimate beside unchanged odds',async()=>{
+ const w=weather();w.comparison_sources=[comparisonSource(w)];
+ const app=setup(async url=>response(url.startsWith('/api/weather-signals')?w:feed()));await app.settle();await app.settle();
+ assert.match(app.nodes.markets.text,/Forecasts disagree · Very low confidence/);assert.doesNotMatch(app.nodes.markets.text,/Forecast leans YES/);assert.match(app.nodes.markets.text,/MET Norway/);assert.match(app.nodes.markets.text,/2 comparable products \/ 2 providers/);assert.match(app.nodes.markets.text,/42–45%/);
+});
+test('a secondary source expiring before the snapshot stops counting and cannot keep a conflict alive',async()=>{
+ const w=weather(),s=comparisonSource(w);s.issued_at=new Date(Date.now()-12*3600000+30000).toISOString();s.valid_until=new Date(Date.now()+30000).toISOString();w.comparison_sources=[s];
+ const app=setup(async url=>response(url.startsWith('/api/weather-signals')?w:feed()));await app.settle();await app.settle();assert.match(app.nodes.markets.text,/Forecasts disagree/);
+ app.tick(31000);assert.match(app.nodes.markets.text,/Forecast leans YES · Low confidence/);assert.doesNotMatch(app.nodes.markets.text,/Forecasts disagree/);assert.match(app.nodes.markets.text,/1 comparable product \/ 1 provider/);
+});
