@@ -9,6 +9,9 @@ on:
       - 'assets/js/empire-unified.js'
       - 'assets/js/kalshi-predictions.js'
       - 'api/kalshi-predictions.js'
+      - 'api/weather-signals.js'
+      - 'assets/js/weather-signals.js'
+      - 'tests/weather-signals*.test.js'
       - 'tests/kalshi-predictions*.test.js'
       - 'tests/empire-ux-navigation.test.js'
       - '.github/workflows/empire-ux-release.yml'
@@ -21,6 +24,9 @@ on:
       - 'assets/js/empire-unified.js'
       - 'assets/js/kalshi-predictions.js'
       - 'api/kalshi-predictions.js'
+      - 'api/weather-signals.js'
+      - 'assets/js/weather-signals.js'
+      - 'tests/weather-signals*.test.js'
       - 'tests/kalshi-predictions*.test.js'
       - 'tests/empire-ux-navigation.test.js'
       - '.github/workflows/empire-ux-release.yml'
@@ -43,10 +49,13 @@ jobs:
           node --check assets/js/empire-unified.js
           node --check assets/js/kalshi-predictions.js
           node --check api/kalshi-predictions.js
+          node --check api/weather-signals.js
+          node --check assets/js/weather-signals.js
       - name: Verify no routes or data rendering were dropped
         run: |
           node --test tests/empire-ux-navigation.test.js tests/genesis-site-ui.test.js
           node --test tests/kalshi-predictions.test.js tests/kalshi-predictions-ui.test.js tests/smart-money-polymarket-link.test.js
+          node --test tests/weather-signals.test.js tests/weather-signals-ui.test.js
       - name: Verify sitewide shared resources on every public page
         run: |
           node <<'NODE'
