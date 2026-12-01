@@ -1,5 +1,6 @@
 'use strict';
 const {setTimeout:delay}=require('node:timers/promises');
+const weatherContracts=require('../assets/js/weather-contract-core');
 
 // Read-only public Kalshi exchange data; no accounts or trading.
 const ORIGIN = 'https://external-api.kalshi.com/trade-api/v2';
@@ -98,7 +99,7 @@ module.exports=async function handler(req,res){
     const now=Date.now(),seen=new Set();
     const markets=successful.flatMap(({series,raw})=>raw.markets.map(m=>{
       const normalized=normalize(m,series.ticker,now);
-      return normalized?{...normalized,category,series_ticker:series.ticker,series_title:series.title}:null;
+      return normalized?{...normalized,category,series_ticker:series.ticker,series_title:series.title,...(category==='weather'?{weather_contract:weatherContracts.match(m,series.ticker)}:{})}:null;
     })).filter(m=>{
       if(!m||seen.has(m.ticker))return false;seen.add(m.ticker);return true;
     }).sort((a,b)=>(b.volume_24h_contracts??0)-(a.volume_24h_contracts??0)||a.closes_at.localeCompare(b.closes_at));

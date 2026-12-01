@@ -9,11 +9,12 @@
 <link rel="icon" href="/assets/img/favicon-32.png">
 <link rel="stylesheet" href="/assets/css/site-tabs.css?v=6">
 <link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
-<link rel="stylesheet" href="/assets/css/kalshi-predictions.css?v=4">
+<link rel="stylesheet" href="/assets/css/kalshi-predictions.css?v=5">
 <script src="/assets/js/server-clock.js?v=1"></script>
 <script src="/assets/js/site-tabs.js?v=8" defer></script>
 <script src="/assets/js/empire-unified.js?v=4" defer></script>
-<script src="/assets/js/kalshi-predictions.js?v=7" defer></script>
+<script src="/assets/js/weather-contract-core.js?v=1" defer></script>
+<script src="/assets/js/kalshi-predictions.js?v=8" defer></script>
 <script src="/assets/js/weather-signals.js?v=1" defer></script>
 </head>
 <body>
@@ -47,6 +48,7 @@
     <section id="weatherResearch" class="source-note" aria-labelledby="weatherHeading" hidden>
       <div class="eyebrow">WEATHER RESEARCH · NOAA / NWS</div>
       <h2 id="weatherHeading">Weather forecast signals</h2>
+      <p><strong>Contract signals now appear on the weather market cards below.</strong> Matching checks the contract’s report identifier, date, units and exact comparison against Kalshi’s rules and strike metadata. Supported forecasts show a YES/NO lean with low confidence; incomplete or unsupported matches show a reason. Market-implied percentages come from the quoted bid–ask range, not from the forecast. No calibrated win probability or trading edge is available.</p>
       <p>Research temperature, precipitation, snow, ice and wind against a threshold. Select the location named in your contract rules. These are grid forecasts near the selected station; a matching city name does not verify a settlement station or contract.</p>
       <div class="controls">
         <label>Research location<select id="weatherLocation"><option value="nyc">New York · Central Park (KNYC)</option><option value="chicago">Chicago · Midway (KMDW)</option><option value="miami">Miami International (KMIA)</option><option value="austin">Austin · Bergstrom (KAUS)</option><option value="denver">Denver International (KDEN)</option><option value="la">Los Angeles International (KLAX)</option><option value="sf">San Francisco International (KSFO)</option><option value="boston">Boston · Logan (KBOS)</option><option value="dc">Washington · Reagan National (KDCA)</option><option value="philadelphia">Philadelphia International (KPHL)</option></select></label>

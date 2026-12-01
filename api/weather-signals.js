@@ -4,6 +4,7 @@
 const LOCATIONS = {
   nyc: {name:'New York · Central Park',lat:40.7789,lon:-73.9692,station:'KNYC',timezone:'America/New_York'},
   chicago: {name:'Chicago · Midway',lat:41.7868,lon:-87.7522,station:'KMDW',timezone:'America/Chicago'},
+  chicago_ohare: {name:'Chicago · O’Hare',lat:41.9742,lon:-87.9073,station:'KORD',timezone:'America/Chicago'},
   miami: {name:'Miami International',lat:25.7959,lon:-80.2870,station:'KMIA',timezone:'America/New_York'},
   austin: {name:'Austin · Bergstrom',lat:30.1945,lon:-97.6699,station:'KAUS',timezone:'America/Chicago'},
   denver: {name:'Denver International',lat:39.8561,lon:-104.6737,station:'KDEN',timezone:'America/Denver'},
