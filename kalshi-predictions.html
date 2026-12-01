@@ -3,35 +3,35 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kalshi | TK Empire</title>
-<meta name="description" content="Research Kalshi crypto prediction markets with public exchange quotes, contract rules and volume alongside Polymarket.">
+<meta name="description" content="Explore Kalshi crypto, politics, economics, sports and weather prediction markets with public quotes, contract rules and volume alongside Polymarket.">
 <link rel="canonical" href="https://www.tkempire.io/kalshi-predictions.html">
 <meta name="theme-color" content="#080d18">
 <link rel="icon" href="/assets/img/favicon-32.png">
 <link rel="stylesheet" href="/assets/css/site-tabs.css?v=6">
 <link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
-<link rel="stylesheet" href="/assets/css/kalshi-predictions.css?v=1">
+<link rel="stylesheet" href="/assets/css/kalshi-predictions.css?v=2">
 <script src="/assets/js/server-clock.js?v=1"></script>
 <script src="/assets/js/site-tabs.js?v=8" defer></script>
 <script src="/assets/js/empire-unified.js?v=4" defer></script>
-<script src="/assets/js/kalshi-predictions.js?v=1" defer></script>
+<script src="/assets/js/kalshi-predictions.js?v=2" defer></script>
 </head>
 <body>
 <main>
   <div class="eyebrow">EMPIRE / PREDICTION MARKETS</div>
   <h1>Kalshi <span>Prediction Markets</span></h1>
-  <p class="lead">Research public Kalshi crypto contracts, quotes and volume alongside your Polymarket tools.</p>
+  <p class="lead">Explore crypto, politics, economics, sports and weather contracts with public Kalshi quotes and volume alongside your Polymarket tools.</p>
   <nav class="providers" aria-label="Prediction providers">
     <a href="/smart-money.html"><strong>Polymarket</strong><span>Wallets, positions and flow</span></a>
     <a href="/kalshi-predictions.html" aria-current="page"><strong>Kalshi</strong><span>Kalshi exchange market research</span></a>
   </nav>
   <section class="source-note" aria-labelledby="sourceHeading">
     <h2 id="sourceHeading">Know the source</h2>
-    <p>The prices below come directly from <strong>Kalshi’s public exchange feed</strong>. This page displays a bounded sample of open crypto contracts for research. Review the complete market rules and current prices on Kalshi before relying on a contract.</p>
+    <p>The prices below come directly from <strong>Kalshi’s public exchange feed</strong>. Choose a category to research a bounded sample of open contracts. Categories follow Kalshi’s catalog metadata. Review the complete market rules and current prices on Kalshi before relying on a contract.</p>
     <div class="actions"><a class="button primary" href="https://kalshi.com/" target="_blank" rel="noopener noreferrer">Browse markets on Kalshi</a><a href="https://docs.kalshi.com/getting_started/quick_start_market_data" target="_blank" rel="noopener noreferrer">About the public Kalshi data feed</a></div>
   </section>
   <section aria-labelledby="marketHeading">
     <div class="section-head"><div><div class="eyebrow">PUBLIC KALSHI FEED</div><h2 id="marketHeading">Crypto contracts</h2></div>
-      <div class="controls"><label>Asset<select id="asset"><option value="btc">Bitcoin</option><option value="eth">Ethereum</option><option value="sol">Solana</option></select></label><label>Find in this sample<input id="search" type="search" placeholder="Title or outcome" maxlength="120"></label><button id="refresh" type="button">Refresh</button></div>
+      <div class="controls"><label>Category<select id="category"><option value="crypto">Crypto</option><option value="politics">Politics</option><option value="economics">Economics</option><option value="sports">Sports</option><option value="weather">Weather</option></select></label><label id="assetControl">Asset<select id="asset"><option value="btc">Bitcoin</option><option value="eth">Ethereum</option><option value="sol">Solana</option></select></label><label>Find in this sample<input id="search" type="search" placeholder="Title or outcome" maxlength="120"></label><button id="refresh" type="button">Refresh</button></div>
     </div>
     <p id="feedStatus" role="status" aria-live="polite">Loading public market data…</p>
     <p class="muted">Prices are in cents per $1 Yes contract. Bid is the quoted sell side; ask is the quoted buy side. Exchange quotes can change and exclude trading fees. Last trade is historical, not a current executable price. Fetch time records when this site retrieved the snapshot, not when a quote or trade changed. Kalshi’s REST listings may lag the exchange; this is not a streaming feed. Snapshots expire after 90 seconds; use Refresh for a new sample. All times use your device’s time zone.</p>

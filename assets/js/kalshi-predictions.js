@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
+  const categories={crypto:'Crypto',politics:'Politics',economics:'Economics',sports:'Sports',weather:'Weather'};
   let markets=[],controller,request=0,fetchedAt=0,state='loading';
   const now=()=>typeof window.tkNow==='function'?window.tkNow():Date.now();
   function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
@@ -14,10 +15,10 @@
     $('markets').replaceChildren();
     if(!list.length){$('markets').append(el('p',markets.length?'No matching contracts in this sample.':'No open contracts were returned in this sample.','empty'));return;}
     for(const m of list){
-      const card=el('article',undefined,'market');card.append(el('div','KALSHI · PUBLIC EXCHANGE','eyebrow'),el('h3',m.title),el('div',m.outcome,'outcome'));
+      const card=el('article',undefined,'market');card.append(el('div','KALSHI · '+categories[m.category].toUpperCase(),'eyebrow'),el('h3',m.title),el('div',m.outcome,'outcome'));
       const prices=el('dl',undefined,'quotes');
       for(const [label,n] of [['Yes bid',m.yes_bid],['Yes ask',m.yes_ask],['Last trade',m.last_price]]){const item=el('div');item.append(el('dt',label),el('dd',cents(n)));prices.append(item);}
-      card.append(prices,el('p','Closes '+time(m.closes_at)),el('p','24h volume: '+(typeof m.volume_24h_contracts==='number'?m.volume_24h_contracts.toLocaleString()+' contracts':'Unavailable')),el('p','Contract: '+m.ticker));
+      card.append(prices,el('p','Closes '+time(m.closes_at)),el('p','24h volume: '+(typeof m.volume_24h_contracts==='number'?m.volume_24h_contracts.toLocaleString()+' contracts':'Unavailable')),el('p','Series: '+m.series_title),el('p','Contract: '+m.ticker));
       if(m.rules){const rules=el('details');rules.append(el('summary','Settlement rules excerpt'),el('p',m.rules));card.append(rules);}
       $('markets').append(card);
     }
@@ -28,27 +29,28 @@
     $('feedStatus').textContent='Snapshot expired · refresh for new data';
   }
   async function load(){
-    const current=++request,asset=$('asset').value;controller?.abort();controller=new AbortController();
-    state='loading';markets=[];fetchedAt=0;$('coverage').textContent='A bounded sample of public Kalshi crypto contracts.';$('markets').replaceChildren(el('p','Loading public market data…','empty'));
+    const current=++request,category=$('category').value,asset=category==='crypto'?$('asset').value:null;controller?.abort();controller=new AbortController();
+    $('assetControl').hidden=category!=='crypto';$('asset').disabled=category!=='crypto';$('marketHeading').textContent=categories[category]+' contracts';
+    state='loading';markets=[];fetchedAt=0;$('coverage').textContent='A bounded sample of public Kalshi '+categories[category].toLowerCase()+' contracts.';$('markets').replaceChildren(el('p','Loading public market data…','empty'));
     $('markets').setAttribute('aria-busy','true');$('refresh').disabled=true;$('feedStatus').textContent='Checking Kalshi’s public exchange feed…';
     const activeController=controller;
-    const timeout=setTimeout(()=>activeController.abort(),12000);
+    const timeout=setTimeout(()=>activeController.abort(),15000);
     try{
-      const response=await fetch('/api/kalshi-predictions?asset='+encodeURIComponent(asset),{cache:'no-store',signal:controller.signal});
+      const response=await fetch('/api/kalshi-predictions?category='+encodeURIComponent(category)+(asset?'&asset='+encodeURIComponent(asset):''),{cache:'no-store',signal:controller.signal});
       if(!response.ok)throw Error('unavailable');const data=await response.json();
       if(current!==request)return;
       const stamp=Date.parse(data.snapshot_fetched_at),age=now()-stamp;
-      if(data.status!=='ok'||data.schema_version!==1||data.source!=='Kalshi public market data'||data.asset!==asset||data.execution_enabled!==false||!Array.isArray(data.markets)||data.markets.length>60||!Number.isFinite(stamp)||age>90000||age < -30000)throw Error('invalid_snapshot');
+      if(data.status!=='ok'||data.schema_version!==2||data.source!=='Kalshi public market data'||data.category!==category||data.asset!==asset||data.execution_enabled!==false||typeof data.partial!=='boolean'||!Array.isArray(data.markets)||data.markets.length>60||data.markets.some(m=>!m||m.category!==category)||!Number.isFinite(stamp)||age>90000||age < -30000)throw Error('invalid_snapshot');
       markets=data.markets;fetchedAt=stamp;state='ready';render();
-      $('feedStatus').textContent='Kalshi snapshot fetched '+time(data.snapshot_fetched_at)+' · '+markets.length+' sampled contracts';
-      $('coverage').textContent='Bounded sample of open '+asset.toUpperCase()+' contracts, ordered by reported 24-hour contract volume within the sample. '+(data.more_available?'More contracts exist beyond this sample. ':'')+'Review complete contract terms and trading fees on Kalshi.';
+      $('feedStatus').textContent=(data.partial?'Partial feed · '+data.unavailable_series+' series unavailable · ':'')+categories[category]+' · Kalshi snapshot fetched '+time(data.snapshot_fetched_at)+' · '+markets.length+' sampled contracts';
+      $('coverage').textContent='Sampled open '+(asset?asset.toUpperCase():categories[category])+' contracts from '+data.series_sampled+' series, ordered by reported 24-hour contract volume within the sample. '+(category!=='crypto'?'Up to eight series are selected by reported lifetime series volume. ':'')+(data.more_available?'More contracts exist beyond this sample. ':'')+(data.partial?'Some series could not be retrieved; coverage is reduced. ':'')+'Review complete contract terms and trading fees on Kalshi.';
     }catch(error){
       if(current!==request)return;
       state='error';markets=[];fetchedAt=0;$('markets').replaceChildren(el('p','Market data is unavailable. Try Refresh, or browse Kalshi directly.','empty'));
       $('feedStatus').textContent='Feed unavailable · no current quotes displayed';
     }finally{clearTimeout(timeout);if(current===request){$('refresh').disabled=false;$('markets').setAttribute('aria-busy','false');}}
   }
-  $('asset').addEventListener('change',load);$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);
+  $('category').addEventListener('change',load);$('asset').addEventListener('change',load);$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);
   setInterval(()=>{if(state==='ready'){
     if(now()-fetchedAt>90000)expire();
     else if(markets.some(m=>Date.parse(m.closes_at)<=now()))render();

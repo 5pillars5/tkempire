@@ -11,13 +11,13 @@ class Element{
 }
 function setup(fetcher){
  let clock=Date.now(),interval;
- const nodes=Object.fromEntries(['search','asset','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';
+ const nodes=Object.fromEntries(['search','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value='crypto';
  const doc={getElementById:id=>nodes[id],createElement:()=>new Element(),addEventListener(){}};
  const context={document:doc,window:{tkNow:()=>clock},fetch:fetcher,AbortController,setTimeout,clearTimeout,setInterval:fn=>{interval=fn;},Date,Intl,encodeURIComponent};
  vm.runInNewContext(script,context);
  return {nodes,tick(ms){clock+=ms;interval();},settle:()=>new Promise(r=>setImmediate(r))};
 }
-function snapshot(change={}){return {schema_version:1,status:'ok',source:'Kalshi public market data',asset:'btc',execution_enabled:false,snapshot_fetched_at:new Date().toISOString(),markets:[{title:'Bitcoin price?',outcome:'$100 or above',ticker:'KXBTCD-QA-T100',closes_at:new Date(Date.now()+3600000).toISOString(),yes_bid:.42,yes_ask:.45,last_price:null,rules:'Rules'}],...change};}
+function snapshot(change={}){return {schema_version:2,status:'ok',source:'Kalshi public market data',category:'crypto',asset:'btc',partial:false,series_sampled:1,execution_enabled:false,snapshot_fetched_at:new Date().toISOString(),markets:[{category:'crypto',series_title:'BTC',title:'Bitcoin price?',outcome:'$100 or above',ticker:'KXBTCD-QA-T100',closes_at:new Date(Date.now()+3600000).toISOString(),yes_bid:.42,yes_ask:.45,last_price:null,rules:'Rules'}],...change};}
 const response=data=>({ok:true,json:async()=>data});
 test('search preserves loading and failed states; refresh can recover',async()=>{
  let resolve;const app=setup(()=>new Promise(r=>resolve=r));
@@ -31,9 +31,26 @@ test('expired snapshots clear quotes and search cannot resurrect them',async()=>
  app.tick(91000);app.nodes.search.events.input();assert.match(app.nodes.markets.text,/expired/);assert.doesNotMatch(app.nodes.markets.text,/42¢/);
 });
 test('old or wrong-provider snapshots fail closed',async()=>{
- for(const change of [{snapshot_fetched_at:new Date(Date.now()-100000).toISOString()},{source:'Another provider'},{asset:'eth'},{execution_enabled:true},{schema_version:99}]){
+ for(const change of [{snapshot_fetched_at:new Date(Date.now()-100000).toISOString()},{source:'Another provider'},{asset:'eth'},{category:'politics'},{execution_enabled:true},{schema_version:99}]){
   const app=setup(async()=>response(snapshot(change)));await app.settle();assert.match(app.nodes.feedStatus.text,/unavailable/);assert.doesNotMatch(app.nodes.markets.text,/42¢/);
  }
+});
+test('category switches request the right feed, hide the crypto asset filter, and ignore late responses',async()=>{
+ const pending=[];const app=setup((url)=>new Promise(resolve=>pending.push({url,resolve})));
+ app.nodes.category.value='politics';const switching=app.nodes.category.events.change();
+ assert.equal(app.nodes.assetControl.hidden,true);assert.equal(app.nodes.asset.disabled,true);
+ assert.match(pending[1].url,/category=politics/);assert.doesNotMatch(pending[1].url,/asset=/);
+ pending[1].resolve(response(snapshot({category:'politics',asset:null,markets:[{...snapshot().markets[0],category:'politics',title:'Government shutdown?'}]})));await switching;
+ pending[0].resolve(response(snapshot()));await app.settle();
+ assert.match(app.nodes.markets.text,/Government shutdown/);assert.doesNotMatch(app.nodes.markets.text,/Bitcoin price/);
+ app.nodes.category.value='crypto';const back=app.nodes.category.events.change();
+ assert.equal(app.nodes.assetControl.hidden,false);assert.equal(app.nodes.asset.disabled,false);
+ pending[2].resolve(response(snapshot()));await back;assert.match(app.nodes.markets.text,/Bitcoin price/);
+});
+test('partial category results disclose reduced coverage and retain available contracts',async()=>{
+ const app=setup(async()=>response(snapshot({partial:true,unavailable_series:2})));await app.settle();
+ assert.match(app.nodes.feedStatus.text,/Partial feed.*2 series unavailable/);
+ assert.match(app.nodes.coverage.text,/coverage is reduced/);assert.match(app.nodes.markets.text,/Bitcoin price/);
 });
 test('search, genuine empty samples, and closed-contract removal remain distinct',async()=>{
  const app=setup(async()=>response(snapshot()));await app.settle();

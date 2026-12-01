@@ -1,17 +1,38 @@
 # Kalshi prediction-market research
 
-The public research page is `kalshi-predictions.html`. It displays Kalshi crypto
-contracts alongside the existing Polymarket wallet, signal, market-outcome and
+The public research page is `kalshi-predictions.html`. It displays Kalshi crypto,
+politics, economics, sports and weather contracts alongside the existing Polymarket wallet, signal, market-outcome and
 flow tools. Their providers and exact-condition source-market links are preserved.
 
 ## Public data
 
-GET `/api/kalshi-predictions?asset=btc|eth|sol` reads the fixed public Kalshi
-endpoint and allowlisted price-threshold series. It fetches at most 200 contracts
-and displays at most 60, ranked by 24-hour contract volume within that sample.
+GET `/api/kalshi-predictions?category=crypto|politics|economics|sports|weather`
+reads fixed public Kalshi endpoints. Crypto defaults to Bitcoin and supports
+`asset=btc|eth|sol`; the asset parameter is rejected for other categories.
+The legacy asset-only query remains supported. Responses use schema version 2.
+
+Non-crypto categories are discovered with Kalshi's exact, case-sensitive category
+metadata. Weather maps to `Climate and Weather`; a series may have multiple
+discovery categories. The catalog is cached for five minutes, contains at most
+10,000 records and is bounded to 12 MB. Up to eight series are selected by reported
+lifetime series volume. Each contributes at most 80 open contracts; crypto reads
+at most 200 contracts from its existing allowlisted asset series. Every returned
+contract must match the exact requested series and event identity.
+
+The page displays at most 60 contracts, ranked by 24-hour contract volume within
+the selected sample. Selection is not a claim of category-wide popularity.
 This is not the full catalog. No account credentials or trading permissions are used.
 
 https://docs.kalshi.com/getting_started/quick_start_market_data
+https://docs.kalshi.com/api-reference/market/get-series-list
+
+Market reads run with at most two concurrent requests and a shared ten-second
+deadline. Rate-limit responses are retried once only when Retry-After is at most
+two seconds (one second when absent). Partial success is explicitly labeled and
+not cached; complete failure returns 503 with no contracts. Empty samples remain
+empty. Category changes abort the previous browser request and discard late
+responses; the asset selector appears only for crypto. Search is scoped to the
+current category sample, and each card shows its category and series name.
 
 Prices are decimal dollars displayed as cents per $1 Yes contract. Volume is
 contracts, not dollars. Missing and crossed Yes quotes remain unavailable;
