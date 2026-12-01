@@ -14,6 +14,7 @@
 <script src="/assets/js/site-tabs.js?v=8" defer></script>
 <script src="/assets/js/empire-unified.js?v=4" defer></script>
 <script src="/assets/js/kalshi-predictions.js?v=7" defer></script>
+<script src="/assets/js/weather-signals.js?v=1" defer></script>
 </head>
 <body>
 <main>
@@ -43,6 +44,25 @@
     <p id="feedStatus" role="status" aria-live="polite">Loading public market data…</p>
     <p id="sortStatus" class="muted" role="status" aria-live="polite">Sorting applies to the current sample.</p>
     <p class="muted">Prices are in cents per $1 Yes contract. Bid is the quoted sell side; ask is the quoted buy side. Exchange quotes can change and exclude trading fees. Last trade is historical, not a current executable price. Fetch time records when this site retrieved the snapshot, not when a quote or trade changed. Kalshi’s REST listings may lag the exchange; this is not a streaming feed. Snapshots expire after 90 seconds; use Refresh for a new sample. All times use your device’s time zone.</p>
+    <section id="weatherResearch" class="source-note" aria-labelledby="weatherHeading" hidden>
+      <div class="eyebrow">WEATHER RESEARCH · NOAA / NWS</div>
+      <h2 id="weatherHeading">Weather forecast signals</h2>
+      <p>Research temperature, precipitation, snow, ice and wind against a threshold. Select the location named in your contract rules. These are grid forecasts near the selected station; a matching city name does not verify a settlement station or contract.</p>
+      <div class="controls">
+        <label>Research location<select id="weatherLocation"><option value="nyc">New York · Central Park (KNYC)</option><option value="chicago">Chicago · Midway (KMDW)</option><option value="miami">Miami International (KMIA)</option><option value="austin">Austin · Bergstrom (KAUS)</option><option value="denver">Denver International (KDEN)</option><option value="la">Los Angeles International (KLAX)</option><option value="sf">San Francisco International (KSFO)</option><option value="boston">Boston · Logan (KBOS)</option><option value="dc">Washington · Reagan National (KDCA)</option><option value="philadelphia">Philadelphia International (KPHL)</option></select></label>
+        <label>Weather measure<select id="weatherMetric"><option value="high">Maximum temperature</option><option value="low">Minimum temperature</option><option value="temperature">Temperature</option><option value="rain">Liquid precipitation</option><option value="snow">Snowfall</option><option value="ice">Ice accumulation</option><option value="wind">Sustained wind</option><option value="gust">Wind gust</option><option value="precipitation_probability">Precipitation probability</option></select></label>
+        <label>Comparison<select id="weatherOperator"><option value="gte">At or above</option><option value="gt">Above</option><option value="lte">At or below</option><option value="lt">Below</option></select></label>
+        <label><span>Threshold (<span id="weatherUnit">°F</span>)</span><input id="weatherThreshold" type="number" step="any" placeholder="Optional" aria-describedby="weatherHelp"></label>
+        <button id="weatherRefresh" type="button">Refresh weather</button>
+      </div>
+      <p id="weatherHelp" class="muted">Threshold indicators compare the forecast value only. They are not calibrated outcome probabilities, recommendations, or Genesis inputs. Rain probability is the NWS probability for its published interval. Liquid precipitation includes the water equivalent of snow and ice. Interval totals must not be treated as calendar-day totals.</p>
+      <p id="weatherStatus" role="status" aria-live="polite">Select Weather to load forecasts.</p>
+      <p id="weatherObservation" class="muted"></p>
+      <div id="weatherIntervals" aria-busy="false"></div>
+      <div id="weatherAlerts"></div>
+      <p class="muted">Times below use the selected location’s time zone. Forecast intervals may start before the current time and may cover different durations. Check the full settlement rules, station, reporting window, rounding and official final report before comparing with an exchange price. Fetch time is separate from the source update time; weather snapshots clear after one minute.</p>
+      <a href="https://www.weather.gov/documentation/services-web-api" target="_blank" rel="noopener noreferrer">About NOAA / NWS weather data</a>
+    </section>
     <noscript><p class="empty">Enable JavaScript to load public market research, or use the Kalshi link above.</p></noscript>
     <div id="markets" class="markets" aria-busy="true"></div>
     <p class="muted" id="coverage">A bounded sample of open contracts. Filters and sorting apply only to this sample, not the complete Kalshi catalog.</p>
