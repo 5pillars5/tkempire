@@ -9,15 +9,15 @@ class Element{
  addEventListener(k,v){this.events[k]=v;}
  get text(){return this.textContent+this.children.map(x=>x.text).join(' ');}
 }
-function setup(fetcher){
+function setup(fetcher,initialCategory='crypto'){
  let clock=Date.now(),interval;
- const nodes=Object.fromEntries(['search','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value='crypto';
+ const nodes=Object.fromEntries(['search','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value=initialCategory;
  const doc={getElementById:id=>nodes[id],createElement:()=>new Element(),addEventListener(){}};
  const context={document:doc,window:{tkNow:()=>clock},fetch:fetcher,AbortController,setTimeout,clearTimeout,setInterval:fn=>{interval=fn;},Date,Intl,encodeURIComponent};
  vm.runInNewContext(script,context);
  return {nodes,tick(ms){clock+=ms;interval();},settle:()=>new Promise(r=>setImmediate(r))};
 }
-function snapshot(change={}){return {schema_version:2,status:'ok',source:'Kalshi public market data',category:'crypto',asset:'btc',partial:false,series_sampled:1,execution_enabled:false,snapshot_fetched_at:new Date().toISOString(),markets:[{category:'crypto',series_title:'BTC',title:'Bitcoin price?',outcome:'$100 or above',ticker:'KXBTCD-QA-T100',closes_at:new Date(Date.now()+3600000).toISOString(),yes_bid:.42,yes_ask:.45,last_price:null,rules:'Rules'}],...change};}
+function snapshot(change={}){return {schema_version:2,status:'ok',source:'Kalshi public market data',category:'crypto',asset:'btc',partial:false,series_sampled:1,execution_enabled:false,snapshot_fetched_at:new Date().toISOString(),markets:[{category:'crypto',series_title:'BTC',series_ticker:'KXBTCD',event_ticker:'KXBTCD-QA',title:'Bitcoin price?',outcome:'$100 or above',ticker:'KXBTCD-QA-T100',closes_at:new Date(Date.now()+3600000).toISOString(),yes_bid:.42,yes_ask:.45,last_price:null,rules:'Rules'}],...change};}
 const response=data=>({ok:true,json:async()=>data});
 test('search preserves loading and failed states; refresh can recover',async()=>{
  let resolve;const app=setup(()=>new Promise(r=>resolve=r));
@@ -62,4 +62,31 @@ test('search, genuine empty samples, and closed-contract removal remain distinct
 test('freshness uses the server clock and an idle timer preserves open rule disclosures',async()=>{
  const app=setup(async()=>response(snapshot()));await app.settle();const card=app.nodes.markets.children[0];
  app.tick(1000);assert.equal(app.nodes.markets.children[0],card);
+});
+test('same-event thresholds open distinct exact Kalshi contracts in safe new tabs',async()=>{
+ const first=snapshot().markets[0],second={...first,ticker:'KXBTCD-QA-T100.99',outcome:'Another threshold'};
+ const app=setup(async()=>response(snapshot({markets:[first,second]})));await app.settle();
+ const links=app.nodes.markets.children.map(card=>card.children.find(n=>n.className==='button market-link'));
+ assert.equal(links.length,2);
+ for(const [i,link] of links.entries()){
+  const url=new URL(link.href);assert.equal(url.origin,'https://kalshi.com');
+  assert.equal(url.pathname,'/markets/kxbtcd/market/kxbtcd-qa');
+  assert.deepEqual([...url.searchParams.keys()],['op_market_ticker']);
+  assert.equal(url.searchParams.get('op_market_ticker'),[first,second][i].ticker);
+  assert.equal(link.target,'_blank');assert.equal(link.rel,'noopener noreferrer');
+  assert.match(link.attributes['aria-label'],/opens in a new tab/);
+ }
+ assert.notEqual(links[0].href,links[1].href);
+});
+test('exact links preserve source identities across categories and reject unsafe or mismatched identifiers',async()=>{
+ for(const category of ['crypto','politics','economics','sports','weather']){
+  const app=setup(async()=>response(snapshot({category,asset:category==='crypto'?'btc':null,markets:[{...snapshot().markets[0],category,series_ticker:'SERIES',event_ticker:'SERIES-EVENT',ticker:'SERIES-EVENT-'+category.toUpperCase()}]})),category);await app.settle();
+  const link=app.nodes.markets.children[0].children.find(n=>n.className==='button market-link');
+  assert.equal(new URL(link.href).searchParams.get('op_market_ticker'),'SERIES-EVENT-'+category.toUpperCase());
+ }
+ for(const change of [{ticker:'javascript:alert(1)'},{ticker:'KXBTCD-OTHER-T100'},{series_ticker:'OTHER'},{event_ticker:'//evil.example'},{ticker:'KXBTCD-QA-T100?op_side=BUY'},{event_ticker:null}]){
+  const app=setup(async()=>response(snapshot({markets:[{...snapshot().markets[0],...change}]})));await app.settle();
+  assert.match(app.nodes.markets.text,/Exact market link unavailable/);
+  assert.equal(app.nodes.markets.children[0].children.some(n=>n.href),false);
+ }
 });

@@ -7,6 +7,13 @@
   function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
   function cents(n){return typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1?new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(n*100)+'¢':'—';}
   function time(value){const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString(): 'Unavailable';}
+  function marketUrl(m){
+    const valid=v=>typeof v==='string'&&/^[A-Z0-9][A-Z0-9.\-]{0,119}$/.test(v);
+    if(!valid(m.series_ticker)||!valid(m.event_ticker)||!valid(m.ticker)||
+      !m.event_ticker.startsWith(m.series_ticker+'-')||!m.ticker.startsWith(m.event_ticker+'-'))return null;
+    // Kalshi resolves the event ID to its canonical slug and selects this exact outcome.
+    return 'https://kalshi.com/markets/'+m.series_ticker.toLowerCase()+'/market/'+m.event_ticker.toLowerCase()+'?op_market_ticker='+encodeURIComponent(m.ticker);
+  }
   function render(){
     if(state!=='ready')return;
     if(now()-fetchedAt>90000){expire();return;}
@@ -20,6 +27,12 @@
       for(const [label,n] of [['Yes bid',m.yes_bid],['Yes ask',m.yes_ask],['Last trade',m.last_price]]){const item=el('div');item.append(el('dt',label),el('dd',cents(n)));prices.append(item);}
       card.append(prices,el('p','Closes '+time(m.closes_at)),el('p','24h volume: '+(typeof m.volume_24h_contracts==='number'?m.volume_24h_contracts.toLocaleString()+' contracts':'Unavailable')),el('p','Series: '+m.series_title),el('p','Contract: '+m.ticker));
       if(m.rules){const rules=el('details');rules.append(el('summary','Settlement rules excerpt'),el('p',m.rules));card.append(rules);}
+      const href=marketUrl(m);
+      if(href){
+        const link=el('a','Open exact market on Kalshi ↗','button market-link');
+        link.href=href;link.target='_blank';link.rel='noopener noreferrer';
+        link.setAttribute('aria-label','Open exact Kalshi market '+m.ticker+' (opens in a new tab)');card.append(link);
+      }else card.append(el('p','Exact market link unavailable.','muted'));
       $('markets').append(card);
     }
   }

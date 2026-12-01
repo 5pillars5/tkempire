@@ -34,6 +34,15 @@ empty. Category changes abort the previous browser request and discard late
 responses; the asset selector appears only for crypto. Search is scoped to the
 current category sample, and each card shows its category and series name.
 
+Each card links to the exact source contract on Kalshi in a new tab. Links use
+the validated series ticker and event ticker in the event route, and the full
+case-preserved contract ticker in Kalshi's `op_market_ticker` selection parameter.
+Kalshi canonicalizes the event URL's descriptive slug; no title matching or
+guessed outcome substitution is used. This routing and exact outcome selection
+were verified in Kalshi's public website. The link contains no account data,
+order side, amount or order submission. Invalid or inconsistent identifiers show
+an unavailable message instead of an unrelated destination.
+
 Prices are decimal dollars displayed as cents per $1 Yes contract. Volume is
 contracts, not dollars. Missing and crossed Yes quotes remain unavailable;
 zero bids, terminal 100-cent asks and untraded last prices are suppressed.
