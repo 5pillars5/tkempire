@@ -89,7 +89,7 @@
   }
   function weatherSignal(m,node){
     const contract=m.weather_contract,entry=matchingWeather.get(contract?.location_id);
-    const result=weatherEngine?.evaluate(contract,entry?.data,now());
+    const result=weatherEngine&&(weatherEngine.evaluateWithSources||weatherEngine.evaluate)(contract,entry?.data,now());
     node.replaceChildren(el('h4','Weather prediction signal'));
     const bid=m.yes_bid,ask=m.yes_ask;
     const valid=n=>typeof n==='number'&&Number.isFinite(n)&&n>0&&n<1;
@@ -99,12 +99,22 @@
     if(result?.status==='indicative'){
       node.append(el('strong','Forecast leans '+result.side+' · '+(result.confidence==='very_low'?'Very low':'Low')+' confidence'),el('p','NWS forecast: '+new Intl.NumberFormat(undefined,{maximumFractionDigits:3}).format(result.value)+' '+result.unit));
       const details=el('details');details.append(el('summary','Why confidence is limited'),el('p',result.coverage),el('p',result.reason),el('p','Forecast updated '+time(result.issued_at)));node.append(details);
-    }else node.append(el('strong','Signal withheld · Confidence unavailable'),el('p',result?.reason||contract?.reason||'Weather contract matching is unavailable.'));
+    }else if(result?.status==='conflict')node.append(el('strong','Forecasts disagree · Very low confidence'),el('p',result.reason));
+    else node.append(el('strong','Signal withheld · Confidence unavailable'),el('p',result?.reason||contract?.reason||'Weather contract matching is unavailable.'));
+    if(result?.sources?.length){
+      node.append(el('p',result.agreement+' · '+result.product_count+' comparable '+(result.product_count===1?'product':'products')+' / '+result.provider_count+' '+(result.provider_count===1?'provider':'providers')+'.'));
+      const details=el('details');details.append(el('summary','Compare forecast sources'));
+      for(const source of result.sources){
+        details.append(el('p',source.name+': '+(source.status==='ok'?new Intl.NumberFormat(undefined,{maximumFractionDigits:3}).format(source.value)+' '+source.unit+' · '+source.side+' · updated '+time(source.issued_at):source.reason)));
+      }
+      details.append(el('p','Hourly-sample extremes may differ from reported daily extremes. Agreement is corroboration, not measured accuracy or a win probability.'));
+      node.append(details);
+    }
   }
   function updateWeatherCards(){
     if(state!=='ready'||$('category').value!=='weather')return;
     for(const {market,node} of weatherCards)weatherSignal(market,node);
-    const future=Array.from(matchingWeather.values()).map(v=>Date.parse(v.data?.expires_at)).filter(n=>Number.isFinite(n)&&n>now());
+    const future=Array.from(matchingWeather.values()).flatMap(v=>[v.data?.expires_at,v.data?.forecast?.valid_until,...(Array.isArray(v.data?.comparison_sources)?v.data.comparison_sources:[]).map(s=>s?.valid_until)]).map(Date.parse).filter(n=>Number.isFinite(n)&&n>now());
     weatherExpiry=future.length?Math.min(...future):Infinity;
   }
   async function loadMatchingWeather(current,active){
