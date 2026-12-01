@@ -11,15 +11,47 @@ class Element{
 }
 function setup(fetcher,initialCategory='crypto'){
  let clock=Date.now(),interval;
- const nodes=Object.fromEntries(['search','sort','sortStatus','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value=initialCategory;nodes.sort.value='volume';
+ const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','clearFilters','filterError','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value=initialCategory;nodes.sort.value='volume';nodes.within24h.checked=false;
  const doc={getElementById:id=>nodes[id],createElement:()=>new Element(),addEventListener(){}};
  const context={document:doc,window:{tkNow:()=>clock},fetch:fetcher,AbortController,setTimeout,clearTimeout,setInterval:fn=>{interval=fn;},Date,Intl,encodeURIComponent};
  vm.runInNewContext(script,context);
- return {nodes,tick(ms){clock+=ms;interval();},settle:()=>new Promise(r=>setImmediate(r))};
+ return {nodes,get now(){return clock;},tick(ms){clock+=ms;interval();},settle:()=>new Promise(r=>setImmediate(r))};
 }
 function snapshot(change={}){return {schema_version:2,status:'ok',source:'Kalshi public market data',category:'crypto',asset:'btc',partial:false,series_sampled:1,execution_enabled:false,snapshot_fetched_at:new Date().toISOString(),markets:[{category:'crypto',series_title:'BTC',series_ticker:'KXBTCD',event_ticker:'KXBTCD-QA',title:'Bitcoin price?',outcome:'$100 or above',ticker:'KXBTCD-QA-T100',closes_at:new Date(Date.now()+3600000).toISOString(),yes_bid:.42,yes_ask:.45,last_price:null,rules:'Rules'}],...change};}
 const response=data=>({ok:true,json:async()=>data});
 const cardTickers=app=>app.nodes.markets.children.map(card=>new URL(card.children.find(n=>n.className==='button market-link').href).searchParams.get('op_market_ticker'));
+
+test('volume and rolling closing filters combine with search, sorting and exact links at the 24-hour boundary',async()=>{
+ let resolve,calls=0;const app=setup(()=>{calls++;return new Promise(r=>resolve=r);});
+ const base=snapshot().markets[0],day=86400000;
+ const contract=(suffix,volume,offset)=>({...base,ticker:'KXBTCD-QA-'+suffix,volume_24h_contracts:volume,closes_at:new Date(app.now+offset).toISOString()});
+ resolve(response(snapshot({markets:[contract('A',100,3600000),contract('B',10,7200000),contract('C',null,3600000),contract('D',0,10800000),contract('E',1000,day+1),contract('F',50,day)]})));await app.settle();
+ app.nodes.minVolume.value='50';app.nodes.minVolume.events.input();app.nodes.within24h.checked=true;app.nodes.within24h.events.change();
+ assert.deepEqual(cardTickers(app),['KXBTCD-QA-A','KXBTCD-QA-F']);assert.match(app.nodes.sortStatus.text,/Closing within the next 24 hours/);
+ app.nodes.sort.value='closing';app.nodes.sort.events.change();assert.deepEqual(cardTickers(app),['KXBTCD-QA-A','KXBTCD-QA-F']);
+ app.nodes.search.value='QA-F';app.nodes.search.events.input();assert.deepEqual(cardTickers(app),['KXBTCD-QA-F']);
+ app.nodes.clearFilters.events.click();assert.equal(app.nodes.minVolume.value,'');assert.equal(app.nodes.within24h.checked,false);
+ assert.equal(app.nodes.sort.value,'closing');assert.equal(app.nodes.search.value,'QA-F');assert.deepEqual(cardTickers(app),['KXBTCD-QA-F']);
+ app.nodes.search.value='';app.nodes.search.events.input();app.nodes.minVolume.value='0';app.nodes.minVolume.events.input();
+ assert.equal(cardTickers(app).length,5);assert.ok(!cardTickers(app).includes('KXBTCD-QA-C'));assert.equal(calls,1);
+});
+test('minimum validation, decimal quantities, empty results and clearing the filter never fabricate matches',async()=>{
+ const base=snapshot().markets[0];const app=setup(async()=>response(snapshot({markets:[{...base,volume_24h_contracts:12.5}]})));await app.settle();
+ app.nodes.minVolume.value='12.5';app.nodes.minVolume.events.input();assert.equal(cardTickers(app).length,1);
+ app.nodes.minVolume.value='12.51';app.nodes.minVolume.events.input();assert.match(app.nodes.markets.text,/No matching/);assert.match(app.nodes.feedStatus.text,/Kalshi snapshot/);
+ for(const value of ['-1','NaN','Infinity','1e999','100000000000001']){
+  app.nodes.minVolume.value=value;app.nodes.minVolume.events.input();assert.match(app.nodes.filterError.text,/Minimum volume must be/);assert.match(app.nodes.markets.text,/Enter a valid/);assert.equal(app.nodes.minVolume.attributes['aria-invalid'],'true');
+ }
+ app.nodes.minVolume.value='';app.nodes.minVolume.validity={badInput:true};app.nodes.minVolume.events.input();assert.match(app.nodes.filterError.text,/Minimum volume must be/);
+ app.nodes.minVolume.validity={badInput:false};app.nodes.clearFilters.events.click();assert.equal(cardTickers(app).length,1);assert.equal(app.nodes.filterError.text,'');assert.equal(app.nodes.minVolume.attributes['aria-invalid'],'false');
+});
+test('closing window uses server-adjusted time and admits contracts as they enter the next 24 hours',async()=>{
+ let resolve;const app=setup(()=>new Promise(r=>resolve=r));
+ resolve(response(snapshot({markets:[{...snapshot().markets[0],closes_at:new Date(app.now+86401000).toISOString()}]})));await app.settle();
+ app.nodes.within24h.checked=true;app.nodes.within24h.events.change();assert.match(app.nodes.markets.text,/No matching/);
+ app.tick(2000);assert.equal(cardTickers(app).length,1);
+ app.tick(90000);app.nodes.minVolume.events.input();app.nodes.within24h.events.change();assert.match(app.nodes.markets.text,/expired/);
+});
 
 test('volume and closing sorts reorder the current sample with deterministic ties and exact links',async()=>{
  const base=snapshot().markets[0],close=Date.now()+3600000;
@@ -39,15 +71,16 @@ test('sort selection survives refresh, category and asset changes',async()=>{
   const category=app?.nodes.category.value||'crypto';
   return response(snapshot({category,asset:category==='crypto'?(app?.nodes.asset.value||'btc'):null,markets:[{...snapshot().markets[0],category}]}));
  };
- app=setup(fetcher);await app.settle();app.nodes.sort.value='closing';app.nodes.sort.events.change();
+ app=setup(fetcher);await app.settle();app.nodes.sort.value='closing';app.nodes.sort.events.change();app.nodes.minVolume.value='0';app.nodes.within24h.checked=true;
  await app.nodes.refresh.events.click();assert.equal(app.nodes.sort.value,'closing');assert.match(app.nodes.sortStatus.text,/soonest/);
  app.nodes.category.value='weather';await app.nodes.category.events.change();assert.equal(app.nodes.sort.value,'closing');assert.match(app.nodes.sortStatus.text,/soonest/);
  app.nodes.category.value='crypto';app.nodes.asset.value='eth';await app.nodes.asset.events.change();assert.equal(app.nodes.sort.value,'closing');assert.match(app.nodes.sortStatus.text,/soonest/);
+ assert.equal(app.nodes.minVolume.value,'0');assert.equal(app.nodes.within24h.checked,true);
 });
 test('search preserves loading and failed states; refresh can recover',async()=>{
  let resolve;const app=setup(()=>new Promise(r=>resolve=r));
- app.nodes.search.events.input();app.nodes.sort.events.change();assert.match(app.nodes.markets.text,/Loading/);assert.equal(app.nodes.refresh.disabled,true);
- resolve({ok:false});await app.settle();app.nodes.search.events.input();app.nodes.sort.events.change();assert.match(app.nodes.markets.text,/unavailable/);
+ app.nodes.search.events.input();app.nodes.sort.events.change();app.nodes.minVolume.events.input();app.nodes.within24h.events.change();assert.match(app.nodes.markets.text,/Loading/);assert.equal(app.nodes.refresh.disabled,true);
+ resolve({ok:false});await app.settle();app.nodes.search.events.input();app.nodes.sort.events.change();app.nodes.minVolume.events.input();app.nodes.within24h.events.change();assert.match(app.nodes.markets.text,/unavailable/);
  const reload=app.nodes.refresh.events.click();resolve(response(snapshot()));await reload;
  assert.match(app.nodes.markets.text,/Bitcoin price/);assert.equal(app.nodes.refresh.disabled,false);
 });

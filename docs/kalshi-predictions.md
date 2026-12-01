@@ -31,6 +31,16 @@ Sorting makes no additional feed requests, preserves exact contract links and
 persists through searches, category/asset changes and refreshes during the visit.
 Loading, error and expired states cannot be replaced by changing the sort order.
 
+Minimum 24-hour volume accepts nonnegative decimal contract quantities, with an
+empty field meaning no minimum. An explicit zero includes known zero volume but
+excludes unknown volume. Invalid numbers show an inline validation message.
+The closing filter includes only open contracts with close time at or before
+server-adjusted now + 24 hours. The rolling window updates as time advances, and
+expired snapshots still require a refresh. Filters combine with category, asset,
+search and sorting, make no new requests, and persist across refresh/category
+changes during the visit. Clear filters resets only the minimum and closing
+filters. Empty results remain distinct from an unavailable feed.
+
 https://docs.kalshi.com/getting_started/quick_start_market_data
 https://docs.kalshi.com/api-reference/market/get-series-list
 

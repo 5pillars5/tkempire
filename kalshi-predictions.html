@@ -9,11 +9,11 @@
 <link rel="icon" href="/assets/img/favicon-32.png">
 <link rel="stylesheet" href="/assets/css/site-tabs.css?v=6">
 <link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
-<link rel="stylesheet" href="/assets/css/kalshi-predictions.css?v=3">
+<link rel="stylesheet" href="/assets/css/kalshi-predictions.css?v=4">
 <script src="/assets/js/server-clock.js?v=1"></script>
 <script src="/assets/js/site-tabs.js?v=8" defer></script>
 <script src="/assets/js/empire-unified.js?v=4" defer></script>
-<script src="/assets/js/kalshi-predictions.js?v=4" defer></script>
+<script src="/assets/js/kalshi-predictions.js?v=5" defer></script>
 </head>
 <body>
 <main>
@@ -33,12 +33,17 @@
     <div class="section-head"><div><div class="eyebrow">PUBLIC KALSHI FEED</div><h2 id="marketHeading">Crypto contracts</h2></div>
       <div class="controls"><label>Category<select id="category"><option value="crypto">Crypto</option><option value="politics">Politics</option><option value="economics">Economics</option><option value="sports">Sports</option><option value="weather">Weather</option></select></label><label id="assetControl">Asset<select id="asset"><option value="btc">Bitcoin</option><option value="eth">Ethereum</option><option value="sol">Solana</option></select></label><label>Sort<select id="sort"><option value="volume">Highest 24-hour volume</option><option value="closing">Soonest closing</option></select></label><label>Find in this sample<input id="search" type="search" placeholder="Title or outcome" maxlength="120"></label><button id="refresh" type="button">Refresh</button></div>
     </div>
+    <fieldset class="market-filters"><legend>Filter this sample</legend><div class="filter-controls">
+      <label>Minimum 24-hour volume (contracts)<input id="minVolume" type="number" inputmode="decimal" min="0" max="100000000000000" step="any" placeholder="No minimum" aria-describedby="filterHelp filterError"></label>
+      <label class="check-filter"><input id="within24h" type="checkbox" aria-describedby="filterHelp">Closes within 24 hours</label>
+      <button id="clearFilters" type="button">Clear filters</button>
+    </div><p id="filterHelp" class="muted">Volume is measured in contracts, not dollars. Filters apply to this sample. The closing window uses the current server time.</p><p id="filterError" class="filter-error" role="alert"></p></fieldset>
     <p id="feedStatus" role="status" aria-live="polite">Loading public market data…</p>
     <p id="sortStatus" class="muted" role="status" aria-live="polite">Sorting applies to the current sample.</p>
     <p class="muted">Prices are in cents per $1 Yes contract. Bid is the quoted sell side; ask is the quoted buy side. Exchange quotes can change and exclude trading fees. Last trade is historical, not a current executable price. Fetch time records when this site retrieved the snapshot, not when a quote or trade changed. Kalshi’s REST listings may lag the exchange; this is not a streaming feed. Snapshots expire after 90 seconds; use Refresh for a new sample. All times use your device’s time zone.</p>
     <noscript><p class="empty">Enable JavaScript to load public market research, or use the Kalshi link above.</p></noscript>
     <div id="markets" class="markets" aria-busy="true"></div>
-    <p class="muted" id="coverage">A bounded sample of open contracts. Sorting applies only to this sample, not the complete Kalshi catalog.</p>
+    <p class="muted" id="coverage">A bounded sample of open contracts. Filters and sorting apply only to this sample, not the complete Kalshi catalog.</p>
   </section>
   <p class="footnote">Research only. Market prices are not guaranteed outcomes or Genesis signals. This page does not connect a wallet or place orders.</p>
 </main>
