@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const handler=require('../api/coinbase-predictions');
+const handler=require('../api/kalshi-predictions');
 const good={ticker:'KXBTCD-99DEC01-T100',event_ticker:'KXBTCD-99DEC01',market_type:'binary',status:'active',
   title:'Bitcoin price?',yes_sub_title:'$100 or above',open_time:'2020-01-01T00:00:00Z',close_time:'2099-12-01T00:00:00Z',
   yes_bid_dollars:'0.4200',yes_ask_dollars:'0.4500',last_price_dollars:'0.4400',volume_fp:'10.00',volume_24h_fp:'3.50'};
@@ -8,7 +8,6 @@ function res(){return {headers:{},setHeader(k,v){this.headers[k]=v;},status(n){t
 test('normalizes decimal dollar quotes without inventing prices or dollar volume',()=>{
   const m=handler._test.normalize(good,'KXBTCD',Date.now());
   assert.equal(m.yes_bid,.42);assert.equal(m.yes_ask,.45);assert.equal(m.volume_24h_contracts,3.5);
-  assert.equal(m.coinbase_availability,'unverified');
   for(const v of [null,'',true,'  ',{},'-1','1.01','NaN'])assert.equal(handler._test.number(v,1),null);
   const empty=handler._test.normalize({...good,yes_bid_dollars:'',yes_ask_dollars:null,volume_fp:'0.00'},'KXBTCD',Date.now());
   assert.equal(empty.yes_bid,null);assert.equal(empty.yes_ask,null);assert.equal(empty.last_price,null);
@@ -41,7 +40,7 @@ test('read-only fixed origin, truthful source, pagination limit, ranking and ded
     assert.equal(r.code,200);assert.equal(r.body.markets.length,2);assert.equal(r.body.more_available,true);
     assert.equal(r.body.markets[0].ticker,'KXBTCD-99DEC01-T200');
     assert.equal(r.body.source,'Kalshi public market data');assert.equal(r.body.execution_enabled,false);
-    assert.equal(r.body.coinbase_availability,'unverified');assert.equal(r.body.sampled,true);
+    assert.equal(r.body.sampled,true);
   }finally{global.fetch=previous;}
 });
 test('bad schemas, size limits and upstream outages fail without stale or fabricated quotes',async()=>{

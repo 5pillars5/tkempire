@@ -50,5 +50,17 @@
       ]
     }
   ],
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)data/**' ':(exclude)stats.json'"
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)data/**' ':(exclude)stats.json'",
+  "redirects": [
+    {
+      "source": "/coinbase-predictions.html",
+      "destination": "/kalshi-predictions.html",
+      "permanent": true
+    },
+    {
+      "source": "/api/coinbase-predictions",
+      "destination": "/api/kalshi-predictions",
+      "permanent": true
+    }
+  ]
 }

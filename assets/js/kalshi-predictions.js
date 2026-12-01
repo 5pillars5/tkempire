@@ -19,7 +19,6 @@
       for(const [label,n] of [['Yes bid',m.yes_bid],['Yes ask',m.yes_ask],['Last trade',m.last_price]]){const item=el('div');item.append(el('dt',label),el('dd',cents(n)));prices.append(item);}
       card.append(prices,el('p','Closes '+time(m.closes_at)),el('p','24h volume: '+(typeof m.volume_24h_contracts==='number'?m.volume_24h_contracts.toLocaleString()+' contracts':'Unavailable')),el('p','Contract: '+m.ticker));
       if(m.rules){const rules=el('details');rules.append(el('summary','Settlement rules excerpt'),el('p',m.rules));card.append(rules);}
-      card.append(el('p','Coinbase listing: unverified. Check on Coinbase.'));
       $('markets').append(card);
     }
   }
@@ -30,22 +29,22 @@
   }
   async function load(){
     const current=++request,asset=$('asset').value;controller?.abort();controller=new AbortController();
-    state='loading';markets=[];fetchedAt=0;$('coverage').textContent='A bounded sample of public Kalshi contracts. Coinbase listings are unverified.';$('markets').replaceChildren(el('p','Loading public market data…','empty'));
+    state='loading';markets=[];fetchedAt=0;$('coverage').textContent='A bounded sample of public Kalshi crypto contracts.';$('markets').replaceChildren(el('p','Loading public market data…','empty'));
     $('markets').setAttribute('aria-busy','true');$('refresh').disabled=true;$('feedStatus').textContent='Checking Kalshi’s public exchange feed…';
     const activeController=controller;
     const timeout=setTimeout(()=>activeController.abort(),12000);
     try{
-      const response=await fetch('/api/coinbase-predictions?asset='+encodeURIComponent(asset),{cache:'no-store',signal:controller.signal});
+      const response=await fetch('/api/kalshi-predictions?asset='+encodeURIComponent(asset),{cache:'no-store',signal:controller.signal});
       if(!response.ok)throw Error('unavailable');const data=await response.json();
       if(current!==request)return;
       const stamp=Date.parse(data.snapshot_fetched_at),age=now()-stamp;
-      if(data.status!=='ok'||data.schema_version!==1||data.source!=='Kalshi public market data'||data.asset!==asset||data.execution_enabled!==false||data.coinbase_availability!=='unverified'||!Array.isArray(data.markets)||data.markets.length>60||!Number.isFinite(stamp)||age>90000||age < -30000)throw Error('invalid_snapshot');
+      if(data.status!=='ok'||data.schema_version!==1||data.source!=='Kalshi public market data'||data.asset!==asset||data.execution_enabled!==false||!Array.isArray(data.markets)||data.markets.length>60||!Number.isFinite(stamp)||age>90000||age < -30000)throw Error('invalid_snapshot');
       markets=data.markets;fetchedAt=stamp;state='ready';render();
       $('feedStatus').textContent='Kalshi snapshot fetched '+time(data.snapshot_fetched_at)+' · '+markets.length+' sampled contracts';
-      $('coverage').textContent='Bounded sample of open '+asset.toUpperCase()+' contracts, ordered by reported 24-hour contract volume within the sample. '+(data.more_available?'More contracts exist beyond this sample. ':'')+'Coinbase listings and fees must be checked on Coinbase.';
+      $('coverage').textContent='Bounded sample of open '+asset.toUpperCase()+' contracts, ordered by reported 24-hour contract volume within the sample. '+(data.more_available?'More contracts exist beyond this sample. ':'')+'Review complete contract terms and trading fees on Kalshi.';
     }catch(error){
       if(current!==request)return;
-      state='error';markets=[];fetchedAt=0;$('markets').replaceChildren(el('p','Market data is unavailable. Try Refresh, or browse Coinbase directly.','empty'));
+      state='error';markets=[];fetchedAt=0;$('markets').replaceChildren(el('p','Market data is unavailable. Try Refresh, or browse Kalshi directly.','empty'));
       $('feedStatus').textContent='Feed unavailable · no current quotes displayed';
     }finally{clearTimeout(timeout);if(current===request){$('refresh').disabled=false;$('markets').setAttribute('aria-busy','false');}}
   }

@@ -7,9 +7,9 @@ on:
       - 'assets/css/**'
       - 'assets/js/site-tabs.js'
       - 'assets/js/empire-unified.js'
-      - 'assets/js/coinbase-predictions.js'
-      - 'api/coinbase-predictions.js'
-      - 'tests/coinbase-predictions*.test.js'
+      - 'assets/js/kalshi-predictions.js'
+      - 'api/kalshi-predictions.js'
+      - 'tests/kalshi-predictions*.test.js'
       - 'tests/empire-ux-navigation.test.js'
       - '.github/workflows/empire-ux-release.yml'
   push:
@@ -19,9 +19,9 @@ on:
       - 'assets/css/**'
       - 'assets/js/site-tabs.js'
       - 'assets/js/empire-unified.js'
-      - 'assets/js/coinbase-predictions.js'
-      - 'api/coinbase-predictions.js'
-      - 'tests/coinbase-predictions*.test.js'
+      - 'assets/js/kalshi-predictions.js'
+      - 'api/kalshi-predictions.js'
+      - 'tests/kalshi-predictions*.test.js'
       - 'tests/empire-ux-navigation.test.js'
       - '.github/workflows/empire-ux-release.yml'
 permissions:
@@ -41,20 +41,20 @@ jobs:
         run: |
           node --check assets/js/site-tabs.js
           node --check assets/js/empire-unified.js
-          node --check assets/js/coinbase-predictions.js
-          node --check api/coinbase-predictions.js
+          node --check assets/js/kalshi-predictions.js
+          node --check api/kalshi-predictions.js
       - name: Verify no routes or data rendering were dropped
         run: |
           node --test tests/empire-ux-navigation.test.js tests/genesis-site-ui.test.js
-          node --test tests/coinbase-predictions.test.js tests/coinbase-predictions-ui.test.js tests/smart-money-polymarket-link.test.js
+          node --test tests/kalshi-predictions.test.js tests/kalshi-predictions-ui.test.js tests/smart-money-polymarket-link.test.js
       - name: Verify sitewide shared resources on every public page
         run: |
           node <<'NODE'
           const fs=require('node:fs');
-          const pages=['index','dashboard','results','research','smart-money','smart-money-signals','smart-money-flow','smart-money-market','genesis-signals','testnet','portfolio','learn','recovery','about','join','community','coinbase-predictions'];
+          const pages=['index','dashboard','results','research','smart-money','smart-money-signals','smart-money-flow','smart-money-market','genesis-signals','testnet','portfolio','learn','recovery','about','join','community','kalshi-predictions'];
           for(const page of pages){
             const text=fs.readFileSync(page+'.html','utf8');
-            if(!/empire-unified\.css\?v=\d+/.test(text)||!text.includes('empire-unified.js?v=3')||!text.includes('site-tabs.js?v=7')){
+            if(!/empire-unified\.css\?v=\d+/.test(text)||!text.includes('empire-unified.js?v=4')||!text.includes('site-tabs.js?v=8')){
               throw Error('Missing shared UI resources: '+page);
             }
           }

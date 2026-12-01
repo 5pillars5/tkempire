@@ -52,14 +52,14 @@ test('source outage fails closed',async()=>{
  try{const r=response();await handler({method:'GET',query:{condition:good}},r);assert.equal(r.code,503);assert.equal(r.headers.Location,undefined)}
  finally{global.fetch=prev;}
 });
-test('flow map links to matching source condition not Coinbase',()=>{
+test('flow map preserves matching Polymarket source conditions alongside Kalshi',()=>{
  const js=fs.readFileSync(path.resolve(__dirname,'../assets/js/smart-money-flow-map.js'),'utf8');
  const html=fs.readFileSync(path.resolve(__dirname,'../smart-money-flow.html'),'utf8');
  assert.match(js,/smart-money-polymarket-link\?condition=/);
  assert.match(js,/link\.target='_blank'/);
  assert.match(js,/row\.addEventListener\('click',\(\)=>selectMarket\(m\.market_id\)\)/);
  assert.match(html,/Open original market on Polymarket/);
- assert.match(html,/href="\/coinbase-predictions\.html">Coinbase Predictions/);
+ assert.match(html,/href="\/kalshi-predictions\.html">Kalshi/);
  assert.doesNotMatch(js,/empireCoinbasePredictionsRoute/);
 });
 

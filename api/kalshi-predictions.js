@@ -1,6 +1,6 @@
 'use strict';
 
-// Public exchange data only. Coinbase availability and Coinbase quotes are not inferred.
+// Read-only public Kalshi exchange data; no accounts or trading.
 const ORIGIN = 'https://external-api.kalshi.com/trade-api/v2';
 const SERIES = {btc:'KXBTCD',eth:'KXETHD',sol:'KXSOLD'};
 const TICKER = /^[A-Z0-9][A-Z0-9.\-]{0,119}$/;
@@ -27,7 +27,7 @@ function normalize(m,series,now){
     no_bid:number(m.no_bid_dollars,1),no_ask:number(m.no_ask_dollars,1),
     last_price:volume>0?number(m.last_price_dollars,1):null,
     volume_contracts:volume,volume_24h_contracts:number(m.volume_24h_fp),
-    rules:text(m.rules_primary,2000),coinbase_availability:'unverified'};
+    rules:text(m.rules_primary,2000)};
 }
 function send(res,status,body){
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -55,8 +55,7 @@ module.exports=async function handler(req,res){
     return send(res,200,{schema_version:1,status:'ok',source:'Kalshi public market data',
       asset,series_ticker:series,snapshot_fetched_at:new Date(now).toISOString(),
       sampled:true,more_available:!!raw.cursor||markets.length>60,markets:markets.slice(0,60),
-      coinbase_availability:'unverified',execution_enabled:false,
-      coinbase_url:'https://www.coinbase.com/predictions'});
+      execution_enabled:false});
   }catch{
     return send(res,503,{schema_version:1,status:'upstream_unavailable',markets:[],
       error:'Market data is unavailable. No prices have been inferred.'});

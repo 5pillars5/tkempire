@@ -15,7 +15,7 @@
     ['Smart Money Positions','/smart-money.html','smart'],
     ['Flow Map','/smart-money-flow.html','smart'],
     ['Market Outcomes','/smart-money-market.html','smart'],
-    ['Coinbase Predictions','/coinbase-predictions.html','smart'],
+    ['Kalshi','/kalshi-predictions.html','smart'],
     ['Research','/research.html','learn'],
     ['Learn','/learn.html','learn'],
     ['Recovery','/recovery.html','learn'],
