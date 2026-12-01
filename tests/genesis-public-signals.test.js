@@ -176,3 +176,28 @@ test('POST is rejected and cannot place orders',async()=>{
   setup();global.fetch=async()=>{throw Error('unexpected network call')};
   const r=await run('POST');assert.equal(r.code,405);assert.equal(r.headers.Allow,'GET');
 });
+test('trade levels are withheld for 24 hours, then published',async()=>{
+  setup();
+  const hoursAgo=h=>new Date(Date.now()-h*3600000).toISOString();
+  mock(upstream({signals:[
+    sample({id:'FRESH_SIGNAL_0001',observed_at:hoursAgo(2)}),
+    sample({id:'AGED_SIGNAL_00001',observed_at:hoursAgo(25)}),
+    sample({id:'FRESH_OPEN_000001',stage:'PAPER_OPEN',position_evidence:'CANONICAL_PAPER_LEDGER',observed_at:hoursAgo(1)})
+  ]}));
+  const r=await run();
+  assert.equal(r.code,200);
+  const by=id=>r.body.signals.find(s=>s.id===id);
+  for(const id of ['FRESH_SIGNAL_0001','FRESH_OPEN_000001']){
+    const s=by(id);
+    assert.equal(s.levels_embargoed,true);
+    assert.equal(s.trigger,null);assert.equal(s.stop_loss,null);assert.equal(s.target,null);
+    assert.equal(Date.parse(s.levels_available_at)-Date.parse(s.observed_at),86400000);
+  }
+  const aged=by('AGED_SIGNAL_00001');
+  assert.equal(aged.levels_embargoed,false);
+  assert.equal(aged.levels_available_at,null);
+  assert.equal(aged.trigger,175);assert.equal(aged.stop_loss,181);assert.equal(aged.target,165);
+  // Embargoed numbers never leave the server.
+  const fresh=JSON.stringify([by('FRESH_SIGNAL_0001'),by('FRESH_OPEN_000001')]);
+  for(const n of ['175','181','165'])assert.equal(fresh.includes(n),false);
+});

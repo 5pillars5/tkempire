@@ -72,6 +72,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
 .levels div{min-width:0}.levels small{display:block;color:var(--muted);font-size:10px}.levels strong{display:block;margin-top:4px;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .levels .stop{color:var(--red)}.levels .target{color:var(--green)}
+.levels-locked{display:grid;gap:3px;padding:13px 14px;margin:2px 0;border:1px dashed #4f6a85;border-radius:11px;background:#0b1a2b}
+.levels-locked small{color:var(--muted);font-size:10px;letter-spacing:.04em}.levels-locked strong{color:#ffe1a8;font-size:15px}.levels-locked span{color:var(--muted);font-size:11px}
 .market-quote{margin:0 0 14px;padding:12px 14px;border:1px solid #456681;border-radius:12px;background:#0a2035;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .market-quote small{color:#a9c5df;font-size:11px;display:block}
 .market-quote strong{color:#f0f8ff;font-size:clamp(18px,2.4vw,23px);font-variant-numeric:tabular-nums}
@@ -186,7 +188,7 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   </section>
   <section class="panel" aria-labelledby="meaning-title">
     <div class="panelhead"><h2 id="meaning-title">What the labels mean</h2></div>
-    <div class="helper"><strong>Qualified signal:</strong> Genesis passed its admission checks, but that does not mean a position opened. <strong>Verified open paper position:</strong> its opening was corroborated by the canonical paper ledger. <strong>Signal trigger:</strong> the planned price level, not a verified exchange fill. <strong>Stop loss and target:</strong> research levels, not guaranteed executions. <strong>Gross unrealized movement:</strong> paper entry versus current indicative mid, direction-aware, per coin and percent; not total trade P&amp;L. <strong>Closed trade:</strong> a canonical close with recorded exit, close timestamp and realized outcome in its explicitly labeled paper accounting units; no result is guessed from market prices. The page is read-only, not a trading terminal, and it cannot place orders.</div>
+    <div class="helper"><strong>Qualified signal:</strong> Genesis passed its admission checks, but that does not mean a position opened. <strong>Verified open paper position:</strong> its opening was corroborated by the canonical paper ledger. <strong>Signal trigger:</strong> the planned price level, not a verified exchange fill. <strong>Stop loss and target:</strong> research levels, not guaranteed executions. <strong>Level timing:</strong> trigger, stop loss and target are published 24 hours after each signal; until then the card shows when they unlock. <strong>Gross unrealized movement:</strong> paper entry versus current indicative mid, direction-aware, per coin and percent; not total trade P&amp;L. <strong>Closed trade:</strong> a canonical close with recorded exit, close timestamp and realized outcome in its explicitly labeled paper accounting units; no result is guessed from market prices. The page is read-only, not a trading terminal, and it cannot place orders.</div>
   </section>
 </main>
 <footer>TK Empire · Genesis Signals · Public-approved PAPER research only · No trading authority</footer>
@@ -291,21 +293,32 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
     if(s.stage==='PAPER_OPEN'&&s.paper_position_verified===true){
       const pnl=node('div','paper-pnl pending');pnl.dataset.asset=s.asset;
       pnl.dataset.side=s.side;pnl.dataset.entry=String(s.trigger??'');
+      if(s.levels_embargoed===true)pnl.dataset.embargo=stamp(s.levels_available_at);
       const pnlValue=node('div');pnlValue.append(
         node('small','','Gross unrealized movement · per coin'),
         node('strong','pnl-value','Awaiting current quote'));
       pnl.append(pnlValue,node('div','pnl-meta','Verified paper entry · size not published · not total P&L'));
       article.append(pnl);
     }
-    const levels=node('div','levels');
-    metric(levels,'Signal trigger',price(s.trigger),'');
-    metric(levels,'Stop loss',price(s.stop_loss),'stop');
-    metric(levels,'Target',price(s.target),'target');
-    article.append(levels);
-    const confidence=node('div','confidence');
-    const label=node('small','', 'Confidence at signal');
-    const number=typeof s.confidence==='number'?s.confidence.toFixed(1)+' / 100':'Not published';
-    confidence.append(label,node('strong','',number));article.append(confidence);
+    const hasLevels=[s.trigger,s.stop_loss,s.target].some(v=>typeof v==='number'&&v>0);
+    if(s.levels_embargoed===true&&Number.isFinite(Date.parse(s.levels_available_at))){
+      // Levels are withheld by the server for the first 24 hours (subscriber window).
+      const lock=node('div','levels-locked');
+      lock.append(node('small','','Trigger · stop loss · target'),
+        node('strong','','Unlocks '+stamp(s.levels_available_at)),
+        node('span','','Published 24 hours after the signal'));
+      article.append(lock);
+    }else if(hasLevels||s.stage==='PAPER_OPEN'){
+      const levels=node('div','levels');
+      metric(levels,'Signal trigger',price(s.trigger),'');
+      metric(levels,'Stop loss',price(s.stop_loss),'stop');
+      metric(levels,'Target',price(s.target),'target');
+      article.append(levels);
+    }
+    if(typeof s.confidence==='number'){
+      const confidence=node('div','confidence');
+      confidence.append(node('small','', 'Confidence at signal'),node('strong','',s.confidence.toFixed(1)+' / 100'));article.append(confidence);
+    }
     if(typeof s.confidence==='number'){
       const bar=node('div','confbar');const fill=node('span');
       fill.style.width=Math.max(0,Math.min(100,s.confidence))+'%';bar.append(fill);article.append(bar);
@@ -405,7 +418,11 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
       const result=freshQuote&&window.GenesisPaperMark?
         window.GenesisPaperMark.calculate({stage:'PAPER_OPEN',paper_position_verified:true,
           side:el.dataset.side,trigger:entry},quote):null;
-      if(!result){
+      if(el.dataset.embargo){
+        el.className='paper-pnl pending';
+        value.textContent='Entry unlocks '+el.dataset.embargo;
+        meta.textContent='Movement vs. entry is published with the levels, 24 hours after the signal';
+      }else if(!result){
         el.className='paper-pnl pending';
         value.textContent='Unavailable';
         meta.textContent='No fresh mark or verified entry · total position P&L not reported';

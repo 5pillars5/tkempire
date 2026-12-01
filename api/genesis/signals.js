@@ -3,6 +3,10 @@
 const UPSTREAM='https://api.tkempire.io/internal/genesis/signals';
 const STAGES=new Set(['DETECTED','QUALIFIED','REJECTED','EXPIRED','PAPER_OPEN','PAPER_CLOSED']);
 const REASONS=new Set(['CHECKS_PASSED','CONFIDENCE_TOO_LOW','RISK_LIMIT','MEMORY_BLOCK','MARKET_DATA_STALE','ENTRY_NOT_TRIGGERED','OTHER']);
+// Trade levels (trigger, stop, target) are a subscriber benefit: the public feed
+// withholds them until a signal is 24 hours old. Closed paper outcomes keep
+// their recorded entry because the trade is already finished.
+const LEVEL_DELAY_MS=24*3600*1000;
 const ISO=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/;
 function send(res,code,body){
   res.setHeader('Cache-Control','no-store, max-age=0');
@@ -48,8 +52,11 @@ function signal(s,now){
       pnl_unit:s.pnl_unit,close_reason,
       result:s.realized_pnl>0?'WIN':s.realized_pnl<0?'LOSS':'BREAKEVEN'};
   }
+  const unlockAt=Date.parse(observed_at)+LEVEL_DELAY_MS;
+  const embargoed=s.stage!=='PAPER_CLOSED'&&now<unlockAt;
   return {id:s.id,asset:s.asset,side:s.side,stage:s.stage,observed_at,confidence,
-    trigger:price(s.trigger),stop_loss:price(s.stop_loss),target:price(s.target),
+    trigger:embargoed?null:price(s.trigger),stop_loss:embargoed?null:price(s.stop_loss),target:embargoed?null:price(s.target),
+    levels_embargoed:embargoed,levels_available_at:embargoed?new Date(unlockAt).toISOString():null,
     reason_code:REASONS.has(s.reason_code)?s.reason_code:'OTHER',
     paper_position_verified:paper,...(close||{})};
 }
