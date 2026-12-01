@@ -9,12 +9,12 @@
 <link rel="icon" href="/assets/img/favicon-32.png">
 <link rel="stylesheet" href="/assets/css/site-tabs.css?v=6">
 <link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
-<link rel="stylesheet" href="/assets/css/kalshi-predictions.css?v=5">
+<link rel="stylesheet" href="/assets/css/kalshi-predictions.css?v=6">
 <script src="/assets/js/server-clock.js?v=1"></script>
 <script src="/assets/js/site-tabs.js?v=8" defer></script>
 <script src="/assets/js/empire-unified.js?v=4" defer></script>
 <script src="/assets/js/weather-contract-core.js?v=2" defer></script>
-<script src="/assets/js/kalshi-predictions.js?v=10" defer></script>
+<script src="/assets/js/kalshi-predictions.js?v=11" defer></script>
 <script src="/assets/js/weather-signals.js?v=1" defer></script>
 </head>
 <body>
@@ -38,13 +38,16 @@
     <fieldset class="market-filters"><legend>Filter this sample</legend><div class="filter-controls">
       <label>Minimum 24-hour volume (contracts)<input id="minVolume" type="number" inputmode="decimal" min="0" max="100000000000000" step="any" placeholder="No minimum" aria-describedby="filterHelp filterError"></label>
       <label class="check-filter"><input id="within24h" type="checkbox" aria-describedby="filterHelp">Closes within 24 hours</label>
+      <label class="check-filter"><input id="favoritesOnly" type="checkbox" aria-describedby="favoritesHelp">Favorites only</label>
       <button id="clearFilters" type="button">Clear filters</button>
     </div><p id="filterHelp" class="muted">Volume is measured in contracts, not dollars. Filters apply to this sample. The closing window uses the current server time.</p><p id="filterError" class="filter-error" role="alert"></p></fieldset>
     <div class="actions"><button id="shareView" type="button" aria-describedby="shareHelp">Share view</button><button id="resetView" type="button" aria-describedby="resetHelp">Reset view</button><span id="resetHelp" class="muted">Clear saved Kalshi selections and restore the default view.</span></div>
-    <p id="shareHelp" class="muted">Share category, asset, sorting, volume, closing-window and search selections. Links load fresh market data; the 24-hour window rolls forward when opened.</p>
+    <p id="shareHelp" class="muted">Share category, asset, sorting, filters and search selections. Links load fresh market data; the 24-hour window rolls forward when opened. Favorites only uses the recipient’s own saved favorites; your favorites list is not shared.</p>
     <p id="shareStatus" class="muted" role="status" aria-live="polite"></p>
     <label id="shareFallback" hidden>View link (copy manually)<input id="shareLink" type="text" readonly aria-describedby="shareStatus"></label>
     <p id="preferencesStatus" class="muted" role="status" aria-live="polite">Selections are remembered in this browser.</p>
+    <p id="favoritesHelp" class="muted">Save exact contracts with Favorite on each card. Favorites are stored in this browser. Favorites only filters the current category and asset sample, alongside your other filters. Reset view keeps your saved favorites.</p>
+    <p id="favoritesStatus" class="muted" role="status" aria-live="polite"></p>
     <p id="feedStatus" role="status" aria-live="polite">Loading public market data…</p>
     <p id="sortStatus" class="muted" role="status" aria-live="polite">Sorting applies to the current sample.</p>
     <p class="muted">Prices are in cents per $1 Yes contract. Bid is the quoted sell side; ask is the quoted buy side. Exchange quotes can change and exclude trading fees. Last trade is historical, not a current executable price. Fetch time records when this site retrieved the snapshot, not when a quote or trade changed. Kalshi’s REST listings may lag the exchange; this is not a streaming feed. Snapshots expire after 90 seconds; use Refresh for a new sample. All times use your device’s time zone.</p>

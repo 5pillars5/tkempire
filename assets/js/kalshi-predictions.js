@@ -3,6 +3,9 @@
   const $=id=>document.getElementById(id);
   const categories={crypto:'Crypto',politics:'Politics',economics:'Economics',sports:'Sports',weather:'Weather'};
   const PREFERENCES_KEY='tkempire.kalshi.preferences.v1';
+  const FAVORITES_KEY='tkempire.kalshi.favorites.v1',MAX_FAVORITES=1000;
+  const validTicker=value=>typeof value==='string'&&/^[A-Z0-9][A-Z0-9.\-]{0,119}$/.test(value);
+  let favorites=new Set();
   const validMinimum=value=>typeof value==='string'&&(value===''||(/^\d+(?:\.\d*)?$|^\.\d+$/.test(value)&&Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=1e14));
   let rememberedMinimum='';
   let markets=[],controller,request=0,fetchedAt=0,state='loading',lastClosingCutoff=0;
@@ -28,6 +31,7 @@
       if(['volume','closing'].includes(preferences.sort))$('sort').value=preferences.sort;
       if(validMinimum(preferences.minVolume))$('minVolume').value=rememberedMinimum=preferences.minVolume;
       if(typeof preferences.within24h==='boolean')$('within24h').checked=preferences.within24h;
+      if(typeof preferences.favoritesOnly==='boolean')$('favoritesOnly').checked=preferences.favoritesOnly;
     }catch(error){
       // Corrupt JSON can be ignored; unavailable storage must not block the public feed.
       if(!(error instanceof SyntaxError))storageStatus(false);
@@ -41,9 +45,38 @@
       category:Object.hasOwn(categories,$('category').value)?$('category').value:'crypto',
       asset:['btc','eth','sol'].includes($('asset').value)?$('asset').value:'btc',
       sort:$('sort').value==='closing'?'closing':'volume',minVolume:rememberedMinimum,
-      within24h:$('within24h').checked===true};
+      within24h:$('within24h').checked===true,favoritesOnly:$('favoritesOnly').checked===true};
     try{window.localStorage.setItem(PREFERENCES_KEY,JSON.stringify(preferences));storageStatus(true);}
     catch{storageStatus(false);}
+  }
+  function restoreFavorites(){
+    try{
+      const raw=window.localStorage.getItem(FAVORITES_KEY);
+      if(raw){
+        if(raw.length>130000)throw Error('oversized');
+        const saved=JSON.parse(raw);
+        if(saved?.version!==1||!Array.isArray(saved.tickers)||saved.tickers.length>MAX_FAVORITES)throw Error('invalid_favorites');
+        favorites=new Set(saved.tickers.filter(validTicker));
+      }
+      $('favoritesStatus').textContent=favorites.size+' saved favorites in this browser.';
+    }catch{$('favoritesStatus').textContent='Saved favorites could not be read. Favorites are available for this visit.';}
+  }
+  function toggleFavorite(m,button){
+    if(!marketUrl(m))return;
+    const removing=favorites.has(m.ticker);
+    if(!removing&&favorites.size>=MAX_FAVORITES){$('favoritesStatus').textContent='You have reached 1,000 favorites. Remove a favorite before adding another.';return;}
+    if(removing)favorites.delete(m.ticker);else favorites.add(m.ticker);
+    try{
+      window.localStorage.setItem(FAVORITES_KEY,JSON.stringify({version:1,tickers:[...favorites]}));
+      $('favoritesStatus').textContent=(removing?'Favorite removed. ':'Favorite saved. ')+favorites.size+' saved favorites in this browser.';
+    }catch{$('favoritesStatus').textContent='Favorite '+(removing?'removed':'added')+' for this visit. Browser storage is unavailable; changes may not survive reload.';}
+    if($('favoritesOnly').checked){render();$('favoritesOnly').focus();}
+    else updateFavoriteButton(m,button);
+  }
+  function updateFavoriteButton(m,button){
+    const saved=favorites.has(m.ticker);button.textContent=saved?'★ Favorited':'☆ Favorite';
+    button.setAttribute('aria-pressed',saved?'true':'false');
+    button.setAttribute('aria-label',(saved?'Remove favorite ':'Add favorite ')+m.ticker);
   }
   function restoreSharedView(){
     const search=window.location?.search;
@@ -54,18 +87,19 @@
     $('sort').value=params.get('sort')==='closing'?'closing':'volume';
     const minimum=params.get('minVolume');$('minVolume').value=rememberedMinimum=validMinimum(minimum)?minimum:'';
     $('within24h').checked=params.get('within24h')==='1';$('search').value=(params.get('q')||'').slice(0,120);
+    $('favoritesOnly').checked=params.get('favoritesOnly')==='1';
   }
   function viewUrl(){
     const url=new URL('/kalshi-predictions.html',window.location.origin);
     const fields={view:'1',category:$('category').value,asset:$('asset').value,sort:$('sort').value,
-      minVolume:$('minVolume').value.trim(),within24h:$('within24h').checked?'1':'0',q:$('search').value.slice(0,120)};
+      minVolume:$('minVolume').value.trim(),within24h:$('within24h').checked?'1':'0',favoritesOnly:$('favoritesOnly').checked?'1':'0',q:$('search').value.slice(0,120)};
     for(const [key,value] of Object.entries(fields))url.searchParams.set(key,value);
     return url.href;
   }
   function syncSharedUrl(reset=false){
     if(!window.location?.search)return;
     const url=new URL(window.location.href);if(url.searchParams.get('view')!=='1')return;
-    if(reset)for(const key of ['view','category','asset','sort','minVolume','within24h','q'])url.searchParams.delete(key);
+    if(reset)for(const key of ['view','category','asset','sort','minVolume','within24h','favoritesOnly','q'])url.searchParams.delete(key);
     try{window.history.replaceState(null,'',reset?url.href:viewUrl());}catch{/* View controls still work if URL updates are blocked. */}
   }
   function clearShareFeedback(){
@@ -151,14 +185,14 @@
     if(invalid){$('markets').replaceChildren(el('p','Enter a valid minimum volume to filter this sample.','empty'));$('sortStatus').textContent='Check the minimum volume filter.';return;}
     const query=$('search').value.trim().toLowerCase(),list=markets.filter(m=>
       (m.title+' '+m.outcome+' '+m.ticker).toLowerCase().includes(query)&&
-      (minimum===null||volume(m)>=minimum)&&(!withinDay||Date.parse(m.closes_at)<=lastClosingCutoff));
+      (minimum===null||volume(m)>=minimum)&&(!withinDay||Date.parse(m.closes_at)<=lastClosingCutoff)&&(!$('favoritesOnly').checked||favorites.has(m.ticker)));
     const byVolume=(a,b)=>volume(b)-volume(a),byClose=(a,b)=>Date.parse(a.closes_at)-Date.parse(b.closes_at);
     const soonest=$('sort').value==='closing';
     list.sort((a,b)=>(soonest?byClose(a,b)||byVolume(a,b):byVolume(a,b)||byClose(a,b))||a.ticker.localeCompare(b.ticker));
-    $('sortStatus').textContent='Showing '+list.length+' of '+markets.length+' contracts · '+(soonest?'soonest closing first':'highest 24-hour volume first')+' within this sample.'+(minimum!==null?' Minimum 24-hour volume: '+minimum.toLocaleString()+' contracts.':'')+(withinDay?' Closing within the next 24 hours.':'');
+    $('sortStatus').textContent='Showing '+list.length+' of '+markets.length+' contracts · '+(soonest?'soonest closing first':'highest 24-hour volume first')+' within this sample.'+(minimum!==null?' Minimum 24-hour volume: '+minimum.toLocaleString()+' contracts.':'')+(withinDay?' Closing within the next 24 hours.':'')+($('favoritesOnly').checked?' Favorites only.':'');
     $('markets').replaceChildren();
     weatherCards=[];
-    if(!list.length){$('markets').append(el('p',markets.length?'No matching contracts in this sample. Adjust the filters or search to see more results.':'No open contracts were returned in this sample.','empty'));return;}
+    if(!list.length){$('markets').append(el('p',markets.length?($('favoritesOnly').checked?'No saved favorites match this sample and its filters. Turn off Favorites only to save contracts; try another category or asset to find other favorites.':'No matching contracts in this sample. Adjust the filters or search to see more results.'):'No open contracts were returned in this sample.','empty'));return;}
     for(const m of list){
       const card=el('article',undefined,'market');card.append(el('div','KALSHI · '+categories[m.category].toUpperCase(),'eyebrow'),el('h3',m.title),el('div',m.outcome,'outcome'));
       const prices=el('dl',undefined,'quotes');
@@ -169,6 +203,8 @@
       }
       if(m.rules){const rules=el('details');rules.append(el('summary','Settlement rules excerpt'),el('p',m.rules));card.append(rules);}
       const href=marketUrl(m);
+      const favorite=el('button',undefined,'favorite-button');favorite.type='button';updateFavoriteButton(m,favorite);
+      favorite.disabled=!href;favorite.addEventListener('click',()=>toggleFavorite(m,favorite));card.append(favorite);
       if(href){
         const link=el('a','Open exact market on Kalshi ↗','button market-link');
         link.href=href;link.target='_blank';link.rel='noopener noreferrer';
@@ -210,10 +246,11 @@
   }
   $('category').addEventListener('change',()=>{rememberPreferences();return load();});$('asset').addEventListener('change',()=>{rememberPreferences();return load();});$('refresh').addEventListener('click',load);$('search').addEventListener('input',()=>{clearShareFeedback();syncSharedUrl();render();});$('sort').addEventListener('change',()=>{rememberPreferences();render();});
   $('minVolume').addEventListener('input',()=>{rememberPreferences();render();});$('within24h').addEventListener('change',()=>{rememberPreferences();render();});
-  $('clearFilters').addEventListener('click',()=>{$('minVolume').value='';$('within24h').checked=false;$('filterError').textContent='';rememberPreferences();render();});
+  $('favoritesOnly').addEventListener('change',()=>{rememberPreferences();render();});
+  $('clearFilters').addEventListener('click',()=>{$('minVolume').value='';$('within24h').checked=false;$('favoritesOnly').checked=false;$('filterError').textContent='';rememberPreferences();render();});
   $('resetView').addEventListener('click',()=>{
     $('category').value='crypto';$('asset').value='btc';$('sort').value='volume';
-    $('minVolume').value='';rememberedMinimum='';$('within24h').checked=false;$('search').value='';
+    $('minVolume').value='';rememberedMinimum='';$('within24h').checked=false;$('favoritesOnly').checked=false;$('search').value='';
     $('minVolume').setAttribute('aria-invalid','false');$('filterError').textContent='';
     clearShareFeedback();syncSharedUrl(true);
     try{window.localStorage.removeItem(PREFERENCES_KEY);$('preferencesStatus').textContent='View reset. Saved Kalshi selections cleared.';}
@@ -226,5 +263,5 @@
     else if(markets.some(m=>Date.parse(m.closes_at)<=now())||$('within24h').checked&&markets.some(m=>Date.parse(m.closes_at)>lastClosingCutoff&&Date.parse(m.closes_at)<=now()+DAY))render();
   }},1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state==='ready')render();});
-  restorePreferences();restoreSharedView();load();
+  restorePreferences();restoreSharedView();restoreFavorites();load();
 })();

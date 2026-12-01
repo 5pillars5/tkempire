@@ -38,10 +38,10 @@ The closing filter includes only open contracts with close time at or before
 server-adjusted now + 24 hours. The rolling window updates as time advances, and
 expired snapshots still require a refresh. Filters combine with category, asset,
 search and sorting, make no new requests, and persist across refresh/category
-changes during the visit. Clear filters resets only the minimum and closing
+changes during the visit. Clear filters resets the minimum, closing and favorites-only
 filters. Empty results remain distinct from an unavailable feed.
 
-Category, crypto asset, sort order, minimum volume and the closing-window toggle
+Category, crypto asset, sort order, minimum volume, closing-window and favorites-only toggles
 are saved in this browser under `tkempire.kalshi.preferences.v1`. Valid preferences
 are restored before the first feed request, so a reload loads the selected category
 directly. The closing filter remains a rolling 24-hour window, not a saved date.
@@ -97,7 +97,20 @@ Opening a link fetches a new sample and uses a rolling 24-hour closing window.
 Clipboard failures expose a read-only link for manual copying. Invalid minimum
 volume drafts must be corrected before sharing. Editing a shared view updates its
 URL; Reset view removes its view parameters so reload keeps the default view.
-The separate weather research calculator is not included in shared selections.
+Shared URLs include the favorites-only filter, but never the saved ticker list;
+the recipient uses their own browser's favorites. The separate weather research
+calculator is not included in shared selections.
+
+Favorite buttons toggle an exact, validated Kalshi contract ticker. Up to 1,000
+tickers are saved in `tkempire.kalshi.favorites.v1` as `{version:1,tickers:[...]}`;
+no prices, snapshots or account data are stored. Favorites persist across category
+changes and reloads. The favorites-only filter combines with search, volume and
+closing filters within the returned category/asset sample; it does not fetch
+saved contracts outside that sample. Loading, failed and expired feeds never
+display cached favorites quotes. Empty favorites have an explanatory message.
+Reset view and Clear filters disable favorites-only but retain saved tickers.
+Corrupt/oversized lists are ignored, unsupported tickers are rejected, and blocked
+or full storage leaves favorites usable for the visit with a visible warning.
 
 ## Navigation and compatibility
 

@@ -17,7 +17,7 @@ const weather=()=>({schema_version:1,status:'ok',source:'NOAA / National Weather
 const response=data=>({ok:true,json:async()=>data});
 function setup(fetcher){
  let clock=Date.now(),tick;
- const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','clearFilters','resetView','shareView','shareStatus','shareFallback','shareLink','filterError','preferencesStatus','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.category.value='weather';nodes.asset.value='btc';nodes.sort.value='volume';
+ const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','favoritesOnly','favoritesStatus','clearFilters','resetView','shareView','shareStatus','shareFallback','shareLink','filterError','preferencesStatus','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.category.value='weather';nodes.asset.value='btc';nodes.sort.value='volume';
  const document={getElementById:id=>nodes[id],createElement:()=>new Element(),addEventListener(){}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../assets/js/kalshi-predictions.js'),'utf8'),{document,window:{tkNow:()=>clock,TKWeatherContracts:engine},fetch:fetcher,AbortController,setTimeout,clearTimeout,setInterval:fn=>tick=fn,Date,Intl,encodeURIComponent});
  return {nodes,settle:()=>new Promise(r=>setImmediate(r)),tick(ms){clock+=ms;tick();}};

@@ -7,6 +7,7 @@ class Element{
  replaceChildren(...items){this.children=items;}
  setAttribute(k,v){this.attributes[k]=v;}
  addEventListener(k,v){this.events[k]=v;}
+ focus(){this.focused=true;}
  get text(){return this.textContent+this.children.map(x=>x.text).join(' ');}
 }
 function memoryStorage(initial={}){
@@ -14,7 +15,7 @@ function memoryStorage(initial={}){
 }
 function setup(fetcher,initialCategory='crypto',storage=memoryStorage(),options={}){
  let clock=Date.now(),interval;
- const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','clearFilters','resetView','shareView','shareStatus','shareFallback','shareLink','filterError','preferencesStatus','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value=initialCategory;nodes.sort.value='volume';nodes.within24h.checked=false;nodes.shareFallback.hidden=true;
+ const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','favoritesOnly','favoritesStatus','clearFilters','resetView','shareView','shareStatus','shareFallback','shareLink','filterError','preferencesStatus','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value=initialCategory;nodes.sort.value='volume';nodes.within24h.checked=false;nodes.favoritesOnly.checked=false;nodes.shareFallback.hidden=true;
  const doc={getElementById:id=>nodes[id],createElement:()=>new Element(),addEventListener(){}};
  const copied=[],browser={tkNow:()=>clock,localStorage:storage,location:new URL(options.url||'https://www.tkempire.io/kalshi-predictions.html'),navigator:{clipboard:options.clipboard||{writeText:async text=>copied.push(text)}}};
  browser.history={replaceState:(_state,_title,url)=>{browser.location=new URL(url);}};
@@ -31,6 +32,68 @@ const preferenceFeed=async url=>{
  return response(snapshot({category,asset:category==='crypto'?query.get('asset'):null,markets:[{...snapshot().markets[0],category,volume_24h_contracts:1000}]}));
 };
 
+const favoritesKey='tkempire.kalshi.favorites.v1';
+const favoriteButton=card=>card.children.find(n=>n.className==='favorite-button');
+
+test('favorite buttons save exact outcomes independently and persist the favorites-only filter through reload',async()=>{
+ const base=snapshot().markets[0],second={...base,ticker:'KXBTCD-QA-T200',outcome:'Another threshold'},feed=async()=>response(snapshot({markets:[base,second]}));
+ const storage=memoryStorage({'polymarket.favorites':'keep'}),app=setup(feed,'crypto',storage);await app.settle();
+ const first=favoriteButton(app.nodes.markets.children[0]),other=favoriteButton(app.nodes.markets.children[1]);
+ assert.equal(first.attributes['aria-pressed'],'false');assert.equal(first.disabled,false);first.events.click();
+ assert.equal(first.attributes['aria-pressed'],'true');assert.match(first.attributes['aria-label'],/Remove favorite KXBTCD-QA-T100/);assert.equal(other.attributes['aria-pressed'],'false');
+ assert.deepEqual(JSON.parse(storage.getItem(favoritesKey)),{version:1,tickers:[base.ticker]});assert.equal(storage.getItem('polymarket.favorites'),'keep');
+ app.nodes.favoritesOnly.checked=true;app.nodes.favoritesOnly.events.change();assert.deepEqual(cardTickers(app),[base.ticker]);
+ const reloaded=setup(feed,'crypto',storage);await reloaded.settle();assert.equal(reloaded.nodes.favoritesOnly.checked,true);assert.deepEqual(cardTickers(reloaded),[base.ticker]);
+ favoriteButton(reloaded.nodes.markets.children[0]).events.click();assert.match(reloaded.nodes.markets.text,/No saved favorites match/);assert.equal(reloaded.nodes.favoritesOnly.focused,true);assert.deepEqual(JSON.parse(storage.getItem(favoritesKey)).tickers,[]);
+});
+
+test('favorites survive category and asset changes while filtering only the current fresh sample',async()=>{
+ const feed=async url=>{const params=new URL(url,'https://www.tkempire.io').searchParams,category=params.get('category'),asset=category==='crypto'?params.get('asset'):null,base=snapshot().markets[0];return response(snapshot({category,asset,markets:[{...base,category,ticker:base.event_ticker+'-'+(asset||category).toUpperCase()}]}));};
+ const storage=memoryStorage(),app=setup(feed,'crypto',storage);await app.settle();favoriteButton(app.nodes.markets.children[0]).events.click();
+ app.nodes.favoritesOnly.checked=true;app.nodes.favoritesOnly.events.change();app.nodes.asset.value='eth';await app.nodes.asset.events.change();assert.match(app.nodes.markets.text,/No saved favorites match/);
+ app.nodes.favoritesOnly.checked=false;app.nodes.favoritesOnly.events.change();app.nodes.category.value='weather';await app.nodes.category.events.change();favoriteButton(app.nodes.markets.children[0]).events.click();
+ app.nodes.favoritesOnly.checked=true;app.nodes.favoritesOnly.events.change();assert.deepEqual(cardTickers(app),['KXBTCD-QA-WEATHER']);
+ app.nodes.category.value='crypto';app.nodes.asset.value='btc';await app.nodes.category.events.change();assert.deepEqual(cardTickers(app),['KXBTCD-QA-BTC']);assert.equal(JSON.parse(storage.getItem(favoritesKey)).tickers.length,2);
+});
+
+test('favorites combine with search, volume and closing filters; reset and clear retain saved contracts',async()=>{
+ const base=snapshot().markets[0],storage=memoryStorage({[favoritesKey]:JSON.stringify({version:1,tickers:[base.ticker]})});
+ const app=setup(preferenceFeed,'crypto',storage);await app.settle();app.nodes.favoritesOnly.checked=true;app.nodes.favoritesOnly.events.change();
+ app.nodes.minVolume.value='1001';app.nodes.minVolume.events.input();assert.match(app.nodes.markets.text,/No saved favorites match/);
+ app.nodes.minVolume.value='1000';app.nodes.minVolume.events.input();app.nodes.within24h.checked=true;app.nodes.within24h.events.change();assert.deepEqual(cardTickers(app),[base.ticker]);
+ app.nodes.search.value='other';app.nodes.search.events.input();assert.match(app.nodes.markets.text,/No saved favorites match/);app.nodes.search.value='';app.nodes.search.events.input();
+ await app.nodes.shareView.events.click();const link=new URL(app.copied[0]);assert.equal(link.searchParams.get('favoritesOnly'),'1');assert.ok(!link.href.includes(base.ticker));
+ const recipient=setup(preferenceFeed,'crypto',memoryStorage(),{url:link.href});await recipient.settle();assert.equal(recipient.nodes.favoritesOnly.checked,true);assert.match(recipient.nodes.markets.text,/No saved favorites match/);
+ app.nodes.clearFilters.events.click();assert.equal(app.nodes.favoritesOnly.checked,false);assert.equal(JSON.parse(storage.getItem(favoritesKey)).tickers.length,1);
+ app.nodes.favoritesOnly.checked=true;app.nodes.favoritesOnly.events.change();await app.nodes.resetView.events.click();assert.equal(app.nodes.favoritesOnly.checked,false);assert.equal(JSON.parse(storage.getItem(favoritesKey)).tickers.length,1);assert.equal(favoriteButton(app.nodes.markets.children[0]).attributes['aria-pressed'],'true');
+});
+
+test('corrupt, oversized and unsupported favorites are ignored; unavailable storage never blocks quotes',async()=>{
+ for(const raw of ['{broken','null',JSON.stringify({version:2,tickers:[]}),JSON.stringify({version:1,tickers:'bad'}),'x'.repeat(130001)]){
+  const app=setup(preferenceFeed,'crypto',memoryStorage({[favoritesKey]:raw}));await app.settle();assert.equal(favoriteButton(app.nodes.markets.children[0]).attributes['aria-pressed'],'false');assert.match(app.nodes.favoritesStatus.text,/could not be read/);
+ }
+ const base=snapshot().markets[0],valid=setup(preferenceFeed,'crypto',memoryStorage({[favoritesKey]:JSON.stringify({version:1,tickers:[null,{},'javascript:evil',base.ticker,base.ticker]})}));await valid.settle();assert.match(valid.nodes.favoritesStatus.text,/1 saved/);
+ for(const storage of [{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}},{getItem:()=>null,setItem(){throw Error('quota');}}]){
+  const app=setup(preferenceFeed,'crypto',storage);await app.settle();favoriteButton(app.nodes.markets.children[0]).events.click();assert.match(app.nodes.favoritesStatus.text,/for this visit.*may not survive/);
+  app.nodes.favoritesOnly.checked=true;app.nodes.favoritesOnly.events.change();assert.deepEqual(cardTickers(app),[base.ticker]);
+ }
+ const unsafe=setup(async()=>response(snapshot({markets:[{...base,ticker:'bad?value'}]})));await unsafe.settle();const button=favoriteButton(unsafe.nodes.markets.children[0]);assert.equal(button.disabled,true);button.events.click();assert.doesNotMatch(unsafe.nodes.favoritesStatus.text,/Favorite saved/);
+});
+
+test('favorites-only cannot resurrect stale quotes or replace loading, failed and genuinely empty states',async()=>{
+ let resolve;const storage=memoryStorage({[favoritesKey]:JSON.stringify({version:1,tickers:[snapshot().markets[0].ticker]})}),app=setup(()=>new Promise(r=>resolve=r),'crypto',storage);
+ app.nodes.favoritesOnly.checked=true;app.nodes.favoritesOnly.events.change();assert.match(app.nodes.markets.text,/Loading/);
+ resolve({ok:false});await app.settle();app.nodes.favoritesOnly.events.change();assert.match(app.nodes.feedStatus.text,/unavailable/);
+ const retry=app.nodes.refresh.events.click();resolve(response(snapshot()));await retry;assert.equal(cardTickers(app).length,1);
+ app.tick(91000);app.nodes.favoritesOnly.events.change();assert.match(app.nodes.markets.text,/expired/);assert.doesNotMatch(app.nodes.markets.text,/42¢/);
+ const empty=setup(async()=>response(snapshot({markets:[]})));await empty.settle();empty.nodes.favoritesOnly.checked=true;empty.nodes.favoritesOnly.events.change();assert.match(empty.nodes.markets.text,/No open contracts/);
+});
+
+test('favorites storage is bounded and removing an existing favorite remains possible at the limit',async()=>{
+ const tickers=Array.from({length:1000},(_,i)=>'SERIES-EVENT-T'+i),storage=memoryStorage({[favoritesKey]:JSON.stringify({version:1,tickers})}),app=setup(preferenceFeed,'crypto',storage);await app.settle();favoriteButton(app.nodes.markets.children[0]).events.click();assert.match(app.nodes.favoritesStatus.text,/reached 1,000/);assert.equal(JSON.parse(storage.getItem(favoritesKey)).tickers.length,1000);
+ const base=snapshot().markets[0];tickers[0]=base.ticker;storage.setItem(favoritesKey,JSON.stringify({version:1,tickers}));const full=setup(preferenceFeed,'crypto',storage);await full.settle();favoriteButton(full.nodes.markets.children[0]).events.click();assert.equal(JSON.parse(storage.getItem(favoritesKey)).tickers.length,999);
+});
+
 test('Share view round-trips every category and all selections ahead of saved preferences with exact links',async()=>{
  for(const category of ['crypto','politics','economics','sports','weather']){
   const app=setup(preferenceFeed);await app.settle();app.nodes.asset.value='eth';await app.nodes.asset.events.change();app.nodes.category.value=category;await app.nodes.category.events.change();
@@ -38,7 +101,7 @@ test('Share view round-trips every category and all selections ahead of saved pr
   app.nodes.search.value='Bitcoin price?';app.nodes.search.events.input();await app.nodes.shareView.events.click();
   assert.equal(app.copied.length,1);assert.match(app.nodes.shareStatus.text,/View link copied/);assert.equal(app.nodes.shareFallback.hidden,true);
   const link=new URL(app.copied[0]);assert.equal(link.origin,'https://www.tkempire.io');assert.equal(link.pathname,'/kalshi-predictions.html');
-  assert.deepEqual([...link.searchParams.keys()],['view','category','asset','sort','minVolume','within24h','q']);
+  assert.deepEqual([...link.searchParams.keys()],['view','category','asset','sort','minVolume','within24h','favoritesOnly','q']);
   const saved=JSON.stringify({version:1,category:'sports',asset:'sol',sort:'volume',minVolume:'999999',within24h:false}),storage=memoryStorage({[preferencesKey]:saved}),requests=[];
   const opened=setup(async url=>{requests.push(url);return preferenceFeed(url);},'crypto',storage,{url:link.href});await opened.settle();
   for(const id of ['category','asset','sort','minVolume','search'])assert.equal(opened.nodes[id].value,app.nodes[id].value);
@@ -96,7 +159,7 @@ test('selection changes survive a new page instance without touching other provi
  const reloaded=setup(preferenceFeed,'crypto',storage);await reloaded.settle();
  for(const [id,value] of [['asset','sol'],['category','economics'],['sort','closing'],['minVolume','25.75']])assert.equal(reloaded.nodes[id].value,value);
  assert.equal(reloaded.nodes.within24h.checked,true);assert.equal(storage.getItem('polymarket.preferences'),'keep-me');
- assert.deepEqual(Object.keys(JSON.parse(storage.getItem(preferencesKey))).sort(),['version','category','asset','sort','minVolume','within24h'].sort());
+ assert.deepEqual(Object.keys(JSON.parse(storage.getItem(preferencesKey))).sort(),['version','category','asset','sort','minVolume','within24h','favoritesOnly'].sort());
 });
 test('invalid, oversized and unsupported saved preferences use safe defaults',async()=>{
  for(const raw of ['{broken',JSON.stringify(null),JSON.stringify([]),'x'.repeat(2049),JSON.stringify({version:99,category:'weather'}),JSON.stringify({version:1,category:'__proto__',asset:'javascript:',sort:'invalid',minVolume:'-1',within24h:'false'})]){
