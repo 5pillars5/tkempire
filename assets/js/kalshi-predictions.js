@@ -6,6 +6,8 @@
   const validMinimum=value=>typeof value==='string'&&(value===''||(/^\d+(?:\.\d*)?$|^\.\d+$/.test(value)&&Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=1e14));
   let rememberedMinimum='';
   let markets=[],controller,request=0,fetchedAt=0,state='loading',lastClosingCutoff=0;
+  const weatherEngine=window.TKWeatherContracts;
+  let matchingWeather=new Map(),weatherCards=[],weatherExpiry=Infinity;
   const DAY=24*60*60*1000;
   const now=()=>typeof window.tkNow==='function'?window.tkNow():Date.now();
   function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
@@ -49,6 +51,47 @@
     // Kalshi resolves the event ID to its canonical slug and selects this exact outcome.
     return 'https://kalshi.com/markets/'+m.series_ticker.toLowerCase()+'/market/'+m.event_ticker.toLowerCase()+'?op_market_ticker='+encodeURIComponent(m.ticker);
   }
+  function weatherSignal(m,node){
+    const contract=m.weather_contract,entry=matchingWeather.get(contract?.location_id);
+    const result=weatherEngine?.evaluate(contract,entry?.data,now());
+    node.replaceChildren(el('h4','Weather prediction signal'));
+    const bid=m.yes_bid,ask=m.yes_ask;
+    const valid=n=>typeof n==='number'&&Number.isFinite(n)&&n>0&&n<1;
+    node.append(el('p','Market-implied YES: '+(valid(bid)&&valid(ask)&&bid<=ask?new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(bid*100)+'–'+new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(ask*100)+'% (bid–ask, before fees)':'Unavailable · two-sided quote required')));
+    if(contract?.status==='matched')node.append(el('p','Matched rules: '+contract.report_code+' · '+contract.date+' · '+contract.metric+' · '+(contract.operator==='between'?contract.lower+' to '+contract.upper:contract.operator==='greater'?'> '+contract.lower:'< '+contract.upper)+' '+contract.unit));
+    if(entry?.status==='loading'){node.append(el('p','Loading matching station forecast…'));return;}
+    if(result?.status==='indicative'){
+      node.append(el('strong','Forecast leans '+result.side+' · '+(result.confidence==='very_low'?'Very low':'Low')+' confidence'),el('p','NWS forecast: '+new Intl.NumberFormat(undefined,{maximumFractionDigits:3}).format(result.value)+' '+result.unit));
+      const details=el('details');details.append(el('summary','Why confidence is limited'),el('p',result.coverage),el('p',result.reason),el('p','Forecast updated '+time(result.issued_at)));node.append(details);
+    }else node.append(el('strong','Signal withheld · Confidence unavailable'),el('p',result?.reason||contract?.reason||'Weather contract matching is unavailable.'));
+  }
+  function updateWeatherCards(){
+    if(state!=='ready'||$('category').value!=='weather')return;
+    for(const {market,node} of weatherCards)weatherSignal(market,node);
+    const future=Array.from(matchingWeather.values()).map(v=>Date.parse(v.data?.expires_at)).filter(n=>Number.isFinite(n)&&n>now());
+    weatherExpiry=future.length?Math.min(...future):Infinity;
+  }
+  async function loadMatchingWeather(current,active){
+    if(!weatherEngine)return;
+    const ids=[...new Set(markets.filter(m=>m.weather_contract?.status==='matched').map(m=>m.weather_contract.location_id))];
+    for(const id of ids)matchingWeather.set(id,{status:'loading'});
+    updateWeatherCards();let next=0;
+    await Promise.all(Array.from({length:Math.min(2,ids.length)},async()=>{
+      while(next<ids.length&&current===request){
+        const id=ids[next++],local=new AbortController(),abort=()=>local.abort(),timer=setTimeout(abort,13000);
+        active.signal.addEventListener('abort',abort,{once:true});
+        try{
+          if(active.signal.aborted)throw Error('aborted');
+          const response=await fetch('/api/weather-signals?location='+encodeURIComponent(id),{cache:'no-store',signal:local.signal});
+          if(!response.ok)throw Error('weather_unavailable');const data=await response.json();
+          if(current!==request)return;
+          matchingWeather.set(id,{status:'ready',data});
+        }catch{if(current!==request)return;matchingWeather.set(id,{status:'unavailable'});}
+        finally{clearTimeout(timer);active.signal.removeEventListener('abort',abort);}
+        updateWeatherCards();
+      }
+    }));
+  }
   function render(){
     if(state!=='ready')return;
     if(now()-fetchedAt>90000){expire();return;}
@@ -68,12 +111,16 @@
     list.sort((a,b)=>(soonest?byClose(a,b)||byVolume(a,b):byVolume(a,b)||byClose(a,b))||a.ticker.localeCompare(b.ticker));
     $('sortStatus').textContent='Showing '+list.length+' of '+markets.length+' contracts · '+(soonest?'soonest closing first':'highest 24-hour volume first')+' within this sample.'+(minimum!==null?' Minimum 24-hour volume: '+minimum.toLocaleString()+' contracts.':'')+(withinDay?' Closing within the next 24 hours.':'');
     $('markets').replaceChildren();
+    weatherCards=[];
     if(!list.length){$('markets').append(el('p',markets.length?'No matching contracts in this sample. Adjust the filters or search to see more results.':'No open contracts were returned in this sample.','empty'));return;}
     for(const m of list){
       const card=el('article',undefined,'market');card.append(el('div','KALSHI · '+categories[m.category].toUpperCase(),'eyebrow'),el('h3',m.title),el('div',m.outcome,'outcome'));
       const prices=el('dl',undefined,'quotes');
       for(const [label,n] of [['Yes bid',m.yes_bid],['Yes ask',m.yes_ask],['Last trade',m.last_price]]){const item=el('div');item.append(el('dt',label),el('dd',cents(n)));prices.append(item);}
       card.append(prices,el('p','Closes '+time(m.closes_at)),el('p','24h volume: '+(typeof m.volume_24h_contracts==='number'?m.volume_24h_contracts.toLocaleString()+' contracts':'Unavailable')),el('p','Series: '+m.series_title),el('p','Contract: '+m.ticker));
+      if(m.category==='weather'){
+        const signal=el('section',undefined,'weather-contract-signal');weatherSignal(m,signal);weatherCards.push({market:m,node:signal});card.append(signal);
+      }
       if(m.rules){const rules=el('details');rules.append(el('summary','Settlement rules excerpt'),el('p',m.rules));card.append(rules);}
       const href=marketUrl(m);
       if(href){
@@ -85,7 +132,7 @@
     }
   }
   function expire(){
-    markets=[];fetchedAt=0;state='expired';
+    markets=[];fetchedAt=0;state='expired';matchingWeather.clear();weatherCards=[];weatherExpiry=Infinity;controller?.abort();
     $('markets').replaceChildren(el('p','This snapshot has expired. Refresh to retrieve a new exchange snapshot.','empty'));
     $('feedStatus').textContent='Snapshot expired · refresh for new data';
     $('sortStatus').textContent='Refresh to sort a new sample.';
@@ -93,7 +140,7 @@
   async function load(){
     const current=++request,category=$('category').value,asset=category==='crypto'?$('asset').value:null;controller?.abort();controller=new AbortController();
     $('assetControl').hidden=category!=='crypto';$('asset').disabled=category!=='crypto';$('marketHeading').textContent=categories[category]+' contracts';
-    state='loading';markets=[];fetchedAt=0;$('coverage').textContent='A bounded sample of public Kalshi '+categories[category].toLowerCase()+' contracts.';$('markets').replaceChildren(el('p','Loading public market data…','empty'));
+    state='loading';markets=[];fetchedAt=0;matchingWeather=new Map();weatherCards=[];weatherExpiry=Infinity;$('coverage').textContent='A bounded sample of public Kalshi '+categories[category].toLowerCase()+' contracts.';$('markets').replaceChildren(el('p','Loading public market data…','empty'));
     $('sortStatus').textContent='Sorting applies to the current sample.';
     $('filterError').textContent='';
     $('markets').setAttribute('aria-busy','true');$('refresh').disabled=true;$('feedStatus').textContent='Checking Kalshi’s public exchange feed…';
@@ -106,6 +153,7 @@
       const stamp=Date.parse(data.snapshot_fetched_at),age=now()-stamp;
       if(data.status!=='ok'||data.schema_version!==2||data.source!=='Kalshi public market data'||data.category!==category||data.asset!==asset||data.execution_enabled!==false||typeof data.partial!=='boolean'||!Array.isArray(data.markets)||data.markets.length>60||data.markets.some(m=>!m||m.category!==category)||!Number.isFinite(stamp)||age>90000||age < -30000)throw Error('invalid_snapshot');
       markets=data.markets;fetchedAt=stamp;state='ready';render();
+      if(category==='weather')void loadMatchingWeather(current,activeController);
       $('feedStatus').textContent=(data.partial?'Partial feed · '+data.unavailable_series+' series unavailable · ':'')+categories[category]+' · Kalshi snapshot fetched '+time(data.snapshot_fetched_at)+' · '+markets.length+' sampled contracts';
       $('coverage').textContent='Sampled open '+(asset?asset.toUpperCase():categories[category])+' contracts from '+data.series_sampled+' series. The feed selects up to 60 contracts by reported 24-hour volume; filtering and sorting apply only to those returned contracts, not the full Kalshi catalog. '+(category!=='crypto'?'Up to eight series are selected by reported lifetime series volume. ':'')+(data.more_available?'More contracts exist beyond this sample. ':'')+(data.partial?'Some series could not be retrieved; coverage is reduced. ':'')+'Review complete contract terms and trading fees on Kalshi.';
     }catch(error){
@@ -126,6 +174,7 @@
     return load();
   });
   setInterval(()=>{if(state==='ready'){
+    if(now()>=weatherExpiry)updateWeatherCards();
     if(now()-fetchedAt>90000)expire();
     else if(markets.some(m=>Date.parse(m.closes_at)<=now())||$('within24h').checked&&markets.some(m=>Date.parse(m.closes_at)>lastClosingCutoff&&Date.parse(m.closes_at)<=now()+DAY))render();
   }},1000);

@@ -5,7 +5,7 @@ Service forecasts, station observations and active alerts. No API key, account o
 paid weather subscription is needed. No trading or Genesis authority changes.
 
 `GET /api/weather-signals?location=nyc` supports `nyc`, `chicago`, `miami`,
-`austin`, `denver`, `la`, `sf`, `boston`, `dc` and `philadelphia`. Coordinates,
+`chicago_ohare`, `austin`, `denver`, `la`, `sf`, `boston`, `dc` and `philadelphia`. Coordinates,
 station IDs and IANA time zones are an allowlist in the API. They are research
 locations, not verified exchange settlement mappings. Other parameters and
 methods are rejected. The existing Kalshi feed is unchanged.
@@ -44,12 +44,65 @@ Forecast issuance, retrieval time, observation time, source URLs and unverified
 settlement-mapping status are preserved. Official source:
 https://www.weather.gov/documentation/services-web-api
 
-Before adding exchange-specific probabilities or price comparisons, verify each
-contract's official station, reporting window, threshold inclusivity, rounding
-and final settlement source. Calibrate any probabilistic model against archived
-forecasts available at prediction time and official outcomes. Additional
-providers can be added later after verifying their supported weather variables,
-commercial terms and credentials; no paid provider is silently enabled.
+## Contract-linked prediction signals
 
-Validation: `node --test tests/weather-signals*.test.js` plus the existing Kalshi
+Weather cards now show matched research signals beside the quote-derived
+market-implied YES percentage range (bid to ask, before fees). A two-sided,
+non-crossed quote is required; the last trade never substitutes for market odds.
+The forecast signal is independent of price and cannot imply a calculated edge.
+
+`weather-contract-core.js` is shared by API rule matching and browser evaluation.
+The API matches full primary-rule templates to allowlisted city/report pairs,
+checks date against the event ID, validates the structured strike type and numeric
+bounds, and rejects contradictory city metadata. Greater/less are strict;
+between is inclusive. Unknown templates fail closed. No matching uses titles,
+market close times, manual research selections or guessed station substitutions.
+
+Verified daily maximum-temperature series: KXHIGHNY, KXHIGHCHI, KXHIGHAUS,
+KXHIGHDEN, KXHIGHMIA, KXHIGHLAX and KXHIGHPHIL. The current KXLOWTCHI rule
+template is also recognized, but a minimum interval crossing the reporting date
+is withheld. Daily KXRAIN matches are supported for the eleven station/report
+pairs in the shared allowlist when the rules identify The Weather Company.
+Chicago temperature uses CLIMDW/KMDW, while Chicago rain uses CLIORD/KORD.
+Other locations or weather contract types remain unsupported until verified.
+
+Future local reporting dates receive low-confidence forecast leans. Temperature uses one
+published NWS extreme interval wholly within that date and explicitly labels it
+as a proxy rather than a complete daily station extreme. Precipitation requires
+complete calendar-day forecast coverage without gaps, overlaps, splitting or
+prorating intervals. Trace-sized positive totals under 0.01 inch are withheld.
+Time-zone conversion handles DST; the source's reporting-cycle differences remain
+a limitation even for complete calendar-day forecasts. An elapsed day,
+stale feed, wrong station, wrong units or incomplete period withholds the signal.
+
+Current-day temperature proxies can be shown with **very low confidence** only
+while the published forecast interval has not ended. Earlier station extremes
+have not been incorporated and the card explains this limitation. Current-day
+precipitation is withheld because complete observed totals are required.
+
+Future-day signals have **low qualitative confidence**: NWS grid forecasts
+are uncalibrated proxies and differ from the primary settlement source, The
+Weather Company. Confidence describes the forecast signal's limitations; it is
+not a statistical percentage, model probability or guarantee. Withheld signals
+have unavailable confidence. Neither high confidence nor percentage win estimates
+are invented from a single deterministic forecast. Contract `probability` is
+explicitly null. Source report precision is preserved without rounding the
+comparison to the displayed contract subtitle.
+
+Forecast requests are deduplicated by location and limited to two concurrent
+requests with per-request deadlines. Category switches/refreshes abort old work
+and ignore late responses. Weather expiry clears only the card signal, allowing
+still-fresh market quotes to remain visible; quote expiry clears the entire card.
+Sorting/search/filtering retain exact contract links and cannot revive stale data.
+
+Rule verification sources (checked 2026-11-30): Kalshi public `/markets` rules,
+structured strikes, and `/series` settlement metadata; the linked contract terms:
+https://assets.kalshi.com/contract_terms/GLOBALTEMPERATURE.pdf
+https://assets.kalshi.com/contract_terms/RAINGLOBALPERIOD.pdf
+Current terms use The Weather Company first and inclusive between ranges; generic
+temperature terms preserve source precision. These sources define settlement,
+not a forecast model's calibration. Future probability estimates require archived
+forecasts available at prediction time and official outcomes for backtesting.
+
+Validation: `node --test tests/weather-signals*.test.js tests/weather-contract*.test.js` plus the existing Kalshi
 and navigation tests. Syntax-check both weather scripts with `node --check`.
