@@ -2,12 +2,46 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const categories={crypto:'Crypto',politics:'Politics',economics:'Economics',sports:'Sports',weather:'Weather'};
+  const PREFERENCES_KEY='tkempire.kalshi.preferences.v1';
+  const validMinimum=value=>typeof value==='string'&&(value===''||(/^\d+(?:\.\d*)?$|^\.\d+$/.test(value)&&Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=1e14));
+  let rememberedMinimum='';
   let markets=[],controller,request=0,fetchedAt=0,state='loading',lastClosingCutoff=0;
   const DAY=24*60*60*1000;
   const now=()=>typeof window.tkNow==='function'?window.tkNow():Date.now();
   function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
   function cents(n){return typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1?new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(n*100)+'¢':'—';}
   function time(value){const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString(): 'Unavailable';}
+  function storageStatus(available){
+    const message=available?'Selections are remembered in this browser.':'Browser storage is unavailable. Selections will last for this visit.';
+    if($('preferencesStatus').textContent!==message)$('preferencesStatus').textContent=message;
+  }
+  function restorePreferences(){
+    try{
+      const raw=window.localStorage.getItem(PREFERENCES_KEY);storageStatus(true);
+      if(!raw||raw.length>2048)return;
+      const preferences=JSON.parse(raw);
+      if(!preferences||typeof preferences!=='object'||Array.isArray(preferences)||preferences.version!==1)return;
+      if(typeof preferences.category==='string'&&Object.hasOwn(categories,preferences.category))$('category').value=preferences.category;
+      if(['btc','eth','sol'].includes(preferences.asset))$('asset').value=preferences.asset;
+      if(['volume','closing'].includes(preferences.sort))$('sort').value=preferences.sort;
+      if(validMinimum(preferences.minVolume))$('minVolume').value=rememberedMinimum=preferences.minVolume;
+      if(typeof preferences.within24h==='boolean')$('within24h').checked=preferences.within24h;
+    }catch(error){
+      // Corrupt JSON can be ignored; unavailable storage must not block the public feed.
+      if(!(error instanceof SyntaxError))storageStatus(false);
+    }
+  }
+  function rememberPreferences(){
+    const minimum=$('minVolume').value.trim();
+    if(!$('minVolume').validity?.badInput&&validMinimum(minimum))rememberedMinimum=minimum;
+    const preferences={version:1,
+      category:Object.hasOwn(categories,$('category').value)?$('category').value:'crypto',
+      asset:['btc','eth','sol'].includes($('asset').value)?$('asset').value:'btc',
+      sort:$('sort').value==='closing'?'closing':'volume',minVolume:rememberedMinimum,
+      within24h:$('within24h').checked===true};
+    try{window.localStorage.setItem(PREFERENCES_KEY,JSON.stringify(preferences));storageStatus(true);}
+    catch{storageStatus(false);}
+  }
   function marketUrl(m){
     const valid=v=>typeof v==='string'&&/^[A-Z0-9][A-Z0-9.\-]{0,119}$/.test(v);
     if(!valid(m.series_ticker)||!valid(m.event_ticker)||!valid(m.ticker)||
@@ -21,7 +55,7 @@
     const currentTime=now();markets=markets.filter(m=>Date.parse(m.closes_at)>currentTime);
     const volume=m=>typeof m.volume_24h_contracts==='number'&&Number.isFinite(m.volume_24h_contracts)?m.volume_24h_contracts:-1;
     const rawMinimum=$('minVolume').value.trim(),minimum=rawMinimum===''?null:Number(rawMinimum),withinDay=$('within24h').checked;
-    const invalid=$('minVolume').validity?.badInput||minimum!==null&&(!/^\d+(?:\.\d*)?$|^\.\d+$/.test(rawMinimum)||!Number.isFinite(minimum)||minimum<0||minimum>1e14);
+    const invalid=$('minVolume').validity?.badInput||!validMinimum(rawMinimum);
     $('filterError').textContent=invalid?'Minimum volume must be a number from 0 to 100,000,000,000,000 contracts.':'';
     $('minVolume').setAttribute('aria-invalid',invalid?'true':'false');
     lastClosingCutoff=currentTime+DAY;
@@ -80,13 +114,13 @@
       $('feedStatus').textContent='Feed unavailable · no current quotes displayed';
     }finally{clearTimeout(timeout);if(current===request){$('refresh').disabled=false;$('markets').setAttribute('aria-busy','false');}}
   }
-  $('category').addEventListener('change',load);$('asset').addEventListener('change',load);$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('sort').addEventListener('change',render);
-  $('minVolume').addEventListener('input',render);$('within24h').addEventListener('change',render);
-  $('clearFilters').addEventListener('click',()=>{$('minVolume').value='';$('within24h').checked=false;$('filterError').textContent='';render();});
+  $('category').addEventListener('change',()=>{rememberPreferences();return load();});$('asset').addEventListener('change',()=>{rememberPreferences();return load();});$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('sort').addEventListener('change',()=>{rememberPreferences();render();});
+  $('minVolume').addEventListener('input',()=>{rememberPreferences();render();});$('within24h').addEventListener('change',()=>{rememberPreferences();render();});
+  $('clearFilters').addEventListener('click',()=>{$('minVolume').value='';$('within24h').checked=false;$('filterError').textContent='';rememberPreferences();render();});
   setInterval(()=>{if(state==='ready'){
     if(now()-fetchedAt>90000)expire();
     else if(markets.some(m=>Date.parse(m.closes_at)<=now())||$('within24h').checked&&markets.some(m=>Date.parse(m.closes_at)>lastClosingCutoff&&Date.parse(m.closes_at)<=now()+DAY))render();
   }},1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state==='ready')render();});
-  load();
+  restorePreferences();load();
 })();

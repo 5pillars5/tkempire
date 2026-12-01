@@ -9,17 +9,70 @@ class Element{
  addEventListener(k,v){this.events[k]=v;}
  get text(){return this.textContent+this.children.map(x=>x.text).join(' ');}
 }
-function setup(fetcher,initialCategory='crypto'){
+function memoryStorage(initial={}){
+ const data=new Map(Object.entries(initial));return {data,getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+}
+function setup(fetcher,initialCategory='crypto',storage=memoryStorage()){
  let clock=Date.now(),interval;
- const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','clearFilters','filterError','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value=initialCategory;nodes.sort.value='volume';nodes.within24h.checked=false;
+ const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','clearFilters','filterError','preferencesStatus','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value=initialCategory;nodes.sort.value='volume';nodes.within24h.checked=false;
  const doc={getElementById:id=>nodes[id],createElement:()=>new Element(),addEventListener(){}};
- const context={document:doc,window:{tkNow:()=>clock},fetch:fetcher,AbortController,setTimeout,clearTimeout,setInterval:fn=>{interval=fn;},Date,Intl,encodeURIComponent};
+ const context={document:doc,window:{tkNow:()=>clock,localStorage:storage},fetch:fetcher,AbortController,setTimeout,clearTimeout,setInterval:fn=>{interval=fn;},Date,Intl,encodeURIComponent};
  vm.runInNewContext(script,context);
  return {nodes,get now(){return clock;},tick(ms){clock+=ms;interval();},settle:()=>new Promise(r=>setImmediate(r))};
 }
 function snapshot(change={}){return {schema_version:2,status:'ok',source:'Kalshi public market data',category:'crypto',asset:'btc',partial:false,series_sampled:1,execution_enabled:false,snapshot_fetched_at:new Date().toISOString(),markets:[{category:'crypto',series_title:'BTC',series_ticker:'KXBTCD',event_ticker:'KXBTCD-QA',title:'Bitcoin price?',outcome:'$100 or above',ticker:'KXBTCD-QA-T100',closes_at:new Date(Date.now()+3600000).toISOString(),yes_bid:.42,yes_ask:.45,last_price:null,rules:'Rules'}],...change};}
 const response=data=>({ok:true,json:async()=>data});
 const cardTickers=app=>app.nodes.markets.children.map(card=>new URL(card.children.find(n=>n.className==='button market-link').href).searchParams.get('op_market_ticker'));
+const preferencesKey='tkempire.kalshi.preferences.v1';
+const preferenceFeed=async url=>{
+ const query=new URL(url,'https://www.tkempire.io').searchParams,category=query.get('category');
+ return response(snapshot({category,asset:category==='crypto'?query.get('asset'):null,markets:[{...snapshot().markets[0],category,volume_24h_contracts:1000}]}));
+};
+
+test('saved category and filters are restored before the first request, with fresh source links',async()=>{
+ const storage=memoryStorage({[preferencesKey]:JSON.stringify({version:1,category:'weather',asset:'eth',sort:'closing',minVolume:'12.5',within24h:true})}),requests=[];
+ const app=setup(async url=>{requests.push(url);return preferenceFeed(url);},'crypto',storage);await app.settle();
+ assert.equal(requests.length,1);assert.match(requests[0],/category=weather/);assert.doesNotMatch(requests[0],/asset=/);
+ assert.equal(app.nodes.category.value,'weather');assert.equal(app.nodes.asset.value,'eth');assert.equal(app.nodes.sort.value,'closing');
+ assert.equal(app.nodes.minVolume.value,'12.5');assert.equal(app.nodes.within24h.checked,true);assert.equal(app.nodes.assetControl.hidden,true);
+ assert.equal(cardTickers(app).length,1);assert.match(app.nodes.preferencesStatus.text,/remembered in this browser/);
+});
+test('selection changes survive a new page instance without touching other provider preferences',async()=>{
+ const storage=memoryStorage({'polymarket.preferences':'keep-me'}),app=setup(preferenceFeed,'crypto',storage);await app.settle();
+ app.nodes.asset.value='sol';await app.nodes.asset.events.change();app.nodes.category.value='economics';await app.nodes.category.events.change();
+ app.nodes.sort.value='closing';app.nodes.sort.events.change();app.nodes.minVolume.value='25.75';app.nodes.minVolume.events.input();app.nodes.within24h.checked=true;app.nodes.within24h.events.change();
+ const reloaded=setup(preferenceFeed,'crypto',storage);await reloaded.settle();
+ for(const [id,value] of [['asset','sol'],['category','economics'],['sort','closing'],['minVolume','25.75']])assert.equal(reloaded.nodes[id].value,value);
+ assert.equal(reloaded.nodes.within24h.checked,true);assert.equal(storage.getItem('polymarket.preferences'),'keep-me');
+ assert.deepEqual(Object.keys(JSON.parse(storage.getItem(preferencesKey))).sort(),['version','category','asset','sort','minVolume','within24h'].sort());
+});
+test('invalid, oversized and unsupported saved preferences use safe defaults',async()=>{
+ for(const raw of ['{broken',JSON.stringify(null),JSON.stringify([]),'x'.repeat(2049),JSON.stringify({version:99,category:'weather'}),JSON.stringify({version:1,category:'__proto__',asset:'javascript:',sort:'invalid',minVolume:'-1',within24h:'false'})]){
+  const app=setup(preferenceFeed,'crypto',memoryStorage({[preferencesKey]:raw}));await app.settle();
+  assert.equal(app.nodes.category.value,'crypto');assert.equal(app.nodes.asset.value,'btc');assert.equal(app.nodes.sort.value,'volume');assert.equal(app.nodes.minVolume.value,'');assert.equal(app.nodes.within24h.checked,false);
+  assert.match(app.nodes.feedStatus.text,/Kalshi snapshot/);
+ }
+ const app=setup(preferenceFeed,'crypto',memoryStorage({[preferencesKey]:JSON.stringify({version:1,category:'politics',minVolume:Infinity,within24h:false})}));await app.settle();
+ assert.equal(app.nodes.category.value,'politics');assert.equal(app.nodes.minVolume.value,'');
+});
+test('blocked or full browser storage leaves the live research page usable',async()=>{
+ for(const storage of [{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}},{getItem:()=>null,setItem(){throw Error('quota');}}]){
+  const app=setup(preferenceFeed,'crypto',storage);await app.settle();app.nodes.sort.value='closing';app.nodes.sort.events.change();
+  assert.match(app.nodes.preferencesStatus.text,/last for this visit/);assert.equal(cardTickers(app).length,1);assert.match(app.nodes.sortStatus.text,/soonest/);
+ }
+});
+test('an invalid minimum draft cannot replace the last valid saved filter',async()=>{
+ const storage=memoryStorage(),app=setup(preferenceFeed,'crypto',storage);await app.settle();
+ app.nodes.minVolume.value='50';app.nodes.minVolume.events.input();app.nodes.minVolume.value='-1';app.nodes.minVolume.events.input();
+ app.nodes.category.value='weather';await app.nodes.category.events.change();
+ const reloaded=setup(preferenceFeed,'crypto',storage);await reloaded.settle();assert.equal(reloaded.nodes.minVolume.value,'50');assert.equal(reloaded.nodes.category.value,'weather');
+});
+test('Clear filters persists the reset while retaining the category and sort order',async()=>{
+ const storage=memoryStorage({[preferencesKey]:JSON.stringify({version:1,category:'sports',asset:'eth',sort:'closing',minVolume:'100',within24h:true})});
+ const app=setup(preferenceFeed,'crypto',storage);await app.settle();app.nodes.clearFilters.events.click();
+ const reloaded=setup(preferenceFeed,'crypto',storage);await reloaded.settle();
+ assert.equal(reloaded.nodes.minVolume.value,'');assert.equal(reloaded.nodes.within24h.checked,false);assert.equal(reloaded.nodes.category.value,'sports');assert.equal(reloaded.nodes.sort.value,'closing');assert.equal(reloaded.nodes.asset.value,'eth');
+});
 
 test('volume and rolling closing filters combine with search, sorting and exact links at the 24-hour boundary',async()=>{
  let resolve,calls=0;const app=setup(()=>{calls++;return new Promise(r=>resolve=r);});
