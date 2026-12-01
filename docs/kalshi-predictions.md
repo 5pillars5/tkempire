@@ -89,6 +89,16 @@ search, then requests a fresh sample. Other provider preferences are preserved.
 If browser storage cannot be cleared, the page resets for the current visit and
 explains that saved selections may return on reload.
 
+Share view copies a URL containing `view=1`, category, crypto asset, sorting,
+minimum volume, closing-window toggle and search. Shared selections override
+local preferences before the first request; missing or invalid fields use defaults.
+Only allowlisted view fields enter the copied URL, never snapshots or account data.
+Opening a link fetches a new sample and uses a rolling 24-hour closing window.
+Clipboard failures expose a read-only link for manual copying. Invalid minimum
+volume drafts must be corrected before sharing. Editing a shared view updates its
+URL; Reset view removes its view parameters so reload keeps the default view.
+The separate weather research calculator is not included in shared selections.
+
 ## Navigation and compatibility
 
 The page, navigation, research cards, assets, API and sitemap use Kalshi naming.

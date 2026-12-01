@@ -12,13 +12,15 @@ class Element{
 function memoryStorage(initial={}){
  const data=new Map(Object.entries(initial));return {data,getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
 }
-function setup(fetcher,initialCategory='crypto',storage=memoryStorage()){
+function setup(fetcher,initialCategory='crypto',storage=memoryStorage(),options={}){
  let clock=Date.now(),interval;
- const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','clearFilters','resetView','filterError','preferencesStatus','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value=initialCategory;nodes.sort.value='volume';nodes.within24h.checked=false;
+ const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','clearFilters','resetView','shareView','shareStatus','shareFallback','shareLink','filterError','preferencesStatus','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value=initialCategory;nodes.sort.value='volume';nodes.within24h.checked=false;nodes.shareFallback.hidden=true;
  const doc={getElementById:id=>nodes[id],createElement:()=>new Element(),addEventListener(){}};
- const context={document:doc,window:{tkNow:()=>clock,localStorage:storage},fetch:fetcher,AbortController,setTimeout,clearTimeout,setInterval:fn=>{interval=fn;},Date,Intl,encodeURIComponent};
+ const copied=[],browser={tkNow:()=>clock,localStorage:storage,location:new URL(options.url||'https://www.tkempire.io/kalshi-predictions.html'),navigator:{clipboard:options.clipboard||{writeText:async text=>copied.push(text)}}};
+ browser.history={replaceState:(_state,_title,url)=>{browser.location=new URL(url);}};
+ const context={document:doc,window:browser,fetch:fetcher,AbortController,setTimeout,clearTimeout,setInterval:fn=>{interval=fn;},Date,Intl,encodeURIComponent,URL,URLSearchParams};
  vm.runInNewContext(script,context);
- return {nodes,get now(){return clock;},tick(ms){clock+=ms;interval();},settle:()=>new Promise(r=>setImmediate(r))};
+ return {nodes,copied,browser,get now(){return clock;},tick(ms){clock+=ms;interval();},settle:()=>new Promise(r=>setImmediate(r))};
 }
 function snapshot(change={}){return {schema_version:2,status:'ok',source:'Kalshi public market data',category:'crypto',asset:'btc',partial:false,series_sampled:1,execution_enabled:false,snapshot_fetched_at:new Date().toISOString(),markets:[{category:'crypto',series_title:'BTC',series_ticker:'KXBTCD',event_ticker:'KXBTCD-QA',title:'Bitcoin price?',outcome:'$100 or above',ticker:'KXBTCD-QA-T100',closes_at:new Date(Date.now()+3600000).toISOString(),yes_bid:.42,yes_ask:.45,last_price:null,rules:'Rules'}],...change};}
 const response=data=>({ok:true,json:async()=>data});
@@ -28,6 +30,56 @@ const preferenceFeed=async url=>{
  const query=new URL(url,'https://www.tkempire.io').searchParams,category=query.get('category');
  return response(snapshot({category,asset:category==='crypto'?query.get('asset'):null,markets:[{...snapshot().markets[0],category,volume_24h_contracts:1000}]}));
 };
+
+test('Share view round-trips every category and all selections ahead of saved preferences with exact links',async()=>{
+ for(const category of ['crypto','politics','economics','sports','weather']){
+  const app=setup(preferenceFeed);await app.settle();app.nodes.asset.value='eth';await app.nodes.asset.events.change();app.nodes.category.value=category;await app.nodes.category.events.change();
+  app.nodes.sort.value='closing';app.nodes.sort.events.change();app.nodes.minVolume.value='12.5';app.nodes.minVolume.events.input();app.nodes.within24h.checked=true;app.nodes.within24h.events.change();
+  app.nodes.search.value='Bitcoin price?';app.nodes.search.events.input();await app.nodes.shareView.events.click();
+  assert.equal(app.copied.length,1);assert.match(app.nodes.shareStatus.text,/View link copied/);assert.equal(app.nodes.shareFallback.hidden,true);
+  const link=new URL(app.copied[0]);assert.equal(link.origin,'https://www.tkempire.io');assert.equal(link.pathname,'/kalshi-predictions.html');
+  assert.deepEqual([...link.searchParams.keys()],['view','category','asset','sort','minVolume','within24h','q']);
+  const saved=JSON.stringify({version:1,category:'sports',asset:'sol',sort:'volume',minVolume:'999999',within24h:false}),storage=memoryStorage({[preferencesKey]:saved}),requests=[];
+  const opened=setup(async url=>{requests.push(url);return preferenceFeed(url);},'crypto',storage,{url:link.href});await opened.settle();
+  for(const id of ['category','asset','sort','minVolume','search'])assert.equal(opened.nodes[id].value,app.nodes[id].value);
+  assert.equal(opened.nodes.within24h.checked,true);assert.match(requests[0],new RegExp('category='+category));assert.equal(requests.length,1);
+  assert.deepEqual(cardTickers(opened),['KXBTCD-QA-T100']);assert.equal(storage.getItem(preferencesKey),saved);
+ }
+});
+
+test('shared defaults override saved filters; untrusted parameters cannot change feeds or inject page content',async()=>{
+ const storage=memoryStorage({[preferencesKey]:JSON.stringify({version:1,category:'weather',asset:'sol',sort:'closing',minVolume:'100',within24h:true})});
+ const app=setup(preferenceFeed,'crypto',storage,{url:'https://www.tkempire.io/kalshi-predictions.html?view=1&category=__proto__&asset=evil&sort=bad&minVolume=-1&within24h=true&q=%3Cscript%3E&redirect=https://evil.example'});await app.settle();
+ assert.equal(app.nodes.category.value,'crypto');assert.equal(app.nodes.asset.value,'btc');assert.equal(app.nodes.sort.value,'volume');assert.equal(app.nodes.minVolume.value,'');assert.equal(app.nodes.within24h.checked,false);assert.equal(app.nodes.search.value,'<script>');
+ await app.nodes.shareView.events.click();assert.doesNotMatch(app.copied[0],/redirect|evil/);assert.equal(new URL(app.copied[0]).searchParams.get('q'),'<script>');
+ for(const url of ['?view=99&category=politics','?view=1&q='+'x'.repeat(4096)]){
+  const ignored=setup(preferenceFeed,'crypto',storage,{url:'https://www.tkempire.io/kalshi-predictions.html'+url});await ignored.settle();assert.equal(ignored.nodes.category.value,'weather');
+ }
+});
+
+test('clipboard failures and missing clipboard expose the same safe manually copyable link',async()=>{
+ for(const clipboard of [{writeText:async()=>{throw Error('denied');}},{}]){
+  const app=setup(preferenceFeed,'crypto',memoryStorage(),{clipboard,url:'https://www.tkempire.io/kalshi-predictions.html?token=do-not-copy#private'});await app.settle();await app.nodes.shareView.events.click();
+  assert.match(app.nodes.shareStatus.text,/Copying is unavailable/);assert.equal(app.nodes.shareFallback.hidden,false);assert.match(app.nodes.shareLink.value,/view=1/);assert.doesNotMatch(app.nodes.shareLink.value,/token|private/);
+  app.nodes.sort.value='closing';app.nodes.sort.events.change();assert.equal(app.nodes.shareFallback.hidden,true);assert.equal(app.nodes.shareLink.value,'');
+ }
+});
+
+test('invalid volume cannot be shared even during feed loading or errors; sharing does not request data',async()=>{
+ let calls=0,resolve;const app=setup(()=>{calls++;return new Promise(r=>resolve=r);});
+ app.nodes.minVolume.value='-1';await app.nodes.shareView.events.click();assert.equal(app.copied.length,0);assert.match(app.nodes.shareStatus.text,/valid minimum/);assert.match(app.nodes.markets.text,/Loading/);
+ app.nodes.minVolume.value='';app.nodes.minVolume.validity={badInput:true};await app.nodes.shareView.events.click();assert.equal(app.copied.length,0);
+ app.nodes.minVolume.validity={badInput:false};await app.nodes.shareView.events.click();assert.equal(app.copied.length,1);assert.equal(calls,1);
+ resolve({ok:false});await app.settle();await app.nodes.shareView.events.click();assert.equal(app.copied.length,2);assert.match(app.nodes.feedStatus.text,/unavailable/);assert.equal(calls,1);
+});
+
+test('editing shared views updates reload selections and Reset view removes shared state without affecting other keys',async()=>{
+ const storage=memoryStorage({'polymarket.preferences':'keep'}),app=setup(preferenceFeed,'crypto',storage,{url:'https://www.tkempire.io/kalshi-predictions.html?view=1&category=weather&sort=closing&minVolume=100&within24h=1'});await app.settle();
+ app.nodes.minVolume.value='20';app.nodes.minVolume.events.input();app.nodes.search.value='price & above';app.nodes.search.events.input();
+ const reloaded=setup(preferenceFeed,'crypto',storage,{url:app.browser.location.href});await reloaded.settle();assert.equal(reloaded.nodes.minVolume.value,'20');assert.equal(reloaded.nodes.search.value,'price & above');
+ await app.nodes.resetView.events.click();assert.equal(app.browser.location.search,'');assert.equal(storage.getItem(preferencesKey),null);assert.equal(storage.getItem('polymarket.preferences'),'keep');
+ const reset=setup(preferenceFeed,'crypto',storage,{url:app.browser.location.href});await reset.settle();assert.equal(reset.nodes.category.value,'crypto');assert.equal(reset.nodes.sort.value,'volume');assert.equal(reset.nodes.minVolume.value,'');assert.equal(reset.nodes.within24h.checked,false);assert.equal(reset.nodes.search.value,'');
+});
 
 test('saved category and filters are restored before the first request, with fresh source links',async()=>{
  const storage=memoryStorage({[preferencesKey]:JSON.stringify({version:1,category:'weather',asset:'eth',sort:'closing',minVolume:'12.5',within24h:true})}),requests=[];

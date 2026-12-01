@@ -20,8 +20,9 @@ function setup(fetcher,category='weather'){
  return {nodes,settle:()=>new Promise(r=>setImmediate(r)),tick(ms){clock+=ms;for(const [id,t] of timers)if(t.at<=clock){timers.delete(id);t.fn();}},foreground(){visibility();}};
 }
 function snapshot(changes={}){
+ const stamp=Date.now(),issued=new Date(stamp).toISOString();
  const metrics=Object.fromEntries(Object.entries({high:'°F',low:'°F',temperature:'°F',rain:'in',snow:'in',ice:'in',wind:'mph',gust:'mph',precipitation_probability:'%'}).map(([k,unit])=>[k,{label:k,unit,intervals:[{starts_at:new Date().toISOString(),ends_at:new Date(Date.now()+3600000).toISOString(),value:k==='high'?60:0}]}]));
- return {schema_version:1,status:'ok',source:'NOAA / National Weather Service',location:{id:'nyc',name:'New York',station:'KNYC',timezone:'America/New_York'},snapshot_fetched_at:new Date().toISOString(),expires_at:new Date(Date.now()+60000).toISOString(),forecast:{issued_at:new Date().toISOString(),valid_until:new Date(Date.now()+12*3600000).toISOString(),metrics},observation:null,alerts:[],partial:true,execution_enabled:false,settlement_mapping_verified:false,...changes};
+ return {schema_version:1,status:'ok',source:'NOAA / National Weather Service',location:{id:'nyc',name:'New York',station:'KNYC',timezone:'America/New_York'},snapshot_fetched_at:issued,expires_at:new Date(stamp+60000).toISOString(),forecast:{issued_at:issued,valid_until:new Date(stamp+12*3600000).toISOString(),metrics},observation:null,alerts:[],partial:true,execution_enabled:false,settlement_mapping_verified:false,...changes};
 }
 const response=data=>({ok:true,json:async()=>data});
 test('Reset view hides weather research and cancels its pending response after the category returns to crypto',async()=>{

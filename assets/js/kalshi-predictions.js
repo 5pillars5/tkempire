@@ -34,6 +34,7 @@
     }
   }
   function rememberPreferences(){
+    clearShareFeedback();syncSharedUrl();
     const minimum=$('minVolume').value.trim();
     if(!$('minVolume').validity?.badInput&&validMinimum(minimum))rememberedMinimum=minimum;
     const preferences={version:1,
@@ -44,6 +45,41 @@
     try{window.localStorage.setItem(PREFERENCES_KEY,JSON.stringify(preferences));storageStatus(true);}
     catch{storageStatus(false);}
   }
+  function restoreSharedView(){
+    const search=window.location?.search;
+    if(!search||search.length>4096)return;
+    const params=new URLSearchParams(search);if(params.get('view')!=='1')return;
+    $('category').value=Object.hasOwn(categories,params.get('category'))?params.get('category'):'crypto';
+    $('asset').value=['btc','eth','sol'].includes(params.get('asset'))?params.get('asset'):'btc';
+    $('sort').value=params.get('sort')==='closing'?'closing':'volume';
+    const minimum=params.get('minVolume');$('minVolume').value=rememberedMinimum=validMinimum(minimum)?minimum:'';
+    $('within24h').checked=params.get('within24h')==='1';$('search').value=(params.get('q')||'').slice(0,120);
+  }
+  function viewUrl(){
+    const url=new URL('/kalshi-predictions.html',window.location.origin);
+    const fields={view:'1',category:$('category').value,asset:$('asset').value,sort:$('sort').value,
+      minVolume:$('minVolume').value.trim(),within24h:$('within24h').checked?'1':'0',q:$('search').value.slice(0,120)};
+    for(const [key,value] of Object.entries(fields))url.searchParams.set(key,value);
+    return url.href;
+  }
+  function syncSharedUrl(reset=false){
+    if(!window.location?.search)return;
+    const url=new URL(window.location.href);if(url.searchParams.get('view')!=='1')return;
+    if(reset)for(const key of ['view','category','asset','sort','minVolume','within24h','q'])url.searchParams.delete(key);
+    try{window.history.replaceState(null,'',reset?url.href:viewUrl());}catch{/* View controls still work if URL updates are blocked. */}
+  }
+  function clearShareFeedback(){
+    $('shareStatus').textContent='';$('shareFallback').hidden=true;$('shareLink').value='';
+  }
+  $('shareView').addEventListener('click',async()=>{
+    clearShareFeedback();
+    if($('minVolume').validity?.badInput||!validMinimum($('minVolume').value.trim())){
+      $('shareStatus').textContent='Enter a valid minimum volume before sharing this view.';return;
+    }
+    const link=viewUrl();
+    try{await window.navigator.clipboard.writeText(link);$('shareStatus').textContent='View link copied. Opens these selections with fresh market data.';}
+    catch{$('shareLink').value=link;$('shareFallback').hidden=false;$('shareStatus').textContent='Copying is unavailable. Copy the view link below.';}
+  });
   function marketUrl(m){
     const valid=v=>typeof v==='string'&&/^[A-Z0-9][A-Z0-9.\-]{0,119}$/.test(v);
     if(!valid(m.series_ticker)||!valid(m.event_ticker)||!valid(m.ticker)||
@@ -162,13 +198,14 @@
       $('feedStatus').textContent='Feed unavailable · no current quotes displayed';
     }finally{clearTimeout(timeout);if(current===request){$('refresh').disabled=false;$('markets').setAttribute('aria-busy','false');}}
   }
-  $('category').addEventListener('change',()=>{rememberPreferences();return load();});$('asset').addEventListener('change',()=>{rememberPreferences();return load();});$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('sort').addEventListener('change',()=>{rememberPreferences();render();});
+  $('category').addEventListener('change',()=>{rememberPreferences();return load();});$('asset').addEventListener('change',()=>{rememberPreferences();return load();});$('refresh').addEventListener('click',load);$('search').addEventListener('input',()=>{clearShareFeedback();syncSharedUrl();render();});$('sort').addEventListener('change',()=>{rememberPreferences();render();});
   $('minVolume').addEventListener('input',()=>{rememberPreferences();render();});$('within24h').addEventListener('change',()=>{rememberPreferences();render();});
   $('clearFilters').addEventListener('click',()=>{$('minVolume').value='';$('within24h').checked=false;$('filterError').textContent='';rememberPreferences();render();});
   $('resetView').addEventListener('click',()=>{
     $('category').value='crypto';$('asset').value='btc';$('sort').value='volume';
     $('minVolume').value='';rememberedMinimum='';$('within24h').checked=false;$('search').value='';
     $('minVolume').setAttribute('aria-invalid','false');$('filterError').textContent='';
+    clearShareFeedback();syncSharedUrl(true);
     try{window.localStorage.removeItem(PREFERENCES_KEY);$('preferencesStatus').textContent='View reset. Saved Kalshi selections cleared.';}
     catch{$('preferencesStatus').textContent='View reset for this visit. Browser storage could not be cleared; saved selections may return on reload.';}
     return load();
@@ -179,5 +216,5 @@
     else if(markets.some(m=>Date.parse(m.closes_at)<=now())||$('within24h').checked&&markets.some(m=>Date.parse(m.closes_at)>lastClosingCutoff&&Date.parse(m.closes_at)<=now()+DAY))render();
   }},1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state==='ready')render();});
-  restorePreferences();load();
+  restorePreferences();restoreSharedView();load();
 })();

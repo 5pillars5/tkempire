@@ -14,7 +14,7 @@
 <script src="/assets/js/site-tabs.js?v=8" defer></script>
 <script src="/assets/js/empire-unified.js?v=4" defer></script>
 <script src="/assets/js/weather-contract-core.js?v=1" defer></script>
-<script src="/assets/js/kalshi-predictions.js?v=8" defer></script>
+<script src="/assets/js/kalshi-predictions.js?v=9" defer></script>
 <script src="/assets/js/weather-signals.js?v=1" defer></script>
 </head>
 <body>
@@ -40,7 +40,10 @@
       <label class="check-filter"><input id="within24h" type="checkbox" aria-describedby="filterHelp">Closes within 24 hours</label>
       <button id="clearFilters" type="button">Clear filters</button>
     </div><p id="filterHelp" class="muted">Volume is measured in contracts, not dollars. Filters apply to this sample. The closing window uses the current server time.</p><p id="filterError" class="filter-error" role="alert"></p></fieldset>
-    <div class="actions"><button id="resetView" type="button" aria-describedby="resetHelp">Reset view</button><span id="resetHelp" class="muted">Clear saved Kalshi selections and restore the default view.</span></div>
+    <div class="actions"><button id="shareView" type="button" aria-describedby="shareHelp">Share view</button><button id="resetView" type="button" aria-describedby="resetHelp">Reset view</button><span id="resetHelp" class="muted">Clear saved Kalshi selections and restore the default view.</span></div>
+    <p id="shareHelp" class="muted">Share category, asset, sorting, volume, closing-window and search selections. Links load fresh market data; the 24-hour window rolls forward when opened.</p>
+    <p id="shareStatus" class="muted" role="status" aria-live="polite"></p>
+    <label id="shareFallback" hidden>View link (copy manually)<input id="shareLink" type="text" readonly aria-describedby="shareStatus"></label>
     <p id="preferencesStatus" class="muted" role="status" aria-live="polite">Selections are remembered in this browser.</p>
     <p id="feedStatus" role="status" aria-live="polite">Loading public market data…</p>
     <p id="sortStatus" class="muted" role="status" aria-live="polite">Sorting applies to the current sample.</p>
