@@ -41,6 +41,16 @@ search and sorting, make no new requests, and persist across refresh/category
 changes during the visit. Clear filters resets only the minimum and closing
 filters. Empty results remain distinct from an unavailable feed.
 
+Category, crypto asset, sort order, minimum volume and the closing-window toggle
+are saved in this browser under `tkempire.kalshi.preferences.v1`. Valid preferences
+are restored before the first feed request, so a reload loads the selected category
+directly. The closing filter remains a rolling 24-hour window, not a saved date.
+Only these UI preferences are stored: no market snapshots, private account data or
+credentials. Clear filters persists the cleared volume and closing filters.
+Unsupported versions, invalid fields and corrupt storage fall back to defaults;
+blocked or full storage leaves the page usable and shows a visit-only notice.
+An invalid minimum-volume draft does not replace the last valid saved minimum.
+
 https://docs.kalshi.com/getting_started/quick_start_market_data
 https://docs.kalshi.com/api-reference/market/get-series-list
 
@@ -72,6 +82,12 @@ server clock, rejects snapshots over 90 seconds old, and clears expired quotes.
 Loading, outage and empty messages remain distinct when searching. Refresh is
 manual; no automatic quote polling is enabled. This feature does not connect an
 account, place orders, or supply Genesis decision inputs.
+
+Reset view removes only the Kalshi preference key, restores Crypto / Bitcoin,
+highest 24-hour volume, no minimum volume, no closing-window filter and an empty
+search, then requests a fresh sample. Other provider preferences are preserved.
+If browser storage cannot be cleared, the page resets for the current visit and
+explains that saved selections may return on reload.
 
 ## Navigation and compatibility
 

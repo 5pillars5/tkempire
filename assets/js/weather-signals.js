@@ -75,6 +75,7 @@
   }
   function categoryChange(){panel.hidden=$('category').value!=='weather';load();}
   $('category').addEventListener('change',categoryChange);$('weatherLocation').addEventListener('change',load);$('weatherRefresh').addEventListener('click',load);
+  $('resetView')?.addEventListener('click',categoryChange);
   for(const id of ['weatherMetric','weatherOperator','weatherThreshold'])$(id).addEventListener(id==='weatherThreshold'?'input':'change',()=>{if(id==='weatherMetric'){$('weatherThreshold').value='';$('weatherUnit').textContent=units[$('weatherMetric').value];}render();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data){if(expired())expire();else render();}});
   categoryChange();

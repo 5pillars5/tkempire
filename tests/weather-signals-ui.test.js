@@ -12,7 +12,7 @@ class Element{
 function setup(fetcher,category='weather'){
  let clock=Date.now(),visibility;
  const timers=new Map();let next=0;
- const names=['weatherResearch','category','weatherLocation','weatherMetric','weatherOperator','weatherThreshold','weatherUnit','weatherRefresh','weatherIntervals','weatherStatus','weatherObservation','weatherAlerts'];
+ const names=['weatherResearch','category','resetView','weatherLocation','weatherMetric','weatherOperator','weatherThreshold','weatherUnit','weatherRefresh','weatherIntervals','weatherStatus','weatherObservation','weatherAlerts'];
  const nodes=Object.fromEntries(names.map(n=>[n,new Element()]));
  Object.assign(nodes.category,{value:category});nodes.weatherLocation.value='nyc';nodes.weatherMetric.value='high';nodes.weatherOperator.value='gte';
  const document={getElementById:id=>nodes[id],createElement:()=>new Element(),hidden:false,addEventListener:(e,fn)=>visibility=fn};
@@ -24,6 +24,12 @@ function snapshot(changes={}){
  return {schema_version:1,status:'ok',source:'NOAA / National Weather Service',location:{id:'nyc',name:'New York',station:'KNYC',timezone:'America/New_York'},snapshot_fetched_at:new Date().toISOString(),expires_at:new Date(Date.now()+60000).toISOString(),forecast:{issued_at:new Date().toISOString(),valid_until:new Date(Date.now()+12*3600000).toISOString(),metrics},observation:null,alerts:[],partial:true,execution_enabled:false,settlement_mapping_verified:false,...changes};
 }
 const response=data=>({ok:true,json:async()=>data});
+test('Reset view hides weather research and cancels its pending response after the category returns to crypto',async()=>{
+ let resolve;const app=setup(()=>new Promise(r=>resolve=r));
+ app.nodes.category.value='crypto';app.nodes.resetView.events.click();
+ resolve(response(snapshot()));await app.settle();
+ assert.equal(app.nodes.weatherResearch.hidden,true);assert.equal(app.nodes.weatherIntervals.text.trim(),'');assert.equal(app.nodes.weatherRefresh.disabled,false);
+});
 test('weather API loads only for the Weather category and the latest category/location wins',async()=>{
  const pending=[];const app=setup(url=>new Promise(resolve=>pending.push({url,resolve})),'crypto');
  assert.equal(pending.length,0);assert.equal(app.nodes.weatherResearch.hidden,true);
