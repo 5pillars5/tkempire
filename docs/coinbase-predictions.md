@@ -71,3 +71,11 @@ non-actionable book boundaries. Rules are labeled excerpts; verify complete
 contract terms at the source before relying on them. The browser uses the shared
 server clock, removes contracts after close, and preserves loading, error and
 expired messages when search changes. No automatic quote polling is enabled.
+
+## Release verification
+
+61 relevant tests passed, including source-link preservation, quote normalization,
+loading/error/empty states, stale snapshot rejection, refresh recovery and
+closed-contract removal. Browser checks covered desktop and phone layouts,
+asset switching, search, provider navigation and expiration. Live public Kalshi
+reads succeeded for BTC, ETH and SOL. No private account data was read or used.
