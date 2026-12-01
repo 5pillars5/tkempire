@@ -83,6 +83,12 @@ Loading, outage and empty messages remain distinct when searching. Refresh is
 manual; no automatic quote polling is enabled. This feature does not connect an
 account, place orders, or supply Genesis decision inputs.
 
+Reset view removes only the Kalshi preference key, restores Crypto / Bitcoin,
+highest 24-hour volume, no minimum volume, no closing-window filter and an empty
+search, then requests a fresh sample. Other provider preferences are preserved.
+If browser storage cannot be cleared, the page resets for the current visit and
+explains that saved selections may return on reload.
+
 ## Navigation and compatibility
 
 The page, navigation, research cards, assets, API and sitemap use Kalshi naming.

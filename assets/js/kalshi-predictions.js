@@ -117,6 +117,14 @@
   $('category').addEventListener('change',()=>{rememberPreferences();return load();});$('asset').addEventListener('change',()=>{rememberPreferences();return load();});$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('sort').addEventListener('change',()=>{rememberPreferences();render();});
   $('minVolume').addEventListener('input',()=>{rememberPreferences();render();});$('within24h').addEventListener('change',()=>{rememberPreferences();render();});
   $('clearFilters').addEventListener('click',()=>{$('minVolume').value='';$('within24h').checked=false;$('filterError').textContent='';rememberPreferences();render();});
+  $('resetView').addEventListener('click',()=>{
+    $('category').value='crypto';$('asset').value='btc';$('sort').value='volume';
+    $('minVolume').value='';rememberedMinimum='';$('within24h').checked=false;$('search').value='';
+    $('minVolume').setAttribute('aria-invalid','false');$('filterError').textContent='';
+    try{window.localStorage.removeItem(PREFERENCES_KEY);$('preferencesStatus').textContent='View reset. Saved Kalshi selections cleared.';}
+    catch{$('preferencesStatus').textContent='View reset for this visit. Browser storage could not be cleared; saved selections may return on reload.';}
+    return load();
+  });
   setInterval(()=>{if(state==='ready'){
     if(now()-fetchedAt>90000)expire();
     else if(markets.some(m=>Date.parse(m.closes_at)<=now())||$('within24h').checked&&markets.some(m=>Date.parse(m.closes_at)>lastClosingCutoff&&Date.parse(m.closes_at)<=now()+DAY))render();

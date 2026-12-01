@@ -10,11 +10,11 @@ class Element{
  get text(){return this.textContent+this.children.map(x=>x.text).join(' ');}
 }
 function memoryStorage(initial={}){
- const data=new Map(Object.entries(initial));return {data,getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+ const data=new Map(Object.entries(initial));return {data,getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};
 }
 function setup(fetcher,initialCategory='crypto',storage=memoryStorage()){
  let clock=Date.now(),interval;
- const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','clearFilters','filterError','preferencesStatus','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value=initialCategory;nodes.sort.value='volume';nodes.within24h.checked=false;
+ const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','clearFilters','resetView','filterError','preferencesStatus','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.asset.value='btc';nodes.category.value=initialCategory;nodes.sort.value='volume';nodes.within24h.checked=false;
  const doc={getElementById:id=>nodes[id],createElement:()=>new Element(),addEventListener(){}};
  const context={document:doc,window:{tkNow:()=>clock,localStorage:storage},fetch:fetcher,AbortController,setTimeout,clearTimeout,setInterval:fn=>{interval=fn;},Date,Intl,encodeURIComponent};
  vm.runInNewContext(script,context);
@@ -72,6 +72,37 @@ test('Clear filters persists the reset while retaining the category and sort ord
  const app=setup(preferenceFeed,'crypto',storage);await app.settle();app.nodes.clearFilters.events.click();
  const reloaded=setup(preferenceFeed,'crypto',storage);await reloaded.settle();
  assert.equal(reloaded.nodes.minVolume.value,'');assert.equal(reloaded.nodes.within24h.checked,false);assert.equal(reloaded.nodes.category.value,'sports');assert.equal(reloaded.nodes.sort.value,'closing');assert.equal(reloaded.nodes.asset.value,'eth');
+});
+
+test('Reset view removes only Kalshi preferences, restores defaults and keeps exact links after reload',async()=>{
+ const storage=memoryStorage({[preferencesKey]:JSON.stringify({version:1,category:'weather',asset:'eth',sort:'closing',minVolume:'100',within24h:true}),'polymarket.preferences':'keep-me'}),requests=[];
+ const fetcher=async url=>{requests.push(url);return preferenceFeed(url);};
+ const app=setup(fetcher,'crypto',storage);await app.settle();app.nodes.search.value='draft';app.nodes.minVolume.value='-1';app.nodes.minVolume.events.input();
+ await app.nodes.resetView.events.click();
+ for(const [id,value] of [['category','crypto'],['asset','btc'],['sort','volume'],['minVolume',''],['search','']])assert.equal(app.nodes[id].value,value);
+ assert.equal(app.nodes.within24h.checked,false);assert.equal(app.nodes.minVolume.attributes['aria-invalid'],'false');assert.equal(app.nodes.filterError.text,'');
+ assert.equal(storage.getItem(preferencesKey),null);assert.equal(storage.getItem('polymarket.preferences'),'keep-me');assert.match(requests.at(-1),/category=crypto&asset=btc/);
+ assert.match(app.nodes.preferencesStatus.text,/Saved Kalshi selections cleared/);assert.deepEqual(cardTickers(app),['KXBTCD-QA-T100']);
+ const reloaded=setup(fetcher,'crypto',storage);await reloaded.settle();assert.equal(reloaded.nodes.category.value,'crypto');assert.equal(reloaded.nodes.sort.value,'volume');assert.equal(reloaded.nodes.minVolume.value,'');assert.equal(reloaded.nodes.within24h.checked,false);
+ app.nodes.sort.value='closing';app.nodes.sort.events.change();assert.equal(JSON.parse(storage.getItem(preferencesKey)).minVolume,'');
+});
+
+test('Reset view replaces a pending feed, ignores late responses and can recover from a feed error',async()=>{
+ const pending=[],app=setup(url=>new Promise(resolve=>pending.push({url,resolve})));
+ app.nodes.category.value='weather';const weather=app.nodes.category.events.change();
+ const reset=app.nodes.resetView.events.click();assert.match(app.nodes.markets.text,/Loading/);assert.equal(app.nodes.assetControl.hidden,false);
+ pending[2].resolve(response(snapshot()));await reset;
+ pending[1].resolve(response(snapshot({category:'weather',asset:null,markets:[]})));await weather;
+ pending[0].resolve(response(snapshot({markets:[]})));await app.settle();assert.deepEqual(cardTickers(app),['KXBTCD-QA-T100']);
+ const failed=app.nodes.refresh.events.click();pending[3].resolve({ok:false});await failed;assert.match(app.nodes.feedStatus.text,/unavailable/);
+ const retry=app.nodes.resetView.events.click();pending[4].resolve(response(snapshot()));await retry;assert.equal(cardTickers(app).length,1);
+});
+
+test('Reset view remains usable when storage cannot be cleared and explains reload limitations',async()=>{
+ const storage=memoryStorage({[preferencesKey]:JSON.stringify({version:1,category:'sports',sort:'closing'})});storage.removeItem=()=>{throw Error('blocked');};
+ const app=setup(preferenceFeed,'crypto',storage);await app.settle();await app.nodes.resetView.events.click();
+ assert.equal(app.nodes.category.value,'crypto');assert.equal(app.nodes.sort.value,'volume');assert.equal(cardTickers(app).length,1);
+ assert.match(app.nodes.preferencesStatus.text,/could not be cleared.*may return on reload/);
 });
 
 test('volume and rolling closing filters combine with search, sorting and exact links at the 24-hour boundary',async()=>{
