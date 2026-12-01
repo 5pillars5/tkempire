@@ -13,7 +13,7 @@
 <script src="/assets/js/server-clock.js?v=1"></script>
 <script src="/assets/js/site-tabs.js?v=8" defer></script>
 <script src="/assets/js/empire-unified.js?v=4" defer></script>
-<script src="/assets/js/kalshi-predictions.js?v=3" defer></script>
+<script src="/assets/js/kalshi-predictions.js?v=4" defer></script>
 </head>
 <body>
 <main>
@@ -31,13 +31,14 @@
   </section>
   <section aria-labelledby="marketHeading">
     <div class="section-head"><div><div class="eyebrow">PUBLIC KALSHI FEED</div><h2 id="marketHeading">Crypto contracts</h2></div>
-      <div class="controls"><label>Category<select id="category"><option value="crypto">Crypto</option><option value="politics">Politics</option><option value="economics">Economics</option><option value="sports">Sports</option><option value="weather">Weather</option></select></label><label id="assetControl">Asset<select id="asset"><option value="btc">Bitcoin</option><option value="eth">Ethereum</option><option value="sol">Solana</option></select></label><label>Find in this sample<input id="search" type="search" placeholder="Title or outcome" maxlength="120"></label><button id="refresh" type="button">Refresh</button></div>
+      <div class="controls"><label>Category<select id="category"><option value="crypto">Crypto</option><option value="politics">Politics</option><option value="economics">Economics</option><option value="sports">Sports</option><option value="weather">Weather</option></select></label><label id="assetControl">Asset<select id="asset"><option value="btc">Bitcoin</option><option value="eth">Ethereum</option><option value="sol">Solana</option></select></label><label>Sort<select id="sort"><option value="volume">Highest 24-hour volume</option><option value="closing">Soonest closing</option></select></label><label>Find in this sample<input id="search" type="search" placeholder="Title or outcome" maxlength="120"></label><button id="refresh" type="button">Refresh</button></div>
     </div>
     <p id="feedStatus" role="status" aria-live="polite">Loading public market data…</p>
+    <p id="sortStatus" class="muted" role="status" aria-live="polite">Sorting applies to the current sample.</p>
     <p class="muted">Prices are in cents per $1 Yes contract. Bid is the quoted sell side; ask is the quoted buy side. Exchange quotes can change and exclude trading fees. Last trade is historical, not a current executable price. Fetch time records when this site retrieved the snapshot, not when a quote or trade changed. Kalshi’s REST listings may lag the exchange; this is not a streaming feed. Snapshots expire after 90 seconds; use Refresh for a new sample. All times use your device’s time zone.</p>
     <noscript><p class="empty">Enable JavaScript to load public market research, or use the Kalshi link above.</p></noscript>
     <div id="markets" class="markets" aria-busy="true"></div>
-    <p class="muted" id="coverage">A bounded sample of open contracts, ordered by reported 24-hour contract volume within the sample. This is not the complete Kalshi catalog.</p>
+    <p class="muted" id="coverage">A bounded sample of open contracts. Sorting applies only to this sample, not the complete Kalshi catalog.</p>
   </section>
   <p class="footnote">Research only. Market prices are not guaranteed outcomes or Genesis signals. This page does not connect a wallet or place orders.</p>
 </main>

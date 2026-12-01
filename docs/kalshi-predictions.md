@@ -23,6 +23,14 @@ The page displays at most 60 contracts, ranked by 24-hour contract volume within
 the selected sample. Selection is not a claim of category-wide popularity.
 This is not the full catalog. No account credentials or trading permissions are used.
 
+The Sort control defaults to highest 24-hour contract volume and also offers
+soonest closing. Both orders apply only to the returned sample after search.
+Volume ties use close time; close-time ties use volume; remaining ties use the
+exact ticker. Unknown volume sorts below known values, including genuine zero.
+Sorting makes no additional feed requests, preserves exact contract links and
+persists through searches, category/asset changes and refreshes during the visit.
+Loading, error and expired states cannot be replaced by changing the sort order.
+
 https://docs.kalshi.com/getting_started/quick_start_market_data
 https://docs.kalshi.com/api-reference/market/get-series-list
 

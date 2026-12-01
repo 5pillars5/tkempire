@@ -19,6 +19,11 @@
     if(now()-fetchedAt>90000){expire();return;}
     markets=markets.filter(m=>Date.parse(m.closes_at)>now());
     const query=$('search').value.trim().toLowerCase(),list=markets.filter(m=>(m.title+' '+m.outcome+' '+m.ticker).toLowerCase().includes(query));
+    const volume=m=>typeof m.volume_24h_contracts==='number'&&Number.isFinite(m.volume_24h_contracts)?m.volume_24h_contracts:-1;
+    const byVolume=(a,b)=>volume(b)-volume(a),byClose=(a,b)=>Date.parse(a.closes_at)-Date.parse(b.closes_at);
+    const soonest=$('sort').value==='closing';
+    list.sort((a,b)=>(soonest?byClose(a,b)||byVolume(a,b):byVolume(a,b)||byClose(a,b))||a.ticker.localeCompare(b.ticker));
+    $('sortStatus').textContent='Showing '+list.length+' contracts · '+(soonest?'soonest closing first':'highest 24-hour volume first')+' within this sample.';
     $('markets').replaceChildren();
     if(!list.length){$('markets').append(el('p',markets.length?'No matching contracts in this sample.':'No open contracts were returned in this sample.','empty'));return;}
     for(const m of list){
@@ -40,11 +45,13 @@
     markets=[];fetchedAt=0;state='expired';
     $('markets').replaceChildren(el('p','This snapshot has expired. Refresh to retrieve a new exchange snapshot.','empty'));
     $('feedStatus').textContent='Snapshot expired · refresh for new data';
+    $('sortStatus').textContent='Refresh to sort a new sample.';
   }
   async function load(){
     const current=++request,category=$('category').value,asset=category==='crypto'?$('asset').value:null;controller?.abort();controller=new AbortController();
     $('assetControl').hidden=category!=='crypto';$('asset').disabled=category!=='crypto';$('marketHeading').textContent=categories[category]+' contracts';
     state='loading';markets=[];fetchedAt=0;$('coverage').textContent='A bounded sample of public Kalshi '+categories[category].toLowerCase()+' contracts.';$('markets').replaceChildren(el('p','Loading public market data…','empty'));
+    $('sortStatus').textContent='Sorting applies to the current sample.';
     $('markets').setAttribute('aria-busy','true');$('refresh').disabled=true;$('feedStatus').textContent='Checking Kalshi’s public exchange feed…';
     const activeController=controller;
     const timeout=setTimeout(()=>activeController.abort(),15000);
@@ -56,14 +63,14 @@
       if(data.status!=='ok'||data.schema_version!==2||data.source!=='Kalshi public market data'||data.category!==category||data.asset!==asset||data.execution_enabled!==false||typeof data.partial!=='boolean'||!Array.isArray(data.markets)||data.markets.length>60||data.markets.some(m=>!m||m.category!==category)||!Number.isFinite(stamp)||age>90000||age < -30000)throw Error('invalid_snapshot');
       markets=data.markets;fetchedAt=stamp;state='ready';render();
       $('feedStatus').textContent=(data.partial?'Partial feed · '+data.unavailable_series+' series unavailable · ':'')+categories[category]+' · Kalshi snapshot fetched '+time(data.snapshot_fetched_at)+' · '+markets.length+' sampled contracts';
-      $('coverage').textContent='Sampled open '+(asset?asset.toUpperCase():categories[category])+' contracts from '+data.series_sampled+' series, ordered by reported 24-hour contract volume within the sample. '+(category!=='crypto'?'Up to eight series are selected by reported lifetime series volume. ':'')+(data.more_available?'More contracts exist beyond this sample. ':'')+(data.partial?'Some series could not be retrieved; coverage is reduced. ':'')+'Review complete contract terms and trading fees on Kalshi.';
+      $('coverage').textContent='Sampled open '+(asset?asset.toUpperCase():categories[category])+' contracts from '+data.series_sampled+' series. The feed selects up to 60 contracts by reported 24-hour volume; sorting reorders only those returned contracts, not the full Kalshi catalog. '+(category!=='crypto'?'Up to eight series are selected by reported lifetime series volume. ':'')+(data.more_available?'More contracts exist beyond this sample. ':'')+(data.partial?'Some series could not be retrieved; coverage is reduced. ':'')+'Review complete contract terms and trading fees on Kalshi.';
     }catch(error){
       if(current!==request)return;
       state='error';markets=[];fetchedAt=0;$('markets').replaceChildren(el('p','Market data is unavailable. Try Refresh, or browse Kalshi directly.','empty'));
       $('feedStatus').textContent='Feed unavailable · no current quotes displayed';
     }finally{clearTimeout(timeout);if(current===request){$('refresh').disabled=false;$('markets').setAttribute('aria-busy','false');}}
   }
-  $('category').addEventListener('change',load);$('asset').addEventListener('change',load);$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);
+  $('category').addEventListener('change',load);$('asset').addEventListener('change',load);$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('sort').addEventListener('change',render);
   setInterval(()=>{if(state==='ready'){
     if(now()-fetchedAt>90000)expire();
     else if(markets.some(m=>Date.parse(m.closes_at)<=now()))render();
