@@ -17,6 +17,18 @@
     chicago_ohare:{city:'Chicago',code:'CLIORD',station:'KORD',zone:'America/Chicago',series:null},
     sf:{city:'San Francisco',code:'CLISFO',station:'KSFO',zone:'America/Los_Angeles',series:null},
     boston:{city:'Boston',code:'CLIBOS',station:'KBOS',zone:'America/New_York',series:null},
+    seattle:{city:"Seattle",code:'CLISEA',station:'KSEA',zone:'America/Los_Angeles',series:null},
+    tampa:{city:"Tampa",code:'CLITPA',station:'KTPA',zone:'America/New_York',series:null},
+    west_palm_beach:{city:"West Palm Beach",code:'CLIDJT',station:'KDJT',zone:'America/New_York',series:null},
+    las_vegas:{city:"Las Vegas",code:'CLILAS',station:'KLAS',zone:'America/Los_Angeles',series:null},
+    minneapolis:{city:"Minneapolis",code:'CLIMSP',station:'KMSP',zone:'America/Chicago',series:null},
+    albuquerque:{city:"Albuquerque",code:'CLIABQ',station:'KABQ',zone:'America/Denver',series:null},
+    san_diego:{city:"San Diego",code:'CLISAN',station:'KSAN',zone:'America/Los_Angeles',series:null},
+    houston:{city:"Houston",code:'CLIHOU',station:'KHOU',zone:'America/Chicago',series:null},
+    st_louis:{city:"St. Louis",code:'CLISTL',station:'KSTL',zone:'America/Chicago',series:null},
+    oklahoma_city:{city:"Oklahoma City",code:'CLIOKC',station:'KOKC',zone:'America/Chicago',series:null},
+    columbus:{city:"Columbus",code:'CLICMH',station:'KCMH',zone:'America/New_York',series:null},
+    san_antonio:{city:"San Antonio",code:'CLISAT',station:'KSAT',zone:'America/Chicago',series:null},
     dc:{city:'Washington DC',code:'CLIDCA',station:'KDCA',zone:'America/New_York',series:null}
   };
   const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -31,7 +43,7 @@
     if(!raw||typeof raw.rules_primary!=='string'||raw.rules_primary.length>2000||typeof raw.rules_secondary!=='string'||raw.rules_secondary.length>6000)return fail();
     const number='(-?\\d+(?:\\.\\d+)?)';
     const temp=new RegExp('^If the (maximum|minimum) temperature recorded at ([A-Za-z ]+) \\((CLI[A-Z]+)\\) for ([A-Za-z]{3}) (\\d{1,2}), (\\d{4}), is (greater than|less than|between) '+number+'(?:-'+number+')?° fahrenheit according to The Weather Company, then the market resolves to Yes\\.$','i').exec(raw.rules_primary);
-    const rain=/^If the total precipitation at (CLI[A-Z]+) in ([A-Za-z ]+) in ([A-Za-z]{3}) (\d{1,2}), (\d{4}) is strictly greater than (\d+(?:\.\d+)?) inches, then the market resolves to Yes\.$/.exec(raw.rules_primary);
+    const rain=/^If the total precipitation at (CLI[A-Z]+) in ([A-Za-z. ]+) in ([A-Za-z]{3}) (\d{1,2}), (\d{4}) is strictly greater than (\d+(?:\.\d+)?) inches, then the market resolves to Yes\.$/.exec(raw.rules_primary);
     let entry,metric,date,operator,lower=null,upper=null;
     if(temp){
       entry=Object.entries(places).find(([,p])=>p.city===temp[2]&&p.code===temp[3]);

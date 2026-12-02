@@ -45,6 +45,22 @@ function comparisonSource(w,value=50){
  const range=w.forecast.metrics.high.intervals[0],start=Date.parse(range.starts_at),end=Date.parse(range.ends_at);
  return {id:'met_no',provider_id:'met_no',status:'ok',location_id:'nyc',issued_at:w.forecast.issued_at,valid_until:w.forecast.valid_until,temperature:{unit:'°F',points:Array.from({length:(end-start)/3600000},(_,i)=>({at:new Date(start+i*3600000).toISOString(),value}))}};
 }
+
+test('each added rain station joins its own NWS and MET estimates beside market odds and confidence',async()=>{
+ const fixtures=require('./fixtures/weather-rain-contracts.json'),seen=new Set();
+ for(const raw of fixtures){
+  const c=engine.match(raw,'KXRAIN');if(seen.has(c.location_id))continue;seen.add(c.location_id);
+  c.date=engine.localDate(Date.now()+2*86400000,c.timezone);
+  const w=weather(),start=engine.midnight(c.date,c.timezone),end=start+86400000;
+  w.expires_at=new Date(Date.parse(w.snapshot_fetched_at)+60000).toISOString();w.forecast.valid_until=new Date(Date.parse(w.forecast.issued_at)+12*3600000).toISOString();
+  w.location={id:c.location_id,station:c.station,timezone:c.timezone};w.forecast.metrics={rain:{unit:'in',intervals:[{starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString(),value:.1}]}};
+  w.comparison_sources=[{id:'met_no',provider_id:'met_no',status:'ok',location_id:c.location_id,issued_at:w.forecast.issued_at,valid_until:w.forecast.valid_until,rain:{unit:'in',intervals:[{starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString(),value:.2}]}}];
+  const urls=[],app=setup(async url=>{urls.push(url);return response(url.startsWith('/api/weather-signals')?w:{...feed(),markets:[{...market,ticker:raw.ticker,event_ticker:raw.event_ticker,series_ticker:'KXRAIN',weather_contract:c}]});});
+  await app.settle();await app.settle();assert.ok(urls.includes('/api/weather-signals?location='+c.location_id));
+  assert.match(app.nodes.markets.text,/Forecast leans YES · Low confidence/);assert.match(app.nodes.markets.text,/2 comparable products \/ 2 providers/);assert.match(app.nodes.markets.text,/MET Norway/);assert.match(app.nodes.markets.text,/42–45%/);assert.ok(app.nodes.markets.text.includes(c.report_code));
+ }
+ assert.equal(seen.size,12);
+});
 test('source disagreements replace the combined lean and show each source estimate beside unchanged odds',async()=>{
  const w=weather();w.comparison_sources=[comparisonSource(w)];
  const app=setup(async url=>response(url.startsWith('/api/weather-signals')?w:feed()));await app.settle();await app.settle();

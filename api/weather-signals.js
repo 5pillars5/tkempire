@@ -3,6 +3,18 @@ const sources=require('../lib/weather-forecast-sources');
 
 // Public research only. Coordinates are research locations, not verified settlement mappings.
 const LOCATIONS = {
+  seattle: {name:"Seattle · KSEA",lat:47.4447,lon:-122.3136,station:'KSEA',timezone:'America/Los_Angeles'},
+  tampa: {name:"Tampa · KTPA",lat:27.9614,lon:-82.5403,station:'KTPA',timezone:'America/New_York'},
+  west_palm_beach: {name:"West Palm Beach · KDJT",lat:26.6851,lon:-80.0992,station:'KDJT',timezone:'America/New_York'},
+  las_vegas: {name:"Las Vegas · KLAS",lat:36.0719,lon:-115.1634,station:'KLAS',timezone:'America/Los_Angeles'},
+  minneapolis: {name:"Minneapolis · KMSP",lat:44.8831,lon:-93.2289,station:'KMSP',timezone:'America/Chicago'},
+  albuquerque: {name:"Albuquerque · KABQ",lat:35.0417,lon:-106.6147,station:'KABQ',timezone:'America/Denver'},
+  san_diego: {name:"San Diego · KSAN",lat:32.7336,lon:-117.1831,station:'KSAN',timezone:'America/Los_Angeles'},
+  houston: {name:"Houston · KHOU",lat:29.6375,lon:-95.2825,station:'KHOU',timezone:'America/Chicago'},
+  st_louis: {name:"St. Louis · KSTL",lat:38.7525,lon:-90.3736,station:'KSTL',timezone:'America/Chicago'},
+  oklahoma_city: {name:"Oklahoma City · KOKC",lat:35.3886,lon:-97.6003,station:'KOKC',timezone:'America/Chicago'},
+  columbus: {name:"Columbus · KCMH",lat:39.9907,lon:-82.8769,station:'KCMH',timezone:'America/New_York'},
+  san_antonio: {name:"San Antonio · KSAT",lat:29.5328,lon:-98.4636,station:'KSAT',timezone:'America/Chicago'},
   nyc: {name:'New York · Central Park',lat:40.7789,lon:-73.9692,station:'KNYC',timezone:'America/New_York'},
   chicago: {name:'Chicago · Midway',lat:41.7868,lon:-87.7522,station:'KMDW',timezone:'America/Chicago'},
   chicago_ohare: {name:'Chicago · O’Hare',lat:41.9742,lon:-87.9073,station:'KORD',timezone:'America/Chicago'},

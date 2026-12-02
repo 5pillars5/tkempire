@@ -6,6 +6,23 @@ const period={validTime:iso(now)+'/PT6H',value:25.4};
 const grid=()=>({properties:{updateTime:iso(Date.now()-3600000),quantitativePrecipitation:{uom:'wmoUnit:mm',values:[period]},windGust:{uom:'wmoUnit:km_h-1',values:[{...period,value:16.09344}]}}});
 function res(){return {headers:{},setHeader(k,v){this.headers[k]=v;},status(code){this.code=code;return this;},json(body){this.body=body;return this;}};}
 const response=data=>({ok:true,headers:{get:()=>null},text:async()=>JSON.stringify(data)});
+
+test('new rain locations send both forecast providers the verified airport coordinates and preserve station identity',async()=>{
+ const places=[['seattle','KSEA',47.4447,-122.3136],['tampa','KTPA',27.9614,-82.5403],['west_palm_beach','KDJT',26.6851,-80.0992],['las_vegas','KLAS',36.0719,-115.1634],['minneapolis','KMSP',44.8831,-93.2289],['albuquerque','KABQ',35.0417,-106.6147],['san_diego','KSAN',32.7336,-117.1831],['houston','KHOU',29.6375,-95.2825],['st_louis','KSTL',38.7525,-90.3736],['oklahoma_city','KOKC',35.3886,-97.6003],['columbus','KCMH',39.9907,-82.8769],['san_antonio','KSAT',29.5328,-98.4636]];
+ const sources=require('../lib/weather-forecast-sources'),priorMet=sources.metForecast,prior=global.fetch;
+ try{for(const [id,station,lat,lon] of places){
+  handler._test.clearCache();const calls=[];
+  sources.metForecast=async location=>{assert.equal(location.id,id);assert.equal(location.station,station);assert.equal(location.lat,lat);assert.equal(location.lon,lon);return {id:'met_no',provider_id:'met_no',status:'ok',location_id:id};};
+  global.fetch=async url=>{calls.push(url);const u=new URL(url);assert.equal(u.origin,'https://api.weather.gov');
+   if(u.pathname.startsWith('/points/')){assert.equal(u.pathname,'/points/'+lat+','+lon);return response({properties:{forecastGridData:'https://api.weather.gov/gridpoints/OKX/34,45',forecastHourly:'https://api.weather.gov/gridpoints/OKX/34,45/forecast/hourly'}});}
+   if(u.pathname.endsWith('/forecast/hourly'))return response({properties:{updateTime:iso(Date.now()),periods:[]}});
+   if(u.pathname.startsWith('/gridpoints/'))return response(grid());
+   if(u.pathname.startsWith('/stations/')){assert.equal(u.pathname,'/stations/'+station+'/observations/latest');return response({properties:{timestamp:iso(Date.now()),temperature:{value:10,unitCode:'wmoUnit:degC'}}});}
+   return response({features:[]});
+  };
+  const r=res();await handler({method:'GET',query:{location:id}},r);assert.equal(r.code,200,id);assert.equal(r.body.location.station,station);assert.equal(r.body.comparison_sources.find(s=>s.id==='met_no').location_id,id);assert.ok(calls.some(u=>u.endsWith('/forecast/hourly')));
+ }}finally{global.fetch=prior;sources.metForecast=priorMet;handler._test.clearCache();}
+});
 test('NOAA units preserve small nonzero precipitation; null and unknown units never become zero',()=>{
  assert.equal(convert(25.4,'wmoUnit:mm','amount'),1);
  assert.equal(convert(0,'wmoUnit:mm','amount'),0);
