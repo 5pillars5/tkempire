@@ -5,7 +5,9 @@ Service forecasts, station observations and active alerts. No API key, account o
 paid weather subscription is needed. No trading or Genesis authority changes.
 
 `GET /api/weather-signals?location=nyc` supports `nyc`, `chicago`, `miami`,
-`chicago_ohare`, `austin`, `denver`, `la`, `sf`, `boston`, `dc` and `philadelphia`. Coordinates,
+`chicago_ohare`, `austin`, `denver`, `la`, `sf`, `boston`, `dc` and `philadelphia`, plus `seattle`, `tampa`, `west_palm_beach`, `las_vegas`,
+`minneapolis`, `albuquerque`, `san_diego`, `houston`, `st_louis`, `oklahoma_city`,
+`columbus` and `san_antonio`. Coordinates,
 station IDs and IANA time zones are an allowlist in the API. They are research
 locations, not verified exchange settlement mappings. Other parameters and
 methods are rejected. The existing Kalshi feed is unchanged.
@@ -61,7 +63,7 @@ market close times, manual research selections or guessed station substitutions.
 Verified daily maximum-temperature series: KXHIGHNY, KXHIGHCHI, KXHIGHAUS,
 KXHIGHDEN, KXHIGHMIA, KXHIGHLAX and KXHIGHPHIL. The current KXLOWTCHI rule
 template is also recognized, but a minimum interval crossing the reporting date
-is withheld. Daily KXRAIN matches are supported for the eleven station/report
+is withheld. Daily KXRAIN matches are supported for the 23 station/report
 pairs in the shared allowlist when the rules identify The Weather Company.
 Chicago temperature uses CLIMDW/KMDW, while Chicago rain uses CLIORD/KORD.
 Other locations or weather contract types remain unsupported until verified.
@@ -161,3 +163,42 @@ https://www.weather.gov/documentation/services-web-api
 
 Validation: `node --test tests/weather-source*.test.js tests/weather-signals*.test.js tests/weather-contract*.test.js` plus the existing Kalshi
 and navigation tests. Syntax-check both weather scripts with `node --check`.
+
+## Expanded daily precipitation matching (2026-12-01)
+
+The 16 previously unsupported contracts in the audited 60-contract sample
+are daily KXRAIN markets across 12 additional locations. Their primary and
+secondary rules are preserved in `tests/fixtures/weather-rain-contracts.json`.
+The same strict report/city/date/strike checks apply to these locations. The
+city parser permits the period in St. Louis but still requires an exact
+allowlisted city/report pair; punctuation does not allow arbitrary stations.
+
+| City | Rule report | Forecast station | NWS report verification |
+| --- | --- | --- | --- |
+| Seattle | CLISEA | KSEA | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=SEA&product=CLI&site=NWS) |
+| Tampa | CLITPA | KTPA | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=TPA&product=CLI&site=NWS) |
+| West Palm Beach | CLIDJT | KDJT | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=DJT&product=CLI&site=NWS) |
+| Las Vegas | CLILAS | KLAS | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=LAS&product=CLI&site=NWS) |
+| Minneapolis | CLIMSP | KMSP | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=MSP&product=CLI&site=NWS) |
+| Albuquerque | CLIABQ | KABQ | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=ABQ&product=CLI&site=NWS) |
+| San Diego | CLISAN | KSAN | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=SAN&product=CLI&site=NWS) |
+| Houston | CLIHOU | KHOU | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=HOU&product=CLI&site=NWS) |
+| St. Louis | CLISTL | KSTL | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=STL&product=CLI&site=NWS) |
+| Oklahoma City | CLIOKC | KOKC | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=OKC&product=CLI&site=NWS) |
+| Columbus | CLICMH | KCMH | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=CMH&product=CLI&site=NWS) |
+| San Antonio | CLISAT | KSAT | [Daily climate report](https://forecast.weather.gov/product.php?issuedby=SAT&product=CLI&site=NWS) |
+
+Coordinates were read from the corresponding official NWS `/stations/{id}`
+records. Houston CLIHOU is the current **Hobby Airport (KHOU)** report, not
+Intercontinental (KIAH). West Palm Beach uses **CLIDJT/KDJT**, following the
+2026 identifier change described in [NWS SCN 26-56](https://www.weather.gov/media/notification/pdf_2026/scn26-56_KDJT_TAF_Implementation.pdf).
+Both NWS and MET Norway receive the same station coordinates for each location.
+The forecast panel includes these locations; selecting a research location
+does not override the contract-bound station.
+
+Support means verified matching and forecast evaluation, not guaranteed data
+availability. Current/past-day rain still requires complete observations and
+is withheld; future rain still needs complete unsplit local-day coverage.
+Missing or trace-sized totals cannot become a NO lean. Source disagreement
+withholds the combined lean with very low confidence; source agreement retains
+the low confidence ceiling and never creates a win probability.
