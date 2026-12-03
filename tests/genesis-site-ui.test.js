@@ -17,7 +17,7 @@ test('phone navigation has an accessible menu and responsive layout', () => {
   // Keep all destinations accessible on tablets and phones rather than clipping the nav.
   assert.match(css,/max-width:1120px/);
   assert.match(nav,/Smart Money/);
-  assert.match(nav,/Live Signals/);
+  assert.match(nav,/Wallet Signals/);
 });
 test('Genesis Signals remains visible outside the collapsed mobile menu and in trading pages', () => {
   const nav=read('assets/js/site-tabs.js'),css=read('assets/css/site-tabs.css');
