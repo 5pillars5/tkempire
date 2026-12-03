@@ -15,8 +15,8 @@ const market={category:'weather',title:'NYC temperature?',outcome:'Above 51°',s
 const feed=(category='weather')=>({schema_version:2,status:'ok',source:'Kalshi public market data',category,asset:category==='crypto'?'btc':null,partial:false,series_sampled:1,execution_enabled:false,snapshot_fetched_at:new Date().toISOString(),markets:[{...market,category}]});
 const weather=()=>({schema_version:1,status:'ok',source:'NOAA / National Weather Service',execution_enabled:false,location:{id:'nyc',station:'KNYC',timezone:'America/New_York'},snapshot_fetched_at:new Date().toISOString(),expires_at:new Date(Date.now()+60000).toISOString(),forecast:{issued_at:new Date().toISOString(),valid_until:new Date(Date.now()+12*3600000).toISOString(),metrics:{high:{unit:'°F',intervals:[{starts_at:new Date(engine.midnight(date,contract.timezone)+12*3600000).toISOString(),ends_at:new Date(engine.midnight(date,contract.timezone)+20*3600000).toISOString(),value:52}]}}}});
 const response=data=>({ok:true,json:async()=>data});
-function setup(fetcher){
- let clock=Date.now(),tick;
+function setup(fetcher,initialClock=Date.now()){
+ let clock=initialClock,tick;
  const nodes=Object.fromEntries(['search','sort','sortStatus','minVolume','within24h','favoritesOnly','favoritesStatus','clearFilters','resetView','shareView','shareStatus','shareFallback','shareLink','filterError','preferencesStatus','category','asset','assetControl','marketHeading','markets','refresh','feedStatus','coverage'].map(x=>[x,new Element()]));nodes.category.value='weather';nodes.asset.value='btc';nodes.sort.value='volume';
  const document={getElementById:id=>nodes[id],createElement:()=>new Element(),addEventListener(){}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../assets/js/kalshi-predictions.js'),'utf8'),{document,window:{tkNow:()=>clock,TKWeatherContracts:engine},fetch:fetcher,AbortController,setTimeout,clearTimeout,setInterval:fn=>tick=fn,Date,Intl,encodeURIComponent});
@@ -40,6 +40,15 @@ test('switching categories discards delayed weather responses and keeps the cryp
 });
 test('one-sided prices do not become invented market probabilities',async()=>{
  const app=setup(async url=>response(url.startsWith('/api/weather-signals')?weather():{...feed(),markets:[{...market,yes_bid:null}]}));await app.settle();await app.settle();assert.match(app.nodes.markets.text,/two-sided quote required/);assert.match(app.nodes.markets.text,/Forecast leans YES/);
+});
+
+test('current-day observed rain shows its cutoff and very low confidence without requiring a forecast; expiry clears the lean',async()=>{
+ const clock=Date.parse('2026-12-02T23:00:00Z'),stamp=n=>new Date(n).toISOString();
+ const c={...contract,date:'2026-12-02',metric:'rain',operator:'greater',lower:0,upper:null,unit:'in'};
+ const w={schema_version:1,status:'ok',source:'NOAA / National Weather Service',execution_enabled:false,location:{id:'nyc',station:'KNYC',timezone:c.timezone},snapshot_fetched_at:stamp(clock),expires_at:stamp(clock+60000),forecast:null,rainfall_observation:{status:'ok',source:'NWS daily climate report',location_id:'nyc',station:'KNYC',report_code:'CLINYC',report_date:c.date,unit:'in',value:.27,trace:false,starts_at:'2026-12-02T05:00:00Z',ends_at:'2026-12-02T21:00:00Z',issued_at:'2026-12-02T21:49:00Z',valid_until:stamp(clock+30000)}};
+ const app=setup(async url=>response(url.startsWith('/api/weather-signals')?w:{...feed(),snapshot_fetched_at:stamp(clock),markets:[{...market,weather_contract:c}]}),clock);
+ await app.settle();await app.settle();assert.match(app.nodes.markets.text,/Observed rainfall leans YES · Very low confidence/);assert.match(app.nodes.markets.text,/observed precipitation so far: 0.27 in · through/);assert.match(app.nodes.markets.text,/42–45%/);assert.doesNotMatch(app.nodes.markets.text,/NWS forecast: 0.27/);
+ app.tick(31000);assert.match(app.nodes.markets.text,/Signal withheld/);assert.doesNotMatch(app.nodes.markets.text,/Observed rainfall leans/);assert.match(app.nodes.markets.text,/42–45%/);
 });
 function comparisonSource(w,value=50){
  const range=w.forecast.metrics.high.intervals[0],start=Date.parse(range.starts_at),end=Date.parse(range.ends_at);

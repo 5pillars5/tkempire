@@ -130,8 +130,9 @@
     node.append(el('p','Market-implied YES: '+(valid(bid)&&valid(ask)&&bid<=ask?new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(bid*100)+'–'+new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(ask*100)+'% (bid–ask, before fees)':'Unavailable · two-sided quote required')));
     if(contract?.status==='matched')node.append(el('p','Matched rules: '+contract.report_code+' · '+contract.date+' · '+contract.metric+' · '+(contract.operator==='between'?contract.lower+' to '+contract.upper:contract.operator==='greater'?'> '+contract.lower:'< '+contract.upper)+' '+contract.unit));
     if(entry?.status==='loading'){node.append(el('p','Loading matching station forecast…'));return;}
+    if(result?.observed_rainfall){const o=result.observed_rainfall;node.append(el('p','NWS observed precipitation so far: '+new Intl.NumberFormat(undefined,{maximumFractionDigits:3}).format(o.value)+' in'+(o.trace?' (trace treated as zero)':'')+' · through '+time(o.ends_at)+' · preliminary report'));}
     if(result?.status==='indicative'){
-      node.append(el('strong','Forecast leans '+result.side+' · '+(result.confidence==='very_low'?'Very low':'Low')+' confidence'),el('p','NWS forecast: '+new Intl.NumberFormat(undefined,{maximumFractionDigits:3}).format(result.value)+' '+result.unit));
+      node.append(el('strong',(result.basis==='observed_rainfall'?'Observed rainfall leans ':'Forecast leans ')+result.side+' · '+(result.confidence==='very_low'?'Very low':'Low')+' confidence'),el('p',(result.basis==='observed_rainfall'?'Observed precipitation: ':result.basis==='observed_plus_forecast'?'Observed + remaining NWS forecast: ':'NWS forecast: ')+new Intl.NumberFormat(undefined,{maximumFractionDigits:3}).format(result.value)+' '+result.unit));
       const details=el('details');details.append(el('summary','Why confidence is limited'),el('p',result.coverage),el('p',result.reason),el('p','Forecast updated '+time(result.issued_at)));node.append(details);
     }else if(result?.status==='conflict')node.append(el('strong','Forecasts disagree · Very low confidence'),el('p',result.reason));
     else node.append(el('strong','Signal withheld · Confidence unavailable'),el('p',result?.reason||contract?.reason||'Weather contract matching is unavailable.'));
@@ -148,7 +149,7 @@
   function updateWeatherCards(){
     if(state!=='ready'||$('category').value!=='weather')return;
     for(const {market,node} of weatherCards)weatherSignal(market,node);
-    const future=Array.from(matchingWeather.values()).flatMap(v=>[v.data?.expires_at,v.data?.forecast?.valid_until,...(Array.isArray(v.data?.comparison_sources)?v.data.comparison_sources:[]).map(s=>s?.valid_until)]).map(Date.parse).filter(n=>Number.isFinite(n)&&n>now());
+    const future=Array.from(matchingWeather.values()).flatMap(v=>[v.data?.expires_at,v.data?.forecast?.valid_until,v.data?.rainfall_observation?.valid_until,...(Array.isArray(v.data?.comparison_sources)?v.data.comparison_sources:[]).map(s=>s?.valid_until)]).map(Date.parse).filter(n=>Number.isFinite(n)&&n>now());
     weatherExpiry=future.length?Math.min(...future):Infinity;
   }
   async function loadMatchingWeather(current,active){

@@ -1,5 +1,7 @@
 'use strict';
 const sources=require('../lib/weather-forecast-sources');
+const rainfall=require('../lib/rainfall-observations');
+const contracts=require('../assets/js/weather-contract-core');
 
 // Public research only. Coordinates are research locations, not verified settlement mappings.
 const LOCATIONS = {
@@ -123,7 +125,8 @@ module.exports=async function handler(req,res){
       forecastRead(),
       read(`${ORIGIN}/stations/${location.station}/observations/latest`,signal),
       read(`${ORIGIN}/alerts/active?point=${location.lat},${location.lon}`,signal),
-      hourlyRead(),sources.metForecast({id,...location},signal)
+      hourlyRead(),sources.metForecast({id,...location},signal),
+      rainfall.read({id,...location,report_code:contracts.reportCode(id)},read,signal)
     ]);
     let forecast=null,observed=null,activeAlerts=null;
     try{if(results[0].status==='fulfilled')forecast=normalizeGrid(results[0].value,now);}catch{}
@@ -133,10 +136,12 @@ module.exports=async function handler(req,res){
       results[3].status==='fulfilled'?results[3].value:{id:'nws_hourly',provider_id:'nws',name:'NWS hourly · same NOAA provider',status:'unavailable',reason:'NWS hourly forecast unavailable.'},
       results[4].status==='fulfilled'?results[4].value:{id:'met_no',provider_id:'met_no',name:'MET Norway · ECMWF global',status:'unavailable',reason:'MET Norway forecast unavailable.'}
     ];
-    if(!forecast&&!observed&&activeAlerts===null)throw Error('all_unavailable');
+    const observedRain=results[5].status==='fulfilled'?results[5].value:{status:'unavailable',reason:'Station precipitation report unavailable.'};
+    if(!forecast&&!observed&&activeAlerts===null&&observedRain.status!=='ok')throw Error('all_unavailable');
     const body={schema_version:1,status:'ok',source:'NOAA / National Weather Service',location:{id,...location},
       snapshot_fetched_at:new Date().toISOString(),expires_at:new Date(now+60000).toISOString(),forecast,observation:observed,alerts:activeAlerts,
       source_urls:{forecast:forecast?grid:null,observation:`${ORIGIN}/stations/${location.station}/observations/latest`,alerts:`${ORIGIN}/alerts/active?point=${location.lat},${location.lon}`},
+      rainfall_observation:observedRain,
       comparison_sources:comparisonSources,comparison_partial:comparisonSources.some(s=>s.status==='unavailable'),
       partial:!forecast||!observed||activeAlerts===null,execution_enabled:false,settlement_mapping_verified:false};
     if(!body.partial)cache.set(id,{at:now,body});

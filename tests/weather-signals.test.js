@@ -85,7 +85,7 @@ test('unsafe point URLs cannot be fetched; observations survive a forecast outag
  try{for(let i=0;i<2;i++){
   const r=res();await handler({method:'GET',query:{location:'nyc'}},r);assert.equal(r.code,200);assert.equal(r.body.partial,true);
   assert.equal(r.body.forecast,null);assert.equal(r.body.alerts,null);assert.equal(r.body.observation.temperature,32);
- }assert.equal(calls,6);}finally{global.fetch=prior;handler._test.clearCache();}
+ }assert.equal(calls,8);}finally{global.fetch=prior;handler._test.clearCache();}
 });
 test('complete outage returns 503 with no inferred weather',async()=>{
  const prior=global.fetch;global.fetch=async()=>{throw Error('offline');};

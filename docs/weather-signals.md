@@ -80,7 +80,7 @@ stale feed, wrong station, wrong units or incomplete period withholds the signal
 Current-day temperature proxies can be shown with **very low confidence** only
 while the published forecast interval has not ended. Earlier station extremes
 have not been incorporated and the card explains this limitation. Current-day
-precipitation is withheld because complete observed totals are required.
+precipitation uses the provisional observation checks described below.
 
 Future-day signals have **low qualitative confidence**: NWS grid forecasts
 are uncalibrated proxies and differ from the primary settlement source, The
@@ -197,8 +197,47 @@ The forecast panel includes these locations; selecting a research location
 does not override the contract-bound station.
 
 Support means verified matching and forecast evaluation, not guaranteed data
-availability. Current/past-day rain still requires complete observations and
-is withheld; future rain still needs complete unsplit local-day coverage.
+availability. Past-day rain remains withheld; current-day rain uses the
+provisional observation checks below. Future rain needs complete unsplit local-day coverage.
 Missing or trace-sized totals cannot become a NO lean. Source disagreement
 withholds the combined lean with very low confidence; source agreement retains
 the low confidence ceiling and never creates a win probability.
+
+## Current-day observed precipitation
+
+`rainfall_observation` adds the latest current-day NWS CLI cumulative
+precipitation report for the exact allowlisted report/station pair. Discovery
+uses `/products/types/CLI/locations/{report suffix}` and only permits a fixed
+NWS UUID product URL. The adapter checks the CLI product code, exact report
+header, full report date, TODAY precipitation row in inches and explicit
+VALID TODAY AS OF time. It never sums repeated cumulative reports or
+substitutes the latest hourly temperature observation for a daily total.
+
+The observation cutoff and issuance must be no more than six hours old.
+Reports are cached for five minutes, while browser snapshots still expire
+after one minute and independently expire at the observation validity limit.
+A forecast outage does not hide an otherwise usable observed threshold crossing.
+Trace T is zero; MM, missing rows, malformed amounts, yesterday reports,
+unknown time windows and wrong report identifiers remain unavailable.
+CLI standard-time totals are withheld during daylight-time dates because
+the implementation does not claim those windows match civil-day contracts.
+
+For current-day strict-greater rain contracts, a non-trace observed total
+already above the threshold supports a **provisional YES lean with very low
+confidence**. This is an NWS proxy, not the final Weather Company settlement.
+Zero or below-threshold observations alone never create a NO lean.
+Otherwise the observed total is joined to a fresh NWS forecast only when
+its intervals exactly cover the observation cutoff through local midnight,
+without gaps, overlap, splitting or prorating. The total may support YES
+or NO with very low confidence. MET comparisons use that identical remaining
+window and add the shared observed total exactly once. Any disagreement
+withholds the combined lean; both products share the same observations.
+
+Cards display observed precipitation, cutoff time, preliminary status,
+observed-only versus observed-plus-forecast basis and confidence beside
+unchanged quote-derived odds. Partial coverage or stale reports show a
+reason instead of inferring rain, a dry day or a calibrated win probability.
+
+Reference: [NWS API observation and product documentation](https://www.weather.gov/documentation/services-web-api)
+and official `/products` CLI reports. Hourly precipitation fields can be
+missing, so this feature deliberately uses the cumulative climate report.
