@@ -7,13 +7,13 @@ const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=(file)=>fs.readFileSync(path.join(root,file),'utf8');
 
-test('sitewide navigation keeps primary flows and organizes secondary tools',()=>{
+test('sitewide navigation groups every page into four named sections',()=>{
  const js=read('assets/js/site-tabs.js'),css=read('assets/css/site-tabs.css');
  assert.doesNotThrow(()=>new vm.Script(js));
  for(const route of ['/app.html','/genesis-signals.html','/smart-money-signals.html','/results.html','/smart-money-flow.html','/smart-money.html','/testnet.html']){
    assert.ok(js.includes("'"+route+"'"),route);
  }
- for(const heading of ['Start here','Genesis & tools','Smart Money','Research & learning','Community & access']){
+ for(const heading of ['Genesis','Smart Money','Research & Learn','About']){
    assert.ok(js.includes("'"+heading+"'"),heading);
  }
  assert.match(js,/aria-expanded/);assert.match(js,/aria-controls/);assert.match(js,/Escape/);

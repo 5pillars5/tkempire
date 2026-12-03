@@ -42,14 +42,14 @@ section{padding:86px 0;border-top:1px solid rgba(255,255,255,.05)}.section-label
 .arch{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.pipeline{display:flex;flex-direction:column;gap:10px}.step{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:13px}.step .n{width:34px;height:34px;border-radius:10px;background:#1c2b40;color:var(--gold);display:grid;place-items:center;font-size:11px;font-weight:900}.step h3{font-size:13px;margin:0}.step p{font-size:11px;color:var(--muted);margin:3px 0 0}.tag{justify-self:start;font-size:9px;font-weight:800;letter-spacing:.08em;color:#b6c8da;border:1px solid #3a5068;border-radius:99px;padding:5px 8px;white-space:nowrap}
 .proof{background:linear-gradient(180deg,#0b1626,#080f1b)}.proof-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:28px}.proof-card{background:#101c2c;border:1px solid #30445c;border-radius:14px;padding:18px}.proof-card .label{font-size:10px;font-weight:700;color:#9db2c8;letter-spacing:.1em;text-transform:uppercase}.proof-card .value{font-size:28px;font-weight:900;margin-top:6px;font-variant-numeric:tabular-nums}body.empire-modern .proof-card .sub,.proof-card .sub{font-size:11px;line-height:1.5;color:#8aa0b6;margin-top:4px}
 .notice{margin-top:18px;padding:14px 16px;border:1px solid #5a4523;background:#17130b;color:#dcc08a;border-radius:12px;font-size:11px;line-height:1.7}
-.links-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:30px}.link-card{padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel);transition:.2s}.link-card:hover{transform:translateY(-2px);border-color:#55447b}.link-card b{display:block;margin-bottom:5px}.link-card span{font-size:11px;color:var(--muted)}
+.site-directory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:30px}.dir-col{padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);min-width:0}.dir-head{display:flex;align-items:baseline;gap:10px;color:var(--text)}.dir-head small{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.1em}.dir-head b{font-size:18px}.dir-head:hover b{color:var(--gold2)}.dir-col p{margin:6px 0 12px;color:var(--muted);font-size:12.5px;line-height:1.5}.dir-col ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.dir-col li a{display:block;padding:10px 11px;border:1px solid transparent;border-radius:10px}.dir-col li a:hover{background:#15253a;border-color:#3a5068}.dir-col li b{display:block;font-size:14px;color:var(--text)}.dir-col li span{display:block;margin-top:2px;font-size:12px;color:var(--muted);line-height:1.4}.section-copy a{color:var(--gold);text-decoration:underline}@media(max-width:1000px){.site-directory{grid-template-columns:1fr 1fr}}@media(max-width:600px){.site-directory{grid-template-columns:1fr}}.links-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:30px}.link-card{padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel);transition:.2s}.link-card:hover{transform:translateY(-2px);border-color:#55447b}.link-card b{display:block;margin-bottom:5px}.link-card span{font-size:11px;color:var(--muted)}
 .cta-section{text-align:center;background:radial-gradient(circle at 50% 100%,#e9bb711a,transparent 55%)}.cta-section .section-copy{margin:0 auto}.cta-section .hero-actions{justify-content:center}
 footer{padding:36px 0;background:#060c16;border-top:1px solid #1c2a3a}.footer{display:flex;justify-content:space-between;gap:30px;align-items:flex-start}.footer p{max-width:650px;font-size:11px;color:#8193a8;line-height:1.7;margin:7px 0}.footer-right{text-align:right;font-size:11px;color:#8193a8}.footer-right a{color:var(--gold)}
 @media(max-width:900px){.hero-inner,.arch{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.proof-grid,.links-grid{grid-template-columns:1fr 1fr}.links a:not(.cta){display:none}.hero{padding-top:78px}}
 @media(max-width:600px){.statusbar .shell{flex-wrap:wrap;row-gap:2px;font-size:11px}.statusbar .shell span:last-child{flex:1 1 100%;padding-left:18px;color:#cdb68a}.hero{padding:40px 0 56px}.command-grid{grid-template-columns:1fr 1fr}section{padding:64px 0}.shell{width:min(92vw,1180px)}.cards,.links-grid{grid-template-columns:1fr}.proof-grid{grid-template-columns:1fr 1fr}.hero-actions .btn{width:100%}.step{grid-template-columns:42px 1fr}.tag{grid-column:2}.footer{flex-direction:column}.footer-right{text-align:left}h1{font-size:44px}.lead{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="/assets/css/site-tabs.css?v=6"/>
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=7"/>
 <link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
 </head>
 <body>
@@ -67,7 +67,7 @@ footer{padding:36px 0;background:#060c16;border-top:1px solid #1c2a3a}.footer{di
       <a href="research.html">Research</a>
       <a href="smart-money-flow.html">Flow Map</a>
       <a href="smart-money.html">Smart Money</a>
-      <a href="smart-money-signals.html">Live Signals</a>
+      <a href="smart-money-signals.html">Wallet Signals</a>
       <a href="learn.html">Learn</a>
       <a href="dashboard.html">Dashboard</a>
       <a class="cta" href="join.html">Private Beta</a>
@@ -87,7 +87,7 @@ footer{padding:36px 0;background:#060c16;border-top:1px solid #1c2a3a}.footer{di
       <h1>Build the intelligence.<br/><span class="gradient">Earn the authority.</span></h1>
       <p class="lead">TK Empire is building Genesis as a disciplined market intelligence system: direct market observation, signal fusion, regime analysis, risk gates, provenance, and measurable learning before broader execution authority.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="app.html">Open Command Overview →</a>
+        <a class="btn primary" href="app.html">Open Genesis Overview →</a>
         <a class="btn secondary" href="smart-money-signals.html">Explore Smart Money</a>
         <a class="btn secondary" href="smart-money-flow.html">View Flow Map</a>
       </div>
@@ -162,21 +162,7 @@ footer{padding:36px 0;background:#060c16;border-top:1px solid #1c2a3a}.footer{di
   </div>
 </section>
 
-<section aria-labelledby="empire-paths-title"><div class="shell"><div class="section-label">Explore the Empire</div><h2 class="section-title" id="empire-paths-title">Start with what matters.</h2><p class="section-copy">Start with the overview, inspect Genesis paper research, or explore observed Polymarket wallet activity.</p><div class="empire-home-paths"><a href="app.html"><small>01 / START HERE</small><b>Command Overview</b><span>Check verified status and understand what is happening with Genesis today.</span><small>Open overview →</small></a><a href="genesis-signals.html"><small>02 / PAPER ENGINE</small><b>Genesis Signals</b><span>See reported paper status and any public-approved signals or history. Not live orders.</span><small>View signals →</small></a><a href="smart-money-signals.html"><small>03 / PUBLIC RESEARCH</small><b>Smart Money</b><span>Explore wallet activity, reported positions, and observation evidence.</span><small>Explore research →</small></a></div><details class="empire-all-links"><summary>All Empire tools and research pages</summary><div class="links-grid">
-      <a class="link-card" href="dashboard.html"><b>Advanced Command Center</b><span>Genesis status, observations, diagnostics and decision timeline.</span></a>
-      <a class="link-card" href="results.html"><b>Validation Results</b><span>Documented signal outcomes and descriptive performance data.</span></a>
-      <a class="link-card" href="research.html"><b>Research Feed</b><span>Higher-risk external and experimental market observations.</span></a>
-      <a class="link-card" href="smart-money-flow.html"><b>Smart Money Flow Map</b><span>Explore live sampled wallet buying pressure, agreement and flow trends—not implied winning probabilities.</span></a>
-      <a class="link-card" href="smart-money.html"><b>Smart Money Watch</b><span>Explore public prediction-market wallet performance and current holdings. Research only.</span></a>
-      <a class="link-card" href="smart-money-signals.html"><b>Smart Money Signals</b><span>See public wallet buying, selling, and unusual-activity observations—not trade instructions.</span></a>
-      <a class="link-card" href="genesis-signals.html"><b>Genesis Signals — Current PAPER Trades</b><span>See verified open Genesis paper positions, current indicative price movement, and signal activity.</span></a>
-      <a class="link-card" href="genesis-signals.html#history"><b>Genesis Trading History</b><span>Check publication status. Verified closed paper trades appear only when approved for public release.</span></a>
-      <a class="link-card" href="learn.html"><b>Learning Center</b><span>Risk, market structure, automation concepts and methodology.</span></a>
-      <a class="link-card" href="portfolio.html"><b>Portfolio Lab</b><span>Historical strategy telemetry and research portfolio views.</span></a>
-      <a class="link-card" href="recovery.html"><b>Recovery Lab</b><span>Scenario planning and drawdown education without return promises.</span></a>
-      <a class="link-card" href="about.html"><b>Empire Manifesto</b><span>Why TK Empire exists and how the operating principles fit together.</span></a>
-      <a class="link-card" href="join.html"><b>Imperian Private Beta</b><span>Current access posture. No payment required during validation.</span></a>
-    </div></details></div></section>
+<section aria-labelledby="empire-paths-title"><div class="shell"><div class="section-label">Find your way</div><h2 class="section-title" id="empire-paths-title">Everything on the site, in four sections.</h2><p class="section-copy">New here? Start with the <a href="app.html">Genesis Overview</a>. Every page below is also in the <b>All pages</b> menu at the top of the site.</p><div class="site-directory"><div class="dir-col"><a class="dir-head" href="app.html"><small>01</small><b>Genesis</b></a><p>Our AI trading engine. Paper trading only — no real money.</p><ul><li><a href="app.html"><b>Overview</b><span>Today’s status and results at a glance</span></a></li><li><a href="genesis-signals.html"><b>Genesis Signals</b><span>Current signals and open paper positions</span></a></li><li><a href="results.html"><b>Paper Results</b><span>Win rate, closed trades and history</span></a></li><li><a href="dashboard.html"><b>Command Center</b><span>Detailed engine status and diagnostics</span></a></li><li><a href="testnet.html"><b>Testnet Portfolio</b><span>Hyperliquid testnet balance, orders and P&amp;L</span></a></li><li><a href="portfolio.html"><b>Portfolio Lab</b><span>Strategy telemetry and private planning notes</span></a></li></ul></div><div class="dir-col"><a class="dir-head" href="smart-money-signals.html"><small>02</small><b>Smart Money</b></a><p>What large Polymarket wallets are doing. Research only.</p><ul><li><a href="smart-money-signals.html"><b>Wallet Signals</b><span>Fresh buys, sells and unusual activity</span></a></li><li><a href="smart-money.html"><b>Wallet Positions</b><span>Top wallets’ performance and holdings</span></a></li><li><a href="smart-money-flow.html"><b>Flow Map</b><span>Where wallet money is flowing, by market</span></a></li><li><a href="wallet-watch.html"><b>Wallet Watch</b><span>Near-live trades from watched wallets</span></a></li><li><a href="smart-money-market.html"><b>Market Outcomes</b><span>Current prices on tracked Polymarket events</span></a></li></ul></div><div class="dir-col"><a class="dir-head" href="research.html"><small>03</small><b>Research &amp; Learn</b></a><p>Market research and trading education.</p><ul><li><a href="research.html"><b>Research</b><span>Market regime, indicator weights and reasoning</span></a></li><li><a href="kalshi-predictions.html"><b>Kalshi Predictions</b><span>Public Kalshi markets alongside Polymarket</span></a></li><li><a href="learn.html"><b>Learn Trading</b><span>Risk, market structure and methodology</span></a></li><li><a href="recovery.html"><b>Recovery Lab</b><span>Plan your way back from a drawdown</span></a></li></ul></div><div class="dir-col"><a class="dir-head" href="about.html"><small>04</small><b>About</b></a><p>Who we are and how to get involved.</p><ul><li><a href="about.html"><b>About TK Empire</b><span>Our story and operating principles</span></a></li><li><a href="community.html"><b>Community</b><span>The Imperians community</span></a></li><li><a href="join.html"><b>Private Beta</b><span>Request access to Genesis</span></a></li></ul></div></div></div></section>
 
 <section class="cta-section">
   <div class="shell">
@@ -184,7 +170,7 @@ footer{padding:36px 0;background:#060c16;border-top:1px solid #1c2a3a}.footer{di
     <h2 class="section-title">No shortcuts disguised as systems.</h2>
     <p class="section-copy">Genesis is being built to deserve trust through evidence, controls, and repeatable process. Follow the build, inspect the results, and judge the system by what it can prove.</p>
     <div class="hero-actions">
-      <a class="btn primary" href="dashboard.html">Open Advanced Command Center</a>
+      <a class="btn primary" href="dashboard.html">Open Command Center</a>
       <a class="btn secondary" href="join.html">View Private Beta Status</a>
     </div>
   </div>
@@ -231,7 +217,7 @@ syncHomepageCanonical();
 setInterval(syncHomepageCanonical,30000);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}
 </script>
-<script src="/assets/js/site-tabs.js?v=8" defer></script>
-<script src="/assets/js/empire-unified.js?v=4" defer></script>
+<script src="/assets/js/site-tabs.js?v=9" defer></script>
+<script src="/assets/js/empire-unified.js?v=5" defer></script>
 </body>
 </html>
