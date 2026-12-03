@@ -15,6 +15,7 @@ on:
       - 'assets/js/weather-contract-core.js'
       - 'tests/weather-contract*.test.js'
       - 'lib/weather-forecast-sources.js'
+      - 'lib/rainfall-observations.js'
       - 'data/weather-source-config.json'
       - 'tests/weather-source*.test.js'
       - 'package*.json'
@@ -36,6 +37,7 @@ on:
       - 'assets/js/weather-contract-core.js'
       - 'tests/weather-contract*.test.js'
       - 'lib/weather-forecast-sources.js'
+      - 'lib/rainfall-observations.js'
       - 'data/weather-source-config.json'
       - 'tests/weather-source*.test.js'
       - 'package*.json'
@@ -65,13 +67,14 @@ jobs:
           node --check assets/js/weather-signals.js
           node --check assets/js/weather-contract-core.js
           node --check lib/weather-forecast-sources.js
+          node --check lib/rainfall-observations.js
       - name: Verify no routes or data rendering were dropped
         run: |
           node --test tests/empire-ux-navigation.test.js tests/genesis-site-ui.test.js
           node --test tests/kalshi-predictions.test.js tests/kalshi-predictions-ui.test.js tests/smart-money-polymarket-link.test.js
           node --test tests/weather-signals.test.js tests/weather-signals-ui.test.js
           node --test tests/weather-contracts.test.js tests/weather-contract-ui.test.js
-          node --test tests/weather-source-provider.test.js tests/weather-source-consensus.test.js
+          node --test tests/weather-source-provider.test.js tests/weather-source-consensus.test.js tests/weather-source-rainfall.test.js
       - name: Verify sitewide shared resources on every public page
         run: |
           node <<'NODE'

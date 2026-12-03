@@ -79,6 +79,23 @@
     }return guess;
   }
   function compare(c,value){return c.operator==='greater'?value>c.lower:c.operator==='less'?value<c.upper:value>=c.lower&&value<=c.upper;}
+  function currentRain(c,w,now){
+    const o=w.rainfall_observation,issued=Date.parse(o?.issued_at),until=Date.parse(o?.valid_until),start=midnight(c.date,c.timezone),cut=Date.parse(o?.ends_at);
+    if(o?.status!=='ok'||o.source!=='NWS daily climate report'||o.location_id!==c.location_id||o.station!==c.station||o.report_code!==c.report_code||o.report_date!==c.date||o.unit!=='in'||typeof o.value!=='number'||!Number.isFinite(o.value)||o.value<0||o.trace&&o.value!==0||Date.parse(o.starts_at)!==start||!Number.isFinite(cut)||cut<=start||cut>now||now-cut>6*3600000||!Number.isFinite(issued)||issued<cut||issued>now||now-issued>6*3600000||!Number.isFinite(until)||until<=now||until>Math.min(issued,cut)+6*3600000)return unavailable('A fresh current-day station precipitation report is required; the reporting day has started.');
+    const observation={value:o.value,unit:'in',ends_at:o.ends_at,issued_at:o.issued_at,trace:o.trace,source_url:o.source_url};
+    const fail=reason=>({...unavailable(reason),observed_rainfall:observation});
+    if(c.operator!=='greater')return fail('Current-day precipitation requires a verified strict-greater threshold.');
+    const common={status:'indicative',confidence:'very_low',probability:null,unit:'in',observed_rainfall:observation,observed_value:o.value,expires_at:w.expires_at,reason:'Very low confidence: preliminary NWS observations and forecasts are proxies for The Weather Company settlement report and may be revised. No calibrated win probability or trading edge is available.'};
+    if(o.value>=.01&&o.value>c.lower)return {...common,side:'YES',value:o.value,basis:'observed_rainfall',issued_at:o.issued_at,window:{starts_at:o.starts_at,ends_at:o.ends_at},coverage:'Reported precipitation so far exceeds the threshold. This is a provisional research lean, not a settled outcome.'};
+    const f=w.forecast,fi=Date.parse(f?.issued_at),fv=Date.parse(f?.valid_until);
+    if(!Number.isFinite(fi)||!Number.isFinite(fv)||fi>now+300000||now-fi>12*3600000||fv<=now||fv>fi+12*3600000)return fail('Observed rainfall has not exceeded the threshold; a fresh remaining-day forecast is required.');
+    const next=new Date(Date.parse(c.date+'T00:00:00Z')+86400000).toISOString().slice(0,10),end=midnight(next,c.timezone),metric=f.metrics?.rain;
+    if(metric?.unit!=='in'||!Array.isArray(metric.intervals)||metric.intervals.length>500)return fail('Remaining-day precipitation forecast unavailable.');
+    const rows=metric.intervals.filter(r=>Date.parse(r?.starts_at)<end&&Date.parse(r?.ends_at)>cut).sort((a,b)=>a.starts_at.localeCompare(b.starts_at));let cursor=cut,total=o.value;
+    for(const r of rows){const e=Date.parse(r.ends_at);if(Date.parse(r.starts_at)!==cursor||!Number.isFinite(e)||e<=cursor||e>end||typeof r.value!=='number'||!Number.isFinite(r.value)||r.value<0)return fail('Observed and remaining forecast windows have gaps or overlaps; no total was inferred.');cursor=e;total+=r.value;}
+    if(cursor!==end||total>0&&total<.01)return fail('Complete non-trace observed-plus-forecast daily total unavailable.');
+    return {...common,side:compare(c,total)?'YES':'NO',value:total,basis:'observed_plus_forecast',issued_at:f.issued_at,window:{starts_at:o.ends_at,ends_at:new Date(end).toISOString()},coverage:'Observed precipitation through the report cutoff plus an unsplit remaining-day forecast. The rest of the day remains uncertain.'};
+  }
   function evaluate(c,w,now){
     if(c?.status!=='matched')return unavailable(c?.reason||'No verified contract match.');
     const place=places[c.location_id];
@@ -86,6 +103,9 @@
     const dateStamp=typeof c.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)?Date.parse(c.date+'T00:00:00Z'):NaN;
     if(!Number.isFinite(dateStamp)||new Date(dateStamp).toISOString().slice(0,10)!==c.date||c.unit!==(c.metric==='rain'?'in':'°F')||c.operator!=='less'&&(typeof c.lower!=='number'||!Number.isFinite(c.lower))||c.operator!=='greater'&&(typeof c.upper!=='number'||!Number.isFinite(c.upper))||c.operator==='between'&&c.lower>c.upper)return unavailable('Invalid contract threshold or date.');
     if(!w||w.status!=='ok'||w.schema_version!==1||w.source!=='NOAA / National Weather Service'||w.location?.id!==c.location_id||w.location.station!==c.station||w.location.timezone!==c.timezone||w.execution_enabled!==false)return unavailable('Matching station forecast is unavailable.');
+    const sf=Date.parse(w.snapshot_fetched_at),se=Date.parse(w.expires_at);
+    if(!Number.isFinite(sf)||!Number.isFinite(se)||now-sf>60000||sf>now+30000||now>=se||se>sf+60000)return unavailable('Matching forecast is stale or expired. Refresh market data.');
+    if(c.metric==='rain'&&c.date===localDate(now,c.timezone))return currentRain(c,w,now);
     const issued=Date.parse(w.forecast?.issued_at),valid=Date.parse(w.forecast?.valid_until),fetched=Date.parse(w.snapshot_fetched_at),expires=Date.parse(w.expires_at);
     if(![issued,valid,fetched,expires].every(Number.isFinite)||now-issued>12*3600000||issued>now+300000||now>=valid||valid>issued+12*3600000||now-fetched>60000||fetched>now+30000||now>=expires||expires>fetched+60000)return unavailable('Matching forecast is stale or expired. Refresh market data.');
     const inProgress=c.date===localDate(now,c.timezone);
@@ -129,19 +149,21 @@
       const rows=source.rain.intervals.filter(r=>Date.parse(r?.starts_at)<end&&Date.parse(r?.ends_at)>start);
       let cursor=start,total=0;
       for(const r of rows){const until=Date.parse(r.ends_at);if(Date.parse(r.starts_at)!==cursor||!Number.isFinite(until)||until<=cursor||until>end||typeof r.value!=='number'||!Number.isFinite(r.value)||r.value<0){out.reason='Precipitation coverage has gaps, overlaps or invalid quantities.';return out;}cursor=until;total+=r.value;}
-      if(cursor!==end||total>0&&total<.01){out.reason='Complete non-trace daily precipitation estimate unavailable.';return out;}value=total;
+      if(cursor!==end){out.reason='Complete daily precipitation estimate unavailable.';return out;}value=total+(base.observed_value||0);
+      if(value>0&&value<.01){out.reason='Complete non-trace daily precipitation estimate unavailable.';return out;}
     }else{
       if(source.temperature?.unit!=='°F'||!Array.isArray(source.temperature.points)||source.temperature.points.length>500)return out;
       const points=source.temperature.points.filter(p=>Date.parse(p?.at)>=start&&Date.parse(p?.at)<end);
       if(!points.length||points.length*3600000!==end-start||points.some((p,i)=>Date.parse(p.at)!==start+i*3600000||typeof p.value!=='number'||!Number.isFinite(p.value))){out.reason='Hourly temperatures do not cover the identical NWS comparison window.';return out;}
       value=(c.metric==='high'?Math.max:Math.min)(...points.map(p=>p.value));
     }
-    return {...out,status:'ok',side:compare(c,value)?'YES':'NO',value,unit:c.unit,issued_at:source.issued_at,valid_until:source.valid_until,reason:c.metric==='rain'?'Derived precipitation total for the same window.':'Derived extreme of hourly samples in the same window; sub-hour extremes may differ.'};
+    return {...out,...(base.basis==='observed_plus_forecast'?{name:'Observed + '+definition.name+' remaining forecast'}:{}),status:'ok',side:compare(c,value)?'YES':'NO',value,unit:c.unit,issued_at:source.issued_at,valid_until:source.valid_until,reason:c.metric==='rain'?'Derived precipitation total for the same window.':'Derived extreme of hourly samples in the same window; sub-hour extremes may differ.'};
   }
   function evaluateWithSources(c,w,now){
     const base=evaluate(c,w,now);
     if(base.status!=='indicative')return {...base,sources:[],agreement:'No comparable base forecast.'};
-    const primary={id:'nws_grid',provider_id:'nws',name:'NWS grid forecast',status:'ok',side:base.side,value:base.value,unit:base.unit,issued_at:base.issued_at,reason:base.coverage};
+    if(base.basis==='observed_rainfall')return {...base,sources:[{id:'nws_observation',provider_id:'nws',name:'NWS observed precipitation so far',status:'ok',side:base.side,value:base.value,unit:'in',issued_at:base.issued_at}],agreement:'Observed threshold exceeded; forecasts are not independent corroboration',product_count:1,provider_count:1};
+    const primary={id:'nws_grid',provider_id:'nws',name:base.basis==='observed_plus_forecast'?'Observed + NWS remaining forecast':'NWS grid forecast',status:'ok',side:base.side,value:base.value,unit:base.unit,issued_at:base.issued_at,reason:base.coverage};
     const seen=new Set(['nws_grid']),extra=[];
     for(const source of Array.isArray(w.comparison_sources)?w.comparison_sources.slice(0,10):[]){
       if(seen.has(source?.id))continue;seen.add(source?.id);const result=compareSource(c,source,base,now);if(result)extra.push(result);
@@ -151,5 +173,5 @@
     return {...base,status:conflict?'conflict':'indicative',side:conflict?null:base.side,confidence:conflict?'very_low':base.confidence,sources,agreement,product_count:usable.length,provider_count:providers,
       reason:(conflict?'Sources disagree on this exact threshold; the combined lean is withheld. ':'')+base.reason+' Provider agreement is not a calibrated probability; products may share model inputs.'};
   }
-  return {match,evaluate,evaluateWithSources,localDate,midnight};
+  return {match,evaluate,evaluateWithSources,localDate,midnight,reportCode:id=>places[id]?.code};
 });
