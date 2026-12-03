@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sports Intelligence · Research | TK Empire</title>
+<meta name="description" content="Public sports event and prediction market research, source health and reported game status.">
+<meta name="theme-color" content="#080d18">
+<link rel="canonical" href="https://www.tkempire.io/sports-intelligence.html">
+<link rel="icon" href="/assets/img/favicon-32.png">
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=7">
+<link rel="stylesheet" href="/assets/css/empire-unified.css?v=2">
+<link rel="stylesheet" href="/assets/css/sports-intelligence.css?v=1">
+<script src="/assets/js/site-tabs.js?v=9" defer></script>
+<script src="/assets/js/empire-unified.js?v=5" defer></script>
+<script src="/assets/js/sports-intelligence.js?v=1" defer></script>
+</head>
+<body>
+<main id="sportsMain">
+  <div class="sport-eyebrow">TK EMPIRE / RESEARCH</div>
+  <h1>Sports <span>Intelligence</span></h1>
+  <p class="sport-lead">One research screen for public sports events, reported scores and exchange activity. No account connection, orders or paid feeds.</p>
+  <section class="sport-overview" aria-label="Feed health">
+    <article><h2>Polymarket</h2><strong id="polyCount">—</strong><span>Sports events in sample</span><p id="polyStatus" role="status" aria-live="polite">Waiting for public data</p></article>
+    <article><h2>Kalshi</h2><strong id="kalshiCount">—</strong><span>Open contracts in sample</span><p id="kalshiStatus" role="status" aria-live="polite">Waiting for public data</p></article>
+    <article><h2>Reported in progress</h2><strong id="liveCount">—</strong><span>Polymarket event status only</span><p>Not an independently verified scoreboard.</p></article>
+  </section>
+  <section class="sport-controls" aria-label="Research filters">
+    <label>Provider<select id="sportProvider"><option value="all">Both providers</option><option value="poly">Polymarket</option><option value="kalshi">Kalshi</option></select></label>
+    <label>Find in this sample<input id="sportSearch" type="search" maxlength="100" placeholder="League, team or contract"></label>
+    <button id="sportRefresh" type="button">Refresh data</button>
+  </section>
+  <p class="sport-note">Try NBA, NFL, soccer, NHL, MLB or a team name. Search filters the fetched sample; coverage varies. A visible page refreshes every 60 seconds; snapshots expire after 90 seconds. Source-reported prices and scores can lag. No cross-exchange contracts are assumed equivalent.</p>
+  <p id="sportFilterStatus" role="status" aria-live="polite"></p>
+  <section id="polySection" class="sport-panel" aria-labelledby="polyHeading"><h2 id="polyHeading">Polymarket · sports events</h2><p class="sport-note">Event volume and outcome prices are provider-reported snapshots, not executable quotes or model probabilities. Up to four active markets per event.</p><div id="polyRows" class="sport-rows" aria-busy="true"></div></section>
+  <section id="kalshiSection" class="sport-panel" aria-labelledby="kalshiHeading"><h2 id="kalshiHeading">Kalshi · sports contracts</h2><p class="sport-note">Yes bid/ask in cents per $1 contract. Volume is counted in contracts, not dollars. This is a bounded sample of the sports catalog.</p><div id="kalshiRows" class="sport-rows" aria-busy="true"></div><p><a href="/kalshi-predictions.html?view=1&amp;category=sports">Explore Kalshi research</a></p></section>
+  <section class="sport-panel"><h2>Data coverage</h2><div class="sport-source-grid">
+    <article><h3>Public exchange data</h3><p>Polymarket Gamma and Kalshi REST. Fetch time is not the timestamp of a trade or quote.</p><p><a href="https://docs.polymarket.com/api-reference/events/list-events" rel="noopener noreferrer">Polymarket data documentation</a> · <a href="https://docs.kalshi.com/getting_started/quick_start_market_data" rel="noopener noreferrer">Kalshi data documentation</a></p></article>
+    <article><h3>Independent scores, injuries and odds</h3><p>Not connected. Free-tier provider credentials and redistribution terms must be checked before activation.</p></article>
+    <article><h3>Historical research</h3><p>Not recording continuously yet. This dashboard has no historical performance model, background collector or calibrated signal.</p><p><a href="/smart-money.html">Existing wallet research</a></p></article>
+  </div></section>
+  <noscript><p>Enable JavaScript to retrieve the public data.</p></noscript>
+  <p class="sport-note">Research only. No recommendations, predictions of profit, trade execution or changes to Genesis.</p>
+</main>
+</body></html>
