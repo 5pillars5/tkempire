@@ -1,7 +1,7 @@
 'use strict';
 // Fixed public sports discovery, read only. No credentials or order endpoints.
-const URL='https://gamma-api.polymarket.com/events?tag_slug=sports&related_tags=true&active=true&closed=false&limit=24&order=volume24hr&ascending=false';
-const LIMIT=24, MAX_BYTES=3000000, SLUG=/^[a-z0-9]+(?:-[a-z0-9]+)*$/, ID=/^0x[0-9a-f]{64}$/i;
+const URL='https://gamma-api.polymarket.com/events?tag_slug=sports&active=true&closed=false&limit=8';
+const LIMIT=8, MAX_BYTES=6000000, SLUG=/^[a-z0-9]+(?:-[a-z0-9]+)*$/, ID=/^0x[0-9a-f]{64}$/i;
 const txt=(x,n=240)=>typeof x==='string'?x.trim().slice(0,n):'';
 function num(x,max=1e14){if(typeof x==='string'&&!/^\d+(?:\.\d+)?$/.test(x))return null;if(typeof x!=='string'&&typeof x!=='number')return null;const n=Number(x);return Number.isFinite(n)&&n>=0&&n<=max?n:null;}
 function date(x){return typeof x==='string'&&Number.isFinite(Date.parse(x))?new Date(x).toISOString():null;}
@@ -33,7 +33,7 @@ function normalizeEvents(raw){
 }
 async function read(){
   const r=await fetch(URL,{method:'GET',headers:{Accept:'application/json'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)});
-  if(!r.ok||Number(r.headers.get('content-length'))>MAX_BYTES||!r.body)throw Error('upstream_http_or_size');
+  if(!r.ok)throw Error('upstream_http_'+r.status);if(Number(r.headers.get('content-length'))>MAX_BYTES||!r.body)throw Error('upstream_size');
   const reader=r.body.getReader(),chunks=[];let size=0;
   try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX_BYTES)throw Error('upstream_size');chunks.push(Buffer.from(value));}}catch(e){await reader.cancel().catch(()=>{});throw e;}finally{reader.releaseLock();}
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -45,6 +45,6 @@ module.exports=async function handler(req,res){
   try{
     const raw=await read(),events=normalizeEvents(raw);
     return send(res,200,{schema_version:1,status:'ok',source:'Polymarket Gamma public sports events',snapshot_fetched_at:new Date().toISOString(),sampled:true,limit:LIMIT,received:raw.length,excluded:raw.length-events.length,events,execution_enabled:false});
-  }catch{return send(res,503,{schema_version:1,status:'upstream_unavailable',events:[],execution_enabled:false});}
+  }catch(e){const msg=String(e?.message||'');const reason=/^upstream_(?:http_[1-5][0-9]{2}|size|schema)$/.test(msg)?msg:e?.name==='TimeoutError'||e?.name==='AbortError'?'upstream_timeout':'upstream_fetch_or_parse';return send(res,503,{schema_version:1,status:'upstream_unavailable',reason,events:[],execution_enabled:false});}
 };
 module.exports._test={normalizeEvents,normalizeMarket,num};

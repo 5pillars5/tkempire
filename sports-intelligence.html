@@ -13,12 +13,13 @@
 <script src="/assets/js/site-tabs.js?v=9" defer></script>
 <script src="/assets/js/empire-unified.js?v=5" defer></script>
 <script src="/assets/js/sports-intelligence.js?v=1" defer></script>
+<script src="/assets/js/sports-football.js?v=1" defer></script>
 </head>
 <body>
 <main id="sportsMain">
   <div class="sport-eyebrow">TK EMPIRE / RESEARCH</div>
   <h1>Sports <span>Intelligence</span></h1>
-  <p class="sport-lead">One research screen for public sports events, reported scores and exchange activity. No account connection, orders or paid feeds.</p>
+  <p class="sport-lead">One research screen for public sports events, reported scores and exchange activity. No account connection, orders or paid feeds. Independent historical soccer data is included below.</p>
   <section class="sport-overview" aria-label="Feed health">
     <article><h2>Polymarket</h2><strong id="polyCount">—</strong><span>Sports events in sample</span><p id="polyStatus" role="status" aria-live="polite">Waiting for public data</p></article>
     <article><h2>Kalshi</h2><strong id="kalshiCount">—</strong><span>Open contracts in sample</span><p id="kalshiStatus" role="status" aria-live="polite">Waiting for public data</p></article>
@@ -33,9 +34,16 @@
   <p id="sportFilterStatus" role="status" aria-live="polite"></p>
   <section id="polySection" class="sport-panel" aria-labelledby="polyHeading"><h2 id="polyHeading">Polymarket · sports events</h2><p class="sport-note">Event volume and outcome prices are provider-reported snapshots, not executable quotes or model probabilities. Up to four active markets per event.</p><div id="polyRows" class="sport-rows" aria-busy="true"></div></section>
   <section id="kalshiSection" class="sport-panel" aria-labelledby="kalshiHeading"><h2 id="kalshiHeading">Kalshi · sports contracts</h2><p class="sport-note">Yes bid/ask in cents per $1 contract. Volume is counted in contracts, not dollars. This is a bounded sample of the sports catalog.</p><div id="kalshiRows" class="sport-rows" aria-busy="true"></div><p><a href="/kalshi-predictions.html?view=1&amp;category=sports">Explore Kalshi research</a></p></section>
+  <section class="sport-panel" aria-labelledby="footballHeading"><div class="sport-eyebrow">INDEPENDENT DATA · OPENFOOTBALL</div><h2 id="footballHeading">Soccer fixtures and results</h2><p class="sport-note">Public-domain community data, separate from exchange records. Not live. Dates with missing scores are never treated as upcoming fixtures or draws. No automatic exchange-event matching.</p><div class="sport-controls">
+    <label>League<select id="footballLeague"><option value="epl">Premier League</option><option value="bundesliga">Bundesliga</option><option value="laliga">La Liga</option><option value="seriea">Serie A</option><option value="ligue1">Ligue 1</option></select></label>
+    <label>Season<select id="footballSeason"><option value="current">Current season</option><option value="previous">Previous season</option></select></label>
+    <label>View<select id="footballView"><option value="results">Reported results</option><option value="upcoming">Scheduled / today</option><option value="missing">Past results missing</option></select></label>
+    <label>Find team<input id="footballSearch" type="search" maxlength="100" placeholder="Team name"></label>
+    <button id="footballRefresh" type="button">Refresh dataset</button></div>
+    <p id="footballStatus" role="status" aria-live="polite">Waiting for dataset</p><p id="footballSummary" class="sport-note"></p><p id="footballCount" class="sport-note"></p><div id="footballRows" class="sport-rows" aria-busy="true"></div><p><a href="https://github.com/openfootball/football.json" rel="noopener noreferrer">OpenFootball source and public-domain license</a></p></section>
   <section class="sport-panel"><h2>Data coverage</h2><div class="sport-source-grid">
     <article><h3>Public exchange data</h3><p>Polymarket Gamma and Kalshi REST. Fetch time is not the timestamp of a trade or quote.</p><p><a href="https://docs.polymarket.com/api-reference/events/list-events" rel="noopener noreferrer">Polymarket data documentation</a> · <a href="https://docs.kalshi.com/getting_started/quick_start_market_data" rel="noopener noreferrer">Kalshi data documentation</a></p></article>
-    <article><h3>Independent scores, injuries and odds</h3><p>Not connected. Free-tier provider credentials and redistribution terms must be checked before activation.</p></article>
+    <article><h3>Independent results, injuries and odds</h3><p>OpenFootball community soccer results and fixtures are enabled. Independent live scores, injuries and odds feeds require provider credentials and usage review.</p></article>
     <article><h3>Historical research</h3><p>Not recording continuously yet. This dashboard has no historical performance model, background collector or calibrated signal.</p><p><a href="/smart-money.html">Existing wallet research</a></p></article>
   </div></section>
   <noscript><p>Enable JavaScript to retrieve the public data.</p></noscript>
