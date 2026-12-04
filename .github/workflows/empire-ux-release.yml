@@ -79,11 +79,20 @@ jobs:
         run: |
           node <<'NODE'
           const fs=require('node:fs');
-          const pages=['index','dashboard','results','research','smart-money','smart-money-signals','smart-money-flow','smart-money-market','genesis-signals','testnet','portfolio','learn','recovery','about','join','community','kalshi-predictions'];
+          const pages=['index','dashboard','results','research','smart-money','smart-money-signals','smart-money-flow','smart-money-market','genesis-signals','testnet','portfolio','learn','recovery','about','join','community','kalshi-predictions','wallet-watch'];
+          const sharedScripts=['/assets/js/empire-unified.js?v=5','/assets/js/site-tabs.js?v=9'];
           for(const page of pages){
-            const text=fs.readFileSync(page+'.html','utf8');
-            if(!/empire-unified\.css\?v=\d+/.test(text)||!text.includes('empire-unified.js?v=4')||!text.includes('site-tabs.js?v=8')){
-              throw Error('Missing shared UI resources: '+page);
+            const text=fs.readFileSync(page+'.html','utf8').replace(/<!--[\s\S]*?-->/g,'');
+            const sources=Array.from(text.matchAll(/<script\b[^>]*\ssrc\s*=\s*(["'])([^"']+)\1/gi), match=>match[2]);
+            if(!/empire-unified\.css\?v=\d+/.test(text)){
+              throw Error('Missing shared UI resources: '+page+' (empire-unified.css)');
+            }
+            for(const expected of sharedScripts){
+              const path=expected.split('?')[0];
+              const actual=sources.filter(src=>src.split(/[?#]/)[0]===path);
+              if(actual.length!==1||actual[0]!==expected){
+                throw Error('Invalid shared UI resource: '+page+' (expected exactly one '+expected+')');
+              }
             }
           }
           console.log('PUBLIC_PAGES_VERIFIED='+pages.length);
