@@ -1,5 +1,5 @@
-// TK Empire Service Worker v5
-const CACHE = 'tkempire-v5';
+// TK Empire Service Worker v6
+const CACHE = 'tkempire-v6';
 
 const STATIC_ASSETS = [
   '/',

@@ -26,7 +26,7 @@ test('sitewide navigation groups every page into four named sections',()=>{
 });
 test('overview presents verified source status and unambiguous mode distinctions',()=>{
  const html=read('app.html');
- assert.match(html,/empire-overview\.css\?v=1/);
+ assert.match(html,/empire-overview\.css\?v=2/);
  for(const id of ['appConnectionBadge','appEngine','appMode','appOpenCount','appWinRate','appTrades','appHealthTimestamp','appResultsTimestamp']){
   assert.ok(html.includes('id="'+id+'"'),id);
  }

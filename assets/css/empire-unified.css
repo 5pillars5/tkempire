@@ -156,3 +156,135 @@ body.empire-modern :is(.metric-grid,.stats,.status-grid,.overview-grid){
 /* Long stat values (e.g. "Unavailable", large USDC figures) wrap instead of spilling out of their tile. */
 body.empire-modern :is(.stat,.stat-card,.metric,.proof-card,.status-tile){min-width:0}
 body.empire-modern :is(.stat,.stat-card,.metric,.proof-card,.status-tile) :is(strong,.value,.v){overflow-wrap:anywhere}
+
+/* ═══════════════════════════════════════════════════════════════
+   2026-12 CLEAN LAYER — matches the homepage app (/experience/).
+   Ink-black canvas, graphite surfaces, one gold accent, Manrope.
+   Explanatory copy is removed from view; one legal line lives in
+   the shared footer instead.
+   ═══════════════════════════════════════════════════════════════ */
+@font-face{font-family:"Manrope";src:url("/assets/fonts/manrope-latin.woff2") format("woff2");font-weight:200 800;font-display:swap}
+:root{
+ --emp-bg:#0a0c0f; --emp-surface:#15181d; --emp-surface2:#1b1f25;
+ --emp-border:#2a2e35; --emp-gold:#e3c38b; --emp-gold-lite:#f0d9ae;
+ --emp-text:#f2f3f5; --emp-muted:#9aa1ab; --emp-green:#6cdbad; --emp-red:#ff94a3;
+}
+/* Page-local palettes are remapped to the one system. */
+body.empire-modern{
+ --bg:#0a0c0f;--panel:#15181d;--panel2:#1b1f25;--surface:#15181d;--surface2:#1b1f25;--card:#15181d;
+ --line:#2a2e35;--border:#2a2e35;--edge:#2a2e35;--dark:#0a0c0f;--dark2:#111418;--dark3:#15181d;--dark4:#1b1f25;
+ --text:#f2f3f5;--fg:#f2f3f5;--muted:#9aa1ab;
+ --gold:#e3c38b;--gold2:#f0d9ae;--gold-light:#f0d9ae;
+ --purple:#e3c38b;--purple2:#f0d9ae;--purple-light:#f0d9ae;--blue:#9cc3e6;
+ --green:#6cdbad;--red:#ff94a3;
+}
+body.empire-modern:not(.empire-overview){
+ background:#0a0c0f!important;color:#f2f3f5;
+ font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+ font-feature-settings:"tnum" 1;
+}
+body.empire-modern :is(h1,h2,h3,h4,p,span,div,a,button,input,select,label,td,th,li,small,strong,b){font-family:inherit}
+body.empire-modern :is(code,pre,kbd){font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+/* Headings: confident, no gradient text, no gold half-words. */
+body.empire-modern h1{font-size:clamp(32px,4.6vw,46px)!important;line-height:1.08!important;letter-spacing:-.035em!important;font-weight:750!important;color:#f2f3f5!important;margin-bottom:14px}
+body.empire-modern h1 :is(span,em,b,strong){color:inherit!important;background:none!important;-webkit-text-fill-color:currentColor!important;font-style:normal!important}
+body.empire-modern h2{font-size:clamp(19px,2.1vw,22px)!important;letter-spacing:-.015em!important;font-weight:700!important;color:#f2f3f5}
+body.empire-modern :is([style*="background-clip:text"],[style*="background-clip: text"]){background:none!important;-webkit-text-fill-color:currentColor!important}
+
+/* Small labels: sentence case, quiet, no tracked-out caps. */
+body.empire-modern :is(.eyebrow,.kicker,.section-label,.v3-kicker,.panel-kicker,.label,.k,.metric-label,.stat-label,.card-title,.panel-title,.ops-title,.tag){
+ text-transform:none!important;letter-spacing:0!important;font-weight:650!important;
+}
+body.empire-modern :is(.eyebrow,.kicker,.section-label,.v3-kicker){color:#9aa1ab!important;font-size:13px!important}
+
+/* Surfaces: flat graphite, hairline borders, no glow, no gradient wash. */
+body.empire-modern :is(.panel,.card,.metric,.stat,.stat-card,.status-card,.status-tile,.proof-card,.v3-panel,.v3-metric,.ops-status-card,.dash-card,.info-panel,.position,.summary,.form-panel,.result-card,.link-card,.research-card,.system-tile,.safety-card,.signal-card,.wallet-card,.market-card,.contract-card,.qb){
+ background:#15181d!important;border:1px solid #2a2e35!important;border-radius:16px!important;box-shadow:none!important;
+}
+body.empire-modern :is(.hero,.v3-wrap,.public-hero,section,header,main)[style*="gradient"]{background:transparent!important}
+body.empire-modern :is(.hero,.public-hero,.v3-hero,.page-hero,header.hero){background:transparent!important}
+body.empire-modern :is(.glow,.orb,.blob,.grid-bg,.hero-grid,.scanline,.particles,canvas.bg){display:none!important}
+body.empire-modern :is(.panel,.card) :is(strong,.value,.v,.num){font-variant-numeric:tabular-nums}
+
+/* Buttons: gold primary, outlined secondary. */
+body.empire-modern :is(.btn.primary,.btn-primary,.primary-btn,button.primary,.cta){
+ background:#e3c38b!important;border-color:#e3c38b!important;color:#1a1610!important;box-shadow:none!important;
+}
+body.empire-modern :is(.btn,.btn-secondary,.secondary,button.refresh,.refresh-btn){border-radius:10px!important}
+
+/* Status chips: one quiet style. */
+body.empire-modern :is(.badge,.pill,.chip,.v3-badge,.status-pill,.mode-pill){
+ text-transform:none!important;letter-spacing:0!important;border-radius:999px!important;font-weight:650!important;box-shadow:none!important
+}
+
+/* ── Clutter removed from view ───────────────────────────────── */
+/* Intro paragraphs under page titles */
+body.empire-modern :is(main,.shell,header,.hero,.page-head,.hero-copy) > :is(p.intro,p.lead,p.subtitle,p.description,p.sub)
+,body.empire-modern main > div > :is(p.intro,p.lead,p.subtitle)
+,body.empire-modern div > p.intro
+{display:none!important}
+/* Disclosure / notice / helper / explainer boxes */
+body.empire-modern :is(.disclosure,.notice,.helper,.truth-note,.panel-description,.signal-note,.wallet-explain,.warning,.footnote,.form-hint,.explainer,.caveat,.source-note > p,.genesis-entry,.v3-sub,.genesis-pipeline__note,#cutoffNote,#cohortNote,#fillsNote,#filterHelp,#shareHelp,#favoritesHelp,#weatherHelp,#dataLimit,#listNote,#historyStamp)
+{display:none!important}
+/* Duplicate in-page step switchers (the header already links these pages) */
+body.empire-modern :is(.signal-switch,.wallet-switch){display:none!important}
+/* "How this works" / "What the labels mean" panels */
+body.empire-modern :is(section.panel > .info,section.card.explain,.how-it-works){display:none!important}
+body.empire-modern section.panel:has(> .helper:only-of-type){display:none!important}
+/* Small grey footnote paragraphs under data */
+body.empire-modern :is(main > p.note,main.terminal > p.note,.overview > p.note,.historybar > p.note,section > p.muted,#weatherResearch > p,#weatherResearch > p.muted,section.section > p.desc,div > p.desc,section.section > p.intro,div.panel > p:not([id]))
+{display:none!important}
+/* Page-level legacy blocks */
+body.empire-modern[data-empire-page="dashboard"] :is(.eai-command-center,.view-public){display:none!important}
+body.empire-modern[data-empire-page="research"] :is(.shell > p:not([class]),.section-copy){display:none!important}
+body.empire-modern[data-empire-page="smart-money-signals"] main > p{display:none!important}
+body.empire-modern[data-empire-page="testnet"] main > :is(.note,.actions){display:none!important}
+/* Old per-page footers: the shared footer replaces them. */
+body.empire-modern > footer:not(.tk-foot),body.empire-modern main > footer,body.empire-modern .site-footer{display:none!important}
+/* Eyebrow trails, duplicate quick-link rows and "how it works" panels */
+body.empire-modern :is(.eyebrow,.kicker,.quicklinks,.crumbs,.breadcrumb){display:none!important}
+body.empire-modern section.panel:has(#meaning-title),body.empire-modern section.panel:has(> .info){display:none!important}
+/* Status rows keep the state, drop the explanation */
+body.empire-modern :is(.statusbar,.strip,.statusline,.bar) > span:not([id]):not([class*="pill"]){display:none!important}
+body.empire-modern[data-empire-page="genesis-signals"] :is(#history,.statusbar:has(#paper-health-status),.statusbar:has(#price-feed-status)){display:none!important}
+/* Secondary buttons: quiet outline */
+body.empire-modern :is(button.refresh,#refresh,.refresh-btn,button[id^="refresh"]){background:transparent!important;border:1px solid #30343b!important;color:#f2f3f5!important;border-radius:10px!important;box-shadow:none!important}
+body.empire-modern :is(button.refresh,#refresh,.refresh-btn,button[id^="refresh"]):hover{border-color:#e3c38b!important}
+/* Descriptions directly under page and panel titles */
+body.empire-modern h1 + :is(p,.lead,.subtitle,.intro,.description)
+,body.empire-modern :is(.card,.panel,.section,.sectionhead,.panelhead,.card-head,.panel-head,.section-head) :is(h2,h3) + p
+,body.empire-modern :is(.sectionhead,.panelhead,.card-head,.panel-head,.section-head) > div > p
+{display:none!important}
+body.empire-modern section.source-note:not(#weatherResearch){display:none!important}
+/* Full-bleed pages get the same gutter as the header */
+body.empire-modern main.terminal{max-width:1208px;margin-left:auto!important;margin-right:auto!important;padding-left:24px!important;padding-right:24px!important}
+/* Dashboard: flatten the purple command-center panels */
+body.empire-modern :is(.empire-status-ribbon,.genesis-brain,.ops-panel,.ops-grid,.ops-card,.mission-card,.pipeline-step,.genesis-pipeline__step,.v3-hero > .v3-panel){background:#15181d!important;border-color:#2a2e35!important;box-shadow:none!important}
+body.empire-modern :is(.empire-status-ribbon,.genesis-brain)::before,body.empire-modern :is(.empire-status-ribbon,.genesis-brain)::after{display:none!important}
+/* Decorative glows and purple leftovers */
+body.empire-modern :is(.hero,.manifesto-hero,.public-hero)::before,body.empire-modern :is(.hero-bg,.hero-glow,.bg-lines,.lines){display:none!important}
+body.empire-modern :is(.logo,.manifesto-logo,.nav-logo img){box-shadow:none!important;border-color:#6d5b3c!important}
+body.empire-modern :is(.actions a,.btn.primary,a.primary,.nav-cta){background:#e3c38b!important;border-color:#e3c38b!important;color:#1a1610!important;box-shadow:none!important}
+body.empire-modern .actions a + a{background:transparent!important;border:1px solid #30343b!important;color:#f2f3f5!important}
+body.empire-modern :is(.manifesto-hero,.hero-section){background:transparent!important}
+body.empire-modern :is(.callout,.concept,.key-concept,.mistake,.tip,.insight)[class]{background:#15181d!important;border-color:#2a2e35!important}
+/* Dashboard and other legacy widgets: no tracked caps, no colored washes */
+body.empire-modern :is([class*="kicker"],[class*="eyebrow"],[class*="-label"],[class*="label-"],.mini-label,.ops-title,.mission-label,.v3-metric span){text-transform:none!important;letter-spacing:0!important}
+body.empire-modern[data-empire-page="dashboard"] :is([class*="ops"],[class*="mission"],[class*="pipeline"],[class*="freshness"],[class*="ribbon"],.card,.v3-metric){background-image:none!important;background-color:#15181d!important;border-color:#2a2e35!important;box-shadow:none!important}
+body.empire-modern[data-empire-page="dashboard"] .ops-title{color:#f2f3f5!important}
+body.empire-modern[data-empire-page="portfolio"] :is(.links a,.nav-links a,main > .actions a,main > div:last-of-type a){background:transparent!important;border:1px solid #30343b!important;color:#f2f3f5!important}
+/* Inner data boxes, tabs and inputs: same graphite system */
+body.empire-modern :is(.market-quote,.paper-pnl,.levels-locked){background:#111418!important;border-color:#2a2e35!important}
+body.empire-modern :is(.market-quote,.paper-pnl) small{color:#9aa1ab!important}
+body.empire-modern .view-tabs button{background:transparent!important;border-color:#30343b!important;color:#a9b0ba!important;box-shadow:none!important}
+body.empire-modern .view-tabs button[aria-pressed="true"]{border-color:#e3c38b!important;color:#e3c38b!important;background:rgba(227,195,139,.07)!important}
+body.empire-modern :is(input[type="text"],input[type="search"],input[type="number"],input:not([type]),select,textarea){background:#111418!important;border:1px solid #30343b!important;color:#f2f3f5!important;border-radius:10px!important}
+body.empire-modern :is(input,select,textarea):focus{border-color:#e3c38b!important}
+body.empire-modern :is(.feed-message,.panel-note,.section-note){display:none!important}
+@media(max-width:620px){
+ body.empire-modern .quote-board{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+ body.empire-modern .quote-board .qb{padding:11px 10px!important}
+ body.empire-modern .quote-board small{font-size:10px!important}
+ body.empire-modern .quote-board strong{font-size:15px!important}
+}
