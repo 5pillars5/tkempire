@@ -4,12 +4,7 @@
       "ci-ui-verification-fix-20261204": false
     }
   },
-  "rewrites": [
-    {
-      "source": "/",
-      "destination": "/experience/index.html"
-    }
-  ],
+  "rewrites": [],
   "headers": [
     {
       "source": "/(.*)",
@@ -71,6 +66,11 @@
   ],
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)data/**' ':(exclude)stats.json'",
   "redirects": [
+    {
+      "source": "/",
+      "destination": "/experience/index.html",
+      "permanent": false
+    },
     {
       "source": "/coinbase-predictions.html",
       "destination": "/kalshi-predictions.html",
