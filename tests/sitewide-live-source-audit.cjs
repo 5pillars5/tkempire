@@ -9,7 +9,21 @@ const age=v=>{if(typeof v!=='string')return null;const n=Date.parse(v);return Nu
 async function req(path,method='GET'){
  const url=BASE+path;
  try{
-   const r=await fetch(url,{method,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(14000),headers:{Accept:'application/json, text/html'}});
+   const options={method,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(14000),headers:{Accept:'application/json, text/html'}};
+   let r;
+   if(path==='/'&&method==='GET'){
+     // Production's configured homepage redirect is the only permitted redirect.
+     const first=await fetch(url,{...options,redirect:'manual'});
+     if(first.status===307){
+       const location=first.headers.get('location');
+       if(!location||new URL(location,url).href!==BASE+'/experience/index.html'){
+         errs.push('UNEXPECTED_HOME_REDIRECT');return;
+       }
+       if(first.body)await first.body.cancel();
+       r=await fetch(BASE+'/experience/index.html',options);
+       console.log('HOME_REDIRECT_VERIFIED','/experience/index.html');
+     }else r=first;
+   }else r=await fetch(url,options);
    const contentType=(r.headers.get('content-type')||'').split(';')[0];
    if(!okCode.has(r.status))errs.push('UNEXPECTED_HTTP_'+path+'_'+r.status);
    const text=await r.text();
