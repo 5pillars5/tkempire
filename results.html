@@ -106,18 +106,33 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
   </div>
 
   <section aria-labelledby="aggregate-title">
-    <h2 id="aggregate-title" class="panel-heading">Reported paper-validation results</h2>
-    <p class="panel-description">Paper validation sample · Source: Genesis paper research API</p>
+    <h2 id="aggregate-title" class="panel-heading">Source-reported validation results</h2>
+    <p class="panel-description">Historical mode not independently established · Source: Genesis status API</p>
     <div class="metric-grid" style="margin-top:14px">
       <div class="metric"><span class="metric-label">Win rate</span><strong class="metric-value gold" id="statWR">—</strong><span class="metric-sub">Historical aggregate</span></div>
       <div class="metric"><span class="metric-label">Completed trades</span><strong class="metric-value" id="statTotal">—</strong><span class="metric-sub">Source-reported outcomes</span></div>
       <div class="metric"><span class="metric-label">Open paper trades</span><strong class="metric-value purple" id="statOpen">—</strong><span class="metric-sub">Separate live health count</span></div>
-      <div class="metric"><span class="metric-label">Wins</span><strong class="metric-value green" id="statWins">—</strong><span class="metric-sub">Completed paper outcomes</span></div>
-      <div class="metric"><span class="metric-label">Losses</span><strong class="metric-value red" id="statLoss">—</strong><span class="metric-sub">Completed paper outcomes</span></div>
+      <div class="metric"><span class="metric-label">Wins</span><strong class="metric-value green" id="statWins">—</strong><span class="metric-sub">Source-reported outcomes</span></div>
+      <div class="metric"><span class="metric-label">Losses</span><strong class="metric-value red" id="statLoss">—</strong><span class="metric-sub">Source-reported outcomes</span></div>
       <div class="metric"><span class="metric-label">Aggregate P&amp;L</span><strong class="metric-value" id="statPnl">—</strong><span class="metric-sub">Source units; not an account balance</span></div>
     </div>
   </section>
 
+<section class="panel" id="reconciled-history" aria-labelledby="reconciled-history-title" style="margin:16px 0;padding:16px">
+  <h2 id="reconciled-history-title">Reconciled historical outcomes</h2>
+  <p>Historical execution mode and P&amp;L denomination are unverified. These records are not verified paper or live returns.</p>
+  <div class="metric-grid metrics" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div><div>Win rate</div><strong data-reconciled="rate">—</strong></div>
+    <div><div>Reconciled trades</div><strong data-reconciled="reconciled_count">—</strong></div>
+    <div><div>Wins</div><strong data-reconciled="wins">—</strong></div>
+    <div><div>Losses</div><strong data-reconciled="losses">—</strong></div>
+    <div><div>Breakeven</div><strong data-reconciled="breakeven">—</strong></div>
+    <div><div>Excluded</div><strong data-reconciled="excluded_count">—</strong></div>
+    <div><div>Recorded closures</div><strong data-reconciled="total_closed_count">—</strong></div>
+  </div>
+  <p data-reconciled="status" role="status">Checking approved summary…</p>
+  <p>Separate from the source-reported aggregate and verified paper history; samples may overlap. Do not add these totals together.</p>
+</section>
   <section class="panel" aria-labelledby="recent-title">
     <div class="panel-inner">
       <h2 id="recent-title" class="panel-heading">Recent verified paper closes</h2>
@@ -132,7 +147,7 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
   <section class="panel" aria-labelledby="composition-title">
     <div class="panel-inner">
       <h2 id="composition-title" class="panel-heading">Outcome composition</h2>
-      <p class="panel-description">A factual breakdown of completed paper results, not a simulated equity curve.</p>
+      <p class="panel-description">A breakdown of source-reported outcomes; historical mode not independently established.</p>
       <div class="composition">
         <span class="win" id="composition-wins">Wins —</span>
         <span class="loss" id="composition-losses">Losses —</span>
@@ -232,7 +247,7 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
     $('ratio-win').style.width = (trades>0?(100*wins/trades):0)+'%';
     $('ratio-loss').style.width = (trades>0?(100*losses/trades):0)+'%';
     $('ratio-other').style.width = (trades>0?(100*(trades-wins-losses)/trades):0)+'%';
-    $('ratio-track').setAttribute('aria-label', wins+' wins, '+losses+' losses and '+(trades-wins-losses)+' other or unclassified outcomes across '+trades+' recorded paper trades');
+    $('ratio-track').setAttribute('aria-label', wins+' wins, '+losses+' losses and '+(trades-wins-losses)+' other or unclassified outcomes across '+trades+' source-reported trades');
     set('aggregate-timestamp','Snapshot refreshed '+at(d.updated_at)+' · sample dates not published');
     return true;
   }
@@ -399,5 +414,6 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
 </script>
 <script src="/assets/js/site-tabs.js?v=10" defer></script>
 <script src="/assets/js/empire-unified.js?v=5" defer></script>
+<script src="/assets/js/reconciled-history.js?v=1" defer></script>
 </body>
 </html>
