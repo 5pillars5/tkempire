@@ -1,0 +1,37 @@
+body{margin:0;background:#080d18;color:#e5edf8;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#sportsMain{max-width:1200px;margin:0 auto;padding:clamp(16px,4vw,48px);box-sizing:border-box}
+#sportsMain *{box-sizing:border-box}
+#sportsMain [hidden]{display:none!important}
+#sportsMain h1{font-size:clamp(2rem,5vw,3.6rem);letter-spacing:-.05em;margin:.35rem 0;font-weight:750}
+#sportsMain h1 span{color:#f0c66b}
+#sportsMain h2{font-size:1.15rem;margin:0 0 .7rem}
+#sportsMain h3{font-size:1rem;margin:0 0 .5rem}
+#sportsMain p{line-height:1.5}
+#sportsMain a{color:#f0c66b;overflow-wrap:anywhere}
+.sport-eyebrow{font-size:.72rem;letter-spacing:.18em;color:#f0c66b;font-weight:700}
+.sport-lead{color:#aabbd1;max-width:720px;font-size:1rem}
+.sport-overview,.sport-source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+.sport-overview article,.sport-source-grid article,.sport-card,.sport-panel{border:1px solid #27374c;background:#0e1726;border-radius:14px;padding:16px;min-width:0}
+.sport-overview strong{font-size:2rem;display:block;color:#f0c66b;font-variant-numeric:tabular-nums}
+.sport-overview span,.sport-note,.sport-card .sport-meta{color:#aabbd1;font-size:.86rem}
+.sport-overview p{color:#bac8d9;font-size:.8rem;margin-bottom:0;overflow-wrap:anywhere}
+.sport-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:16px 0}
+.sport-controls label{display:flex;flex-direction:column;gap:6px;color:#aabbd1;font-size:.82rem;flex:1 1 200px}
+.sport-controls input,.sport-controls select,.sport-controls button{min-height:44px;border:1px solid #33435d;border-radius:8px;background:#101b2b;color:#e5edf8;font:inherit;padding:10px;max-width:100%}
+.sport-controls button{background:#f0c66b;color:#101722;border-color:#f0c66b;font-weight:700;cursor:pointer}
+.sport-controls button:disabled{opacity:.55;cursor:default}
+.sport-panel{margin:16px 0}
+.sport-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sport-card{background:#111e30;overflow-wrap:anywhere}
+.sport-card h3{line-height:1.35}
+.sport-card p{margin:.35rem 0}
+.sport-card details{border-top:1px solid #29384d;margin-top:12px;padding-top:10px}
+.sport-card summary{cursor:pointer;color:#f0c66b;font-size:.85rem}
+.sport-card .sport-market{padding:10px 0;border-bottom:1px solid #29384d;font-size:.86rem}
+.sport-card .sport-market:last-child{border:0}
+.sport-card .sport-score{font-weight:700;color:#e5edf8}
+.sport-source-grid{margin-bottom:0}
+.sport-source-grid p{font-size:.86rem;color:#aabbd1}
+#sportFilterStatus{font-size:.85rem;color:#aabbd1}
+@media(max-width:760px){.sport-rows,.sport-source-grid{grid-template-columns:1fr}.sport-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.sport-overview article:last-child{grid-column:1/-1}.sport-panel{padding:12px}.sport-card{padding:13px}}
+@media(max-width:420px){.sport-controls button{width:100%}.sport-overview article{padding:12px}}
