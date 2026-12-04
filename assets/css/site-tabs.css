@@ -1,119 +1,95 @@
-/* TK Empire site navigation: top bar, "All pages" menu, breadcrumb + section tabs, live strip.
-   Built by /assets/js/site-tabs.js from one shared site map. */
-.empire-global-nav,.empire-global-nav *,.tk-rail,.tk-rail *{box-sizing:border-box}
+/* TK Empire shared header, "More" menu, live ticker and footer.
+   Matches the homepage app header (/experience/). Built by /assets/js/site-tabs.js. */
+@font-face{font-family:"Manrope";src:url("/assets/fonts/manrope-latin.woff2") format("woff2");font-weight:200 800;font-display:swap}
+.empire-global-nav,.empire-global-nav *,.tk-foot,.tk-foot *{box-sizing:border-box}
 
-/* ── Top bar ───────────────────────────────────────────── */
-.empire-global-nav{position:sticky!important;top:0!important;left:auto!important;right:auto!important;height:auto!important;z-index:1200!important;width:100%;padding:0!important;margin:0!important;background:rgba(7,14,26,.97)!important;backdrop-filter:blur(18px);border-bottom:1px solid rgba(164,184,212,.15)!important}
-.empire-global-nav__inner{position:relative;width:min(1320px,calc(100% - 32px));min-height:68px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:8px 0}
-.empire-global-nav__brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:0 0 auto;margin-right:auto}
-.empire-global-nav__brand img{width:40px!important;height:40px!important;border-radius:9px;object-fit:cover;border:1px solid rgba(231,182,92,.45)}
-.empire-global-nav__brand span{color:#fff;font:900 13px/1 system-ui,sans-serif;letter-spacing:.08em}
-.empire-global-nav__brand small{display:block;color:#e8c17b;font-size:9px;letter-spacing:.15em;margin-top:4px}
+/* ── Header ─────────────────────────────────────────────── */
+.empire-global-nav{position:sticky!important;top:0!important;left:auto!important;right:auto!important;height:auto!important;z-index:1200!important;width:100%;padding:0!important;margin:0!important;background:rgba(10,12,15,.92)!important;backdrop-filter:saturate(140%) blur(16px);border-bottom:1px solid #23262c!important;font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif}
+.empire-global-nav__inner{position:relative;max-width:1208px;min-height:72px;margin:0 auto;display:flex;align-items:center;gap:18px;padding:12px 24px}
+.empire-global-nav__brand{display:flex;align-items:center;gap:11px;margin-right:auto;text-decoration:none;white-space:nowrap}
+.empire-global-nav__brand img{width:40px!important;height:40px!important;border-radius:10px;object-fit:cover;border:1px solid #6d5b3c}
+.empire-global-nav__brand span{color:#e3c38b;font-size:15px;font-weight:800;letter-spacing:.11em}
 
-/* Section links (wide screens). The section you are in is underlined in gold. */
-.empire-global-nav__quick{display:flex;align-items:center;gap:2px}
-.empire-global-nav__quick-link{position:relative;padding:10px 13px;border-radius:9px;color:#b9cbe0!important;text-decoration:none;font:700 13px/1 system-ui,sans-serif;white-space:nowrap}
-.empire-global-nav__quick-link:hover{color:#fff!important;background:#17283b}
-.empire-global-nav__quick-link.is-current{color:#fff!important}
-.empire-global-nav__quick-link.is-current::after{content:"";position:absolute;left:13px;right:13px;bottom:2px;height:2px;border-radius:2px;background:#e9bb71}
+.empire-global-nav__quick{display:flex;align-items:center;gap:4px}
+.empire-global-nav__quick-link{display:flex;align-items:center;gap:8px;min-height:44px;padding:9px 14px;border-radius:10px;color:#a9b0ba!important;text-decoration:none;font-size:15px;font-weight:650}
+.empire-global-nav__quick-link svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.empire-global-nav__quick-link:hover{color:#f2f3f5!important;background:#16191e}
 
-/* Gold Genesis Signals shortcut — always one tap away. */
 .empire-global-nav__shortcut{display:none}
-.empire-global-nav__shortcut{display:inline-flex;align-items:center;min-height:40px;margin-left:8px;padding:9px 13px;border:1px solid #6b5530;border-radius:9px;background:#1a160e;color:#ffe1a8!important;text-decoration:none;font:800 12.5px/1 system-ui,sans-serif;white-space:nowrap}
-.empire-global-nav__shortcut:hover{border-color:#e9bb71}
-.empire-global-nav__shortcut[aria-current="page"]{border-color:#e9bb71;background:#2a210f}
 
-/* "All pages" / "Menu" button */
-.empire-global-nav__toggle{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:9px 14px;border:1px solid #41546b;border-radius:9px;background:#17283b;color:#f8e7c8;font:800 13px/1 system-ui,sans-serif;cursor:pointer}
-.empire-global-nav__toggle::after{content:"";width:7px;height:7px;margin-top:-4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
-.empire-global-nav__toggle[aria-expanded="true"]{background:#283a4e;border-color:#e0bc7b}
-.empire-global-nav__toggle[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:3px}
-.empire-global-nav__toggle:hover{border-color:#deb66f}
-.empire-global-nav__toggle-narrow{display:none}
+.empire-global-nav__toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 14px;border:1px solid #30343b;border-radius:10px;background:transparent;color:#f2f3f5;font:650 15px/1 "Manrope",system-ui,sans-serif;cursor:pointer}
+.empire-global-nav__toggle::after{content:"+";color:#e3c38b;font-size:19px;font-weight:500;line-height:1}
+.empire-global-nav__toggle[aria-expanded="true"]::after{content:"\2212"}
+.empire-global-nav__toggle:hover{border-color:#e3c38b}
+.empire-global-nav a:focus-visible,.empire-global-nav__toggle:focus-visible{outline:3px solid #e3c38b;outline-offset:3px}
 
-.empire-global-nav a:focus-visible,.empire-global-nav__toggle:focus-visible,.tk-rail a:focus-visible{outline:2px solid #fcd34d;outline-offset:3px}
+/* ── Live ticker (the one bit of motion) ─────────────────── */
+.tk-ticker{display:inline-flex;align-items:center;gap:9px;height:36px;padding:0 13px 0 11px;border:1px solid #2b2f36;border-radius:999px;background:#111418;font:600 13px/1 "Manrope",system-ui,sans-serif;color:#f2f3f5;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tk-ticker__dot{position:relative;width:7px;height:7px;border-radius:50%;background:#6cdbad;flex:0 0 7px}
+.tk-ticker__dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid #6cdbad;opacity:0;animation:tk-ping 2.4s cubic-bezier(.2,.6,.3,1) infinite}
+.tk-ticker[data-state="stale"] .tk-ticker__dot{background:#6b717b}
+.tk-ticker[data-state="stale"] .tk-ticker__dot::after{animation:none}
+.tk-ticker__window{display:block;overflow:hidden;height:18px;min-width:96px}
+.tk-ticker__item{display:flex;align-items:center;gap:7px;height:18px;transition:transform .22s ease,opacity .22s ease}
+.tk-ticker__item b{color:#e3c38b;font-weight:800;letter-spacing:.02em}
+.tk-ticker__item span{transition:color .6s ease}
+.tk-ticker__item[data-move="up"] span{color:#6cdbad}
+.tk-ticker__item[data-move="down"] span{color:#ff94a3}
+.tk-ticker__item.is-out{transform:translateY(-100%);opacity:0}
+.tk-ticker__item.is-in{transform:translateY(100%);opacity:0;transition:none}
+@keyframes tk-ping{0%{transform:scale(.6);opacity:.9}80%,100%{transform:scale(1.9);opacity:0}}
 
-/* ── "All pages" menu: every page, grouped by section, with a plain description ── */
-.empire-global-nav__links{display:none;position:absolute;top:calc(100% + 1px);right:0;width:min(1080px,calc(100vw - 32px));max-height:min(80dvh,720px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#41546b #0d192a;padding:18px;z-index:1500;background:#0d192a;border:1px solid #30465d;border-radius:0 0 18px 18px;box-shadow:0 24px 65px #000a}
-.empire-global-nav__links.is-open{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.empire-global-nav__home{grid-column:1/-1;justify-self:start;padding:6px 10px;border-radius:8px;color:#a9bdd2!important;text-decoration:none;font:700 12px/1 system-ui,sans-serif}
-.empire-global-nav__home:hover{color:#fff!important;background:#17283b}
-.empire-global-nav__group{display:flex;flex-direction:column;min-width:0;gap:2px;padding:12px;border:1px solid rgba(150,175,207,.12);border-radius:12px;background:rgba(255,255,255,.015)}
-.empire-global-nav__group.is-current-section{border-color:rgba(233,187,113,.35);background:rgba(233,187,113,.035)}
-.empire-global-nav__group-title{font:800 11px/1.4 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#e9ba6b;padding:2px 8px 0}
-.empire-global-nav__group-summary{margin:3px 8px 8px;color:#8fa4ba;font:500 11.5px/1.45 system-ui,sans-serif}
-.empire-global-nav__link{display:flex;flex-direction:column;gap:3px;padding:9px 10px;border:1px solid transparent;border-radius:9px;color:#e3edf8!important;text-decoration:none}
-.empire-global-nav__link-label{font:700 13.5px/1.25 system-ui,sans-serif}
-.empire-global-nav__link-desc{color:#8fa4ba;font:500 11.5px/1.35 system-ui,sans-serif}
-.empire-global-nav__link:hover{background:#1b2d44;border-color:#385775}
-.empire-global-nav__link.is-active{background:#28394c;border-color:#dcaf67}
-.empire-global-nav__link.is-active .empire-global-nav__link-label::after{content:" \2022  you are here";color:#e9bb71;font-size:10.5px;font-weight:700}
+/* ── "More" menu: page names only ────────────────────────── */
+.empire-global-nav__links{display:none;position:absolute;top:calc(100% - 4px);right:24px;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain;padding:22px;z-index:1500;background:#15181d;border:1px solid #30343b;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.empire-global-nav__links.is-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 26px}
+.empire-global-nav__group{display:flex;flex-direction:column;min-width:0}
+.empire-global-nav__group-title{margin:0 0 4px;color:#e3c38b;font-size:13px;font-weight:700}
+.empire-global-nav__link{display:flex;align-items:center;min-height:42px;padding:8px 0;border-bottom:1px solid #262a30;color:#e7e9ec!important;text-decoration:none;font-size:15px;font-weight:550}
+.empire-global-nav__link:last-child{border-bottom:0}
+.empire-global-nav__link:hover{color:#e3c38b!important}
+.empire-global-nav__link.is-active{color:#e3c38b!important;font-weight:700}
 
-/* ── Breadcrumb + section tabs (every page except Home) ───────────── */
-.tk-rail{position:relative;z-index:1000;background:#0b1626;border-bottom:1px solid #1f3247;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.tk-rail__top,.tk-rail__tabs{width:min(1320px,calc(100% - 32px));margin:0 auto}
-.tk-rail__top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0 4px}
-.tk-rail__crumbs ol{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin:0;padding:0;list-style:none;font-size:12.5px}
-.tk-rail__crumbs li{display:flex;align-items:center;color:#8fa4ba}
-.tk-rail__crumbs li+li::before{content:"\203A";margin:0 9px;color:#58708a;font-size:15px;line-height:1}
-.tk-rail__crumbs a{color:#a9bdd2;text-decoration:none;font-weight:600}
-.tk-rail__crumbs a:hover{color:#fff;text-decoration:underline}
-.tk-rail__crumbs [aria-current]{color:#fff;font-weight:800}
-.tk-rail__mode{padding:5px 9px;border:1px solid #5a4523;border-radius:999px;background:#17130b;color:#ffe1a8;font-size:10px;font-weight:800;letter-spacing:.07em;white-space:nowrap}
-.tk-rail__mode[data-type="research"]{color:#b4daf6;background:#142d41;border-color:#3b6986}
-.tk-rail__mode[data-type="testnet"]{color:#b4efdf;background:#18362f;border-color:#427d6a}
-.tk-rail__mode[data-type="about"]{color:#cfd9e6;background:#17283b;border-color:#3a5068}
-.tk-rail__tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-top:4px}
-.tk-rail__tabs::-webkit-scrollbar{display:none}
-.tk-rail__tab{flex:0 0 auto;padding:10px 12px 12px;border-bottom:2px solid transparent;color:#a9bdd2;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap}
-.tk-rail__tab:hover{color:#fff;border-bottom-color:#3a5068}
-.tk-rail__tab.is-current{color:#fff;border-bottom-color:#e9bb71}
-/* The old per-page rail is replaced by .tk-rail. */
-.empire-section-rail{display:none!important}
+/* Dashboard status nodes are updated by script but not shown in the header. */
+.empire-global-nav__status{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* ── Live strip ─────────────────────────────────────────── */
-.genesis-live-strip{position:relative;z-index:1100;background:#0a1422;border-bottom:1px solid #1f3247;color:#a9bdd2;font:600 10px/1.4 system-ui,sans-serif}
-.genesis-live-strip__inner{width:min(1320px,calc(100% - 32px));margin:auto;min-height:34px;padding:8px 0;display:flex;align-items:center;gap:10px;overflow-x:auto;white-space:nowrap}
-.genesis-live-strip b{color:#e9bb71;letter-spacing:.13em}.genesis-live-strip strong{color:#f5c542}
-.gls-dot{width:7px;height:7px;border-radius:50%;background:#00e5a0;box-shadow:0 0 10px #00e5a0;flex:0 0 auto}
-.gls-quotes{display:inline-flex;align-items:center;gap:12px;margin-left:auto;padding-left:12px;border-left:1px solid #1f3247}
-.gls-quotes em{font-style:normal;color:#e9bb71;font-weight:800}
-.gls-quote{color:#e6eef8;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* The old wordy live strip and breadcrumb rail are retired; the ticker replaces them. */
+.genesis-live-strip,.tk-rail,.empire-section-rail{display:none!important}
 
-/* Dashboard status nodes kept inside the nav */
-.empire-global-nav__status{display:flex;justify-content:flex-end;gap:12px;align-items:center;flex-wrap:wrap;width:min(1320px,calc(100% - 32px));max-width:100%;margin:-3px auto 5px;color:#a7a7bd;font:600 11px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
-.empire-global-nav__status > *{max-width:100%;min-width:0}
+/* ── Footer ─────────────────────────────────────────────── */
+.tk-foot{border-top:1px solid #23262c;margin-top:48px;font-family:"Manrope",system-ui,sans-serif}
+.tk-foot__inner{max-width:1208px;margin:0 auto;padding:22px 24px 30px;display:flex;gap:10px 24px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
+.tk-foot__brand{color:#e3c38b;font-size:13px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
+.tk-foot__legal{color:#8a919b;font-size:13px;line-height:1.5;max-width:68ch}
 
-/* ── Tablets ────────────────────────────────────────────── */
+/* ── Tablets ─────────────────────────────────────────────── */
 @media(max-width:1120px){
-  .empire-global-nav__inner{width:100%;min-height:62px;padding:9px 14px;gap:8px}
-  .empire-global-nav__quick{display:none}
-  .empire-global-nav__shortcut{display:inline-flex;margin-left:0}
-  .empire-global-nav__toggle-wide{display:none}
-  .empire-global-nav__toggle-narrow{display:inline}
-  .empire-global-nav__links{left:0;right:0;width:100vw;max-height:calc(100dvh - 66px);border-radius:0 0 16px 16px;padding:12px}
-  .empire-global-nav__links.is-open{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .empire-global-nav__status{width:100%;justify-content:center;padding:2px 10px 5px;gap:8px}
-  .genesis-live-strip__inner{width:100%;padding:7px 14px;white-space:normal;flex-wrap:wrap}
-  .gls-quotes{margin-left:0;padding-left:0;border-left:0;flex-wrap:wrap;row-gap:2px}
-  .tk-rail__top,.tk-rail__tabs{width:100%;padding-left:14px;padding-right:14px}
+  .empire-global-nav__inner{gap:12px;padding:10px 18px}
+  .empire-global-nav__quick-link{padding:9px 10px}
 }
 
-/* ── Phones ─────────────────────────────────────────────── */
-@media(max-width:620px){
-  .empire-global-nav__inner{gap:7px}
-  .empire-global-nav__brand img{width:34px!important;height:34px!important}
-  .empire-global-nav__brand span{font-size:11px}
-  .empire-global-nav__brand small{letter-spacing:.07em;font-size:7px}
-  .empire-global-nav__shortcut{font-size:11px;padding:8px 9px}
-  .empire-global-nav__toggle{font-size:12px;padding:9px 11px}
-  .empire-global-nav__links.is-open{grid-template-columns:1fr}
-  .empire-global-nav__link{padding:11px 10px}
-  .empire-global-nav__link-desc{font-size:11px}
-  .tk-rail__top{padding-top:10px}
-  .tk-rail__crumbs ol{font-size:12px}
-  .tk-rail__mode{display:none}
-  .tk-rail__tab{padding:9px 10px 11px;font-size:12.5px}
+/* ── Phones: primary links move to a bottom tab bar ─────── */
+@media(max-width:760px){
+  /* backdrop-filter would trap the fixed tab bar inside the header */
+  .empire-global-nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#0a0c0f!important}
+  .empire-global-nav__inner{min-height:64px;padding:10px 16px;gap:10px}
+  .empire-global-nav__brand img{width:36px!important;height:36px!important}
+  .empire-global-nav__brand span{font-size:14px}
+  .empire-global-nav__quick{position:fixed;left:0;right:0;bottom:0;z-index:1300;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:#111418;border-top:1px solid #262a30;padding:5px 6px calc(5px + env(safe-area-inset-bottom,0px))}
+  .empire-global-nav__quick-link{flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:6px 2px;font-size:12.5px}
+  .empire-global-nav__quick-link svg{width:22px;height:22px}
+  .empire-global-nav__links{position:fixed;top:66px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 150px);padding:18px}
+  .tk-ticker{height:32px;padding:0 10px 0 9px;font-size:12px}
+  .tk-ticker__window{min-width:84px}
+  .tk-foot__inner{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 }
-@media(max-width:380px){.empire-global-nav__brand span{display:none}}
-@media(prefers-reduced-motion:reduce){.empire-global-nav *,.tk-rail *{transition:none!important}}
+@media(max-width:620px){
+  .empire-global-nav__links.is-open{grid-template-columns:1fr 1fr;gap:16px 18px}
+}
+@media(max-width:400px){
+  .empire-global-nav__brand span{display:none}
+  .empire-global-nav__links.is-open{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  .tk-ticker__dot::after{animation:none}
+  .tk-ticker__item,.tk-ticker__item span{transition:none}
+}

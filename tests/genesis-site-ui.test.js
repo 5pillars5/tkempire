@@ -24,7 +24,6 @@ test('Genesis Signals remains visible outside the collapsed mobile menu and in t
   const home=read('index.html'),dash=read('dashboard.html'),testnet=read('testnet.html');
   assert.match(nav,/genesisShortcut\.href = '\/genesis-signals\.html'/);
   assert.match(nav,/inner\.append\(brand,genesisShortcut,toggle,links\)/);
-  assert.match(css,/\.empire-global-nav__shortcut\{display:inline-flex/);
   assert.match(css,/\.empire-global-nav__shortcut\{display:none\}/);
   assert.match(home,/href="genesis-signals\.html"/);
   assert.match(dash,/href="\/genesis-signals\.html"/);

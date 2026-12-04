@@ -51,3 +51,15 @@ body.empire-overview footer{margin-top:25px}
 @media(max-width:800px){body.empire-overview .mission-grid{grid-template-columns:1fr}body.empire-overview .mission small{min-height:0}body.empire-overview .ux-duo{grid-template-columns:1fr}body.empire-overview .overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){body.empire-overview main{width:calc(100% - 28px);padding-top:26px}body.empire-overview .overview-head{align-items:flex-start}body.empire-overview .metric{padding:15px}body.empire-overview .metric strong{font-size:25px}body.empire-overview .intro-callout{padding:17px}body.empire-overview .ux-links{grid-template-columns:1fr}body.empire-overview .ux-panel{padding:17px}body.empire-overview .source-band{flex-direction:column;align-items:flex-start}body.empire-overview .mission{padding:18px}}
 @media(prefers-reduced-motion:reduce){body.empire-overview *{animation:none!important;transition:none!important}}
+
+/* 2026-12 clean layer: same system as the homepage app. */
+@font-face{font-family:"Manrope";src:url("/assets/fonts/manrope-latin.woff2") format("woff2");font-weight:200 800;font-display:swap}
+body.empire-overview{--bg:#0a0c0f;--panel:#15181d;--line:#2a2e35;--muted:#9aa1ab;--gold:#e3c38b;--green:#6cdbad;background:#0a0c0f!important;color:#f2f3f5;font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;font-feature-settings:"tnum" 1}
+body.empire-overview main{width:min(1160px,calc(100% - 48px))}
+body.empire-overview :is(.eyebrow,.lead,.intro-callout,.mode-guide,.honesty-note,.source-band,.section-title,.mission-kicker,.telegram-body p,.ux-heading p,.metric > span:not([id]),.mission p,.ux-panel:has(.mode-guide),.ux-panel.telegram){display:none!important}
+body.empire-overview .metric small{display:block;color:#9aa1ab;font-size:13px;text-transform:none;letter-spacing:0}
+body.empire-overview h1{font-size:clamp(32px,4.6vw,46px);letter-spacing:-.035em;font-weight:750}
+body.empire-overview h1 :is(span,em,b){color:inherit!important;background:none!important;-webkit-text-fill-color:currentColor!important}
+body.empire-overview .overview-head{border-bottom:0;padding-bottom:0}
+body.empire-overview :is(.metric,.ux-panel,.mission,.telegram-link,.ux-section){background:#15181d!important;border:1px solid #2a2e35!important;border-radius:16px!important;box-shadow:none!important}
+body.empire-overview :is(.api-pill,.mode-chip){border-radius:999px;letter-spacing:0;text-transform:none}
