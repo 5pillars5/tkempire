@@ -4,7 +4,12 @@
       "ci-ui-verification-fix-20261204": false
     }
   },
-  "rewrites": [],
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/experience/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -51,6 +56,15 @@
         {
           "key": "Cache-Control",
           "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
         }
       ]
     }
