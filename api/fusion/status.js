@@ -47,11 +47,9 @@ async function boundedJson(response) {
 async function handler(req,res) {
   const unavailable=(code,status)=>send(res,code,{schema_version:1,component:"FUSION",status,research_only:true,trading_authorized:false,strategy_promotion:false});
   if(req.method!=="GET") {res.setHeader("Allow","GET");return unavailable(405,"METHOD_NOT_ALLOWED");}
-  const secret=process.env.GENESIS_STATUS_TOKEN;
-  const user=process.env.GENESIS_STATUS_USERNAME||"tkempire-site";
-  if(process.env.GENESIS_STATUS_URL!=="https://api.tkempire.io/internal/genesis/health" ||
-    typeof secret!=="string"||secret.length<32||secret.length>256||/[\r\n]/.test(secret)||
-    !["tkempire-site","tkempire-prod"].includes(user)) return unavailable(503,"NOT_CONFIGURED");
+  const secret=process.env.FUSION_STATUS_TOKEN;
+  const user="tkempire-fusion-site";
+  if(typeof secret!=="string"||!(/^[a-f0-9]{64}$/).test(secret)) return unavailable(503,"NOT_CONFIGURED");
   try {
     const response=await fetch("https://api.tkempire.io/internal/fusion/status",{
       method:"GET",cache:"no-store",redirect:"error",

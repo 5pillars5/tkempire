@@ -13,16 +13,14 @@ test('Fusion endpoint fails closed and strips private fields',async()=>{
   }
   try{
     Date.now=()=>now;
-    process.env.GENESIS_STATUS_URL='https://api.tkempire.io/internal/genesis/health';
-    process.env.GENESIS_STATUS_TOKEN='x'.repeat(40);
-    process.env.GENESIS_STATUS_USERNAME='tkempire-site';
+    process.env.FUSION_STATUS_TOKEN='a'.repeat(64);
     let calls=0;
     let body=fixture;
     global.fetch=async (url,options)=>{
       calls++;
       assert.equal(url,'https://api.tkempire.io/internal/fusion/status');
       assert.equal(options.redirect,'error');
-      assert.match(options.headers.Authorization,/^Basic /);
+      assert.equal(options.headers.Authorization,'Basic '+Buffer.from('tkempire-fusion-site:'+ 'a'.repeat(64)).toString('base64'));
       return new Response(JSON.stringify(body),{status:200});
     };
     assert.equal((await run('POST')).code,405);
@@ -40,11 +38,13 @@ test('Fusion endpoint fails closed and strips private fields',async()=>{
     body={...fixture,private_field:'x'.repeat(9000)};assert.equal((await run()).code,502);
     global.fetch=async()=>new Response('',{status:401});
     assert.equal((await run()).code,502);
-    delete process.env.GENESIS_STATUS_TOKEN;
+    process.env.FUSION_STATUS_TOKEN='invalid';
+    assert.equal((await run()).code,503);
+    delete process.env.FUSION_STATUS_TOKEN;
     assert.equal((await run()).code,503);
   } finally{
     global.fetch=saved.fetch;Date.now=saved.now;
-    for(const k of ['GENESIS_STATUS_URL','GENESIS_STATUS_TOKEN','GENESIS_STATUS_USERNAME']){
+    for(const k of ['FUSION_STATUS_TOKEN']){
       if(k in saved.env)process.env[k]=saved.env[k];else delete process.env[k];
     }
   }
