@@ -42,8 +42,8 @@ h1{font-size:clamp(32px,6vw,54px);line-height:1.05;letter-spacing:-.04em;margin:
 .panel-description{font-size:12px;color:#9ca2bc;margin:0}
 .composition{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:19px 0 9px;font-size:12px;font-weight:750}
 .composition .win{color:var(--green)}.composition .loss{color:var(--red)}
-.ratio-track{height:12px;border-radius:99px;background:#523147;overflow:hidden;border:1px solid #594261}
-.ratio-win{display:block;width:0;height:100%;background:linear-gradient(90deg,#207c66,#54dfa8);transition:width .4s ease}
+.ratio-track{display:flex;height:12px;border-radius:99px;background:#35364c;overflow:hidden;border:1px solid #594261}
+.ratio-win,.ratio-loss,.ratio-other{display:block;width:0;height:100%;flex-shrink:0;transition:width .4s ease}.ratio-win{background:linear-gradient(90deg,#207c66,#54dfa8)}.ratio-loss{background:#bd526f}.ratio-other{background:#777b93}
 .source-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:9px;margin-top:14px;font-size:11px;color:#a5a9c1}
 .source-row span{overflow-wrap:anywhere}
 .system-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:17px}
@@ -76,7 +76,7 @@ h1{font-size:clamp(32px,6vw,54px);line-height:1.05;letter-spacing:-.04em;margin:
 .archive-filter{min-width:115px;padding:11px 12px;border:1px solid #494465;background:#090a18;color:#fff;border-radius:10px}
 .archive-legend{font-size:11px;color:#b5acc5;margin:8px 0 13px;line-height:1.55}
 .archive-more{display:block;margin:18px auto 0;padding:10px 17px;border:1px solid #7253a9;background:#221737;color:#fff;border-radius:9px;font-weight:800}
-.archive-more[hidden]{display:none}
+.archive-more[hidden],#recent-list[hidden]{display:none}
 footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding:22px 0 45px;color:#9395ad;font-size:11px}
 @media(max-width:850px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric:nth-child(n){grid-column:auto}.metric{padding:17px 14px}.system-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.archive-list{grid-template-columns:1fr}}
 @media(max-width:520px){main{width:min(100% - 28px,1120px);padding-top:19px}.headline{gap:10px}.metric{padding:15px 13px}.metric-label{font-size:10px}.metric-value{font-size:26px}.metric-sub{font-size:10px}.notice{font-size:12px}.system-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.archive summary{padding:16px}.archive-content{padding:0 16px 19px}.archive-search{width:100%}.ref-button{padding:10px 13px}}
@@ -118,6 +118,17 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
     </div>
   </section>
 
+  <section class="panel" aria-labelledby="recent-title">
+    <div class="panel-inner">
+      <h2 id="recent-title" class="panel-heading">Recent verified paper closes</h2>
+      <p class="panel-description">Only completed, source-verified paper trades from the independently approved history feed. Holding duration is derived from recorded open and close times.</p>
+      <p id="recent-status" class="truth-note" role="status" aria-live="polite">Checking approved history…</p>
+      <ul id="recent-list" class="archive-list" aria-label="Recent verified paper closes" hidden></ul>
+      <p class="panel-description" style="margin-top:14px">Recorded P&amp;L is in unverified ledger units, not dollars or percentage returns. Detailed exit reasons, fees and capital-efficiency measurements are not yet verified for publication.</p>
+      <p style="margin:12px 0 0;font-size:13px"><a href="/genesis-signals.html#history">Open full published paper history</a></p>
+    </div>
+  </section>
+
   <section class="panel" aria-labelledby="composition-title">
     <div class="panel-inner">
       <h2 id="composition-title" class="panel-heading">Outcome composition</h2>
@@ -128,7 +139,7 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
         <span id="composition-other" class="metric-sub">Other / unclassified —</span>
       </div>
       <div class="ratio-track" id="ratio-track" role="img" aria-label="Win-loss composition unavailable">
-        <span class="ratio-win" id="ratio-win"></span>
+        <span class="ratio-win" id="ratio-win"></span><span class="ratio-loss" id="ratio-loss"></span><span class="ratio-other" id="ratio-other"></span>
       </div>
       <div class="source-row"><span id="aggregate-timestamp">Aggregate not verified</span><span id="aggregate-source">Source: /api/genesis/status</span></div>
     </div>
@@ -144,7 +155,7 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
         <div class="system-tile"><small>Runtime health</small><strong id="engine-health">—</strong></div>
         <div class="system-tile"><small>Health score</small><strong id="engine-score">—</strong></div>
       </div>
-      <p class="truth-note">The aggregate result set and current open-trade count come from different backend snapshots and must not be added together. Individual positions, strategy parameters, and execution controls remain private.</p>
+      <p class="truth-note">The aggregate result set and current open-trade count come from different backend snapshots and must not be added together. Private position details, strategy parameters, and execution controls remain private. Only independently approved closed-paper history is eligible for display.</p>
       <div class="source-row"><span id="health-timestamp">Health timestamp not verified</span><span>Source: /api/health</span></div>
     </div>
   </section>
@@ -152,21 +163,23 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
   <details class="panel archive" id="archive-details">
     <summary>
       <span>
-        <span class="archive-summary-title">Historical signal archive</span>
-        <span class="archive-summary-sub">June–July 2026 · Redacted observations · Not live</span>
+        <span class="archive-summary-title">Legacy signal archive</span>
+        <span class="archive-summary-sub">June–July 2026 · Historical only · Expand to review</span>
       </span>
     </summary>
     <div class="archive-content">
       <p class="archive-warning">Archived observations only—not current alerts or a complete audited trade ledger. Entry, exit, risk and return data are not verified. This archive does not reconcile with the current aggregate performance totals.</p>
       <p class="archive-legend">Legacy WIN/LOSS are source-reported outcomes. STALE means the source recorded a stale status; it is <strong>not a documented win or loss</strong>.</p>
+      <p id="archive-composition" class="panel-description" role="status"></p>
       <div class="archive-tools">
         <input id="archive-search" class="archive-search" type="search" placeholder="Search archived asset…" aria-label="Search historical observations">
         <label for="archive-filter" class="metric-label">Show
           <select id="archive-filter" class="archive-filter" aria-label="Filter historical records by status">
-            <option value="all">All statuses</option>
+            <option value="resolved" selected>Resolved outcomes only</option>
+            <option value="all">All statuses (including unresolved)</option>
             <option value="win">Wins</option>
             <option value="loss">Losses</option>
-            <option value="stale">Stale / unscored</option>
+            <option value="stale">Unresolved / unscored</option>
           </select>
         </label>
         <span id="archive-count" role="status">Open archive to load records</span>
@@ -216,7 +229,9 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
     set('composition-wins','Wins '+wins);
     set('composition-losses','Losses '+losses);
     set('composition-other','Other / unclassified '+(trades-wins-losses));
-    $('ratio-win').style.width = (trades>0?(100*wins/trades):0).toFixed(2)+'%';
+    $('ratio-win').style.width = (trades>0?(100*wins/trades):0)+'%';
+    $('ratio-loss').style.width = (trades>0?(100*losses/trades):0)+'%';
+    $('ratio-other').style.width = (trades>0?(100*(trades-wins-losses)/trades):0)+'%';
     $('ratio-track').setAttribute('aria-label', wins+' wins, '+losses+' losses and '+(trades-wins-losses)+' other or unclassified outcomes across '+trades+' recorded paper trades');
     set('aggregate-timestamp','Snapshot refreshed '+at(d.updated_at)+' · sample dates not published');
     return true;
@@ -233,10 +248,73 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
     set('health-timestamp','Health checked '+at(d.served_at));
     return true;
   }
+  function validatedClosedHistory(d, now) {
+  if(!d || d.schema_version!==1 || d.status!=='ok' ||
+    d.source!=='GENESIS_VERIFIED_PAPER_HISTORY_V1' || d.mode!=='PAPER' ||
+    d.execution_authority!=='none' || d.pnl_unit!=='LEDGER_UNIT_UNVERIFIED' ||
+    d.page!==1 || d.page_size!==50 || typeof d.revision!=='string' ||
+    !/^[a-f0-9]{64}$/.test(d.revision)) throw Error('history_contract');
+  const count=v=>Number.isSafeInteger(v)&&v>=0&&v<=20000;
+  const age=now-Date.parse(d.generated_at);
+  if(!Number.isFinite(age)||age< -30000||age>120000||
+    !count(d.verified_count)||!count(d.excluded_count)||!count(d.total_closed_count)||
+    d.verified_count+d.excluded_count!==d.total_closed_count||
+    !Array.isArray(d.closed_trades)||d.closed_trades.length!==Math.min(50,d.verified_count)||
+    d.has_more!==(d.verified_count>50)) throw Error('history_coverage');
+  const seen=new Set();
+  let previous=Infinity;
+  const rows=d.closed_trades.map(r=>{
+    if(!r||typeof r.id!=='string'||!/^[a-f0-9]{32}$/.test(r.id)||seen.has(r.id)||
+       typeof r.asset!=='string'||!/^[A-Z0-9]{2,15}$/.test(r.asset)||
+       !['BUY','SELL'].includes(r.side)||r.stage!=='PAPER_CLOSED'||
+       r.paper_position_verified!==true||r.position_evidence!=='CANONICAL_PAPER_LEDGER'||
+       r.close_evidence!=='CANONICAL_CLOSED_PAPER_LEDGER'||r.pnl_unit!==d.pnl_unit||
+       typeof r.realized_pnl!=='number'||!Number.isFinite(r.realized_pnl)||Math.abs(r.realized_pnl)>1e9||
+       r.result!==(r.realized_pnl>0?'WIN':r.realized_pnl<0?'LOSS':'BREAKEVEN')) throw Error('history_row');
+    const opened=Date.parse(r.observed_at), closed=Date.parse(r.closed_at);
+    if(!Number.isFinite(opened)||!Number.isFinite(closed)||opened>closed||closed>now+30000||closed>previous)
+      throw Error('history_time');
+    previous=closed;seen.add(r.id);
+    return {asset:r.asset,side:r.side,closed_at:r.closed_at,result:r.result,
+      realized_pnl:r.realized_pnl,holdMinutes:Math.floor((closed-opened)/60000)};
+  });
+  return {rows:rows.slice(0,6),verified:d.verified_count,excluded:d.excluded_count,generatedAt:d.generated_at};
+}
+  async function refreshHistory() {
+    const list=$('recent-list');
+    try {
+      const response=await fetch('/api/genesis/trade-history?page=1',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+      const data=await response.json();
+      if(response.status===503&&data.status==='publication_disabled'){
+        list.replaceChildren();list.hidden=true;
+        set('recent-status','Closed-paper history is not yet enabled for publication. No results have been inferred.');
+        return;
+      }
+      if(!response.ok)throw Error('history_unavailable');
+      const report=validatedClosedHistory(data,typeof tkNow==='function'?tkNow():Date.now());
+      const fragment=document.createDocumentFragment();
+      for(const r of report.rows){
+        const li=document.createElement('li');li.className='archive-row';
+        const side=document.createElement('span');side.className='archive-side '+r.side.toLowerCase();side.textContent=r.side;
+        const asset=document.createElement('strong');asset.className='archive-symbol';asset.textContent=r.asset;
+        const date=document.createElement('span');date.className='archive-date';date.textContent=at(r.closed_at);
+        const outcome=document.createElement('span');outcome.className='archive-outcome';outcome.dataset.outcome=r.result.toLowerCase();
+        const amount=(r.realized_pnl>0?'+':'')+r.realized_pnl.toFixed(4);
+        const duration=Math.floor(r.holdMinutes/60)+'h '+(r.holdMinutes%60)+'m';
+        outcome.textContent=r.result+' · '+amount+' ledger units · '+duration;
+        li.append(side,asset,date,outcome);fragment.append(li);
+      }
+      list.replaceChildren(fragment);list.hidden=report.rows.length===0;
+      set('recent-status',(report.verified?('Showing '+report.rows.length+' of '+report.verified+' verified closes.'):'No verified closes published.')+' '+report.excluded+' excluded/unverified. Updated '+at(report.generatedAt)+'.');
+    }catch{
+      list.replaceChildren();list.hidden=true;
+      set('recent-status','Fresh verified history is unavailable. No results have been inferred.');
+    }
+  }
   async function refresh() {
     var button=$('refresh-results');
     button.disabled=true;
-    var results=await Promise.allSettled([json('/api/genesis/status'),json('/api/health')]);
+    var results=await Promise.allSettled([json('/api/genesis/status'),json('/api/health'),refreshHistory()]);
     var aggregate=false,health=false;
     try { if (results[0].status === 'fulfilled') aggregate=renderStatus(results[0].value); } catch {}
     try { if (results[1].status === 'fulfilled') health=renderHealth(results[1].value); } catch {}
@@ -247,7 +325,7 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
     if (!aggregate) {
       ['statWR','statTotal','statWins','statLoss','statPnl','composition-wins','composition-losses','composition-other'].forEach(function (id) { set(id,'—'); });
       set('aggregate-timestamp','Fresh aggregate not available');
-      $('ratio-win').style.width='0%';
+      ['ratio-win','ratio-loss','ratio-other'].forEach(function(id){$(id).style.width='0%';});
       $('ratio-track').setAttribute('aria-label','Win-loss composition unavailable');
     }
     if (!health) {
@@ -283,7 +361,8 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
     var selected=$('archive-filter').value;
     var matches=archive.filter(function (r) {
       var matchesSearch=[r.asset,r.side,r.date,r.recorded_outcome].join(' ').toLowerCase().includes(q);
-      var matchesStatus=selected==='all'||String(r.recorded_outcome||'').toLowerCase()===selected;
+      var outcome=String(r.recorded_outcome||'').toLowerCase();
+      var matchesStatus=selected==='all'||(selected==='resolved'&&(outcome==='win'||outcome==='loss'))||outcome===selected;
       return matchesSearch&&matchesStatus;
     });
     var list=$('archive-list');
@@ -300,6 +379,10 @@ footer{width:min(1120px,94vw);margin:0 auto;border-top:1px solid #252341;padding
       var data=await json('/data/public_signal_archive.json');
       if (data.generated_for !== 'PUBLIC_ARCHIVE_ONLY' || !Array.isArray(data.records)) throw new Error('Invalid archive');
       archive=data.records;
+      const wins=archive.filter(r=>r.recorded_outcome==='WIN').length;
+      const losses=archive.filter(r=>r.recorded_outcome==='LOSS').length;
+      const unresolved=archive.length-wins-losses;
+      set('archive-composition',wins+' wins · '+losses+' losses · '+unresolved+' unresolved/unclassified. Unresolved records are hidden by default, never scored.');
       renderArchive();
     } catch {
       set('archive-count','Archive temporarily unavailable');
