@@ -147,9 +147,9 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   <div class="statusbar" role="status" id="history"><strong id="history-status">Closed paper history: checking…</strong><a href="/results.html">View aggregate Paper Results →</a></div>
   <div class="statusbar" aria-live="polite"><span id="price-feed-status">Market prices: checking…</span><span>Indicative Hyperliquid perpetual mid-prices · refreshed about every 15 seconds</span></div>
   <div class="quote-board" id="quote-board" aria-label="Hyperliquid indicative mid-prices">
-    <div class="qb" data-asset="BNB" data-state="unavailable"><small>BNB-PERP · HL MID</small><strong>Checking…</strong></div>
-    <div class="qb" data-asset="SOL" data-state="unavailable"><small>SOL-PERP · HL MID</small><strong>Checking…</strong></div>
-    <div class="qb" data-asset="APT" data-state="unavailable"><small>APT-PERP · HL MID</small><strong>Checking…</strong></div>
+    <div class="qb" data-asset="BNB" data-state="unavailable"><small>BNB</small><strong>Checking…</strong></div>
+    <div class="qb" data-asset="SOL" data-state="unavailable"><small>SOL</small><strong>Checking…</strong></div>
+    <div class="qb" data-asset="APT" data-state="unavailable"><small>APT</small><strong>Checking…</strong></div>
   </div>
   <section class="stats" aria-label="Genesis signal overview">
     <div class="stat"><small>Signals in snapshot</small><strong id="all-count">—</strong></div>
@@ -202,10 +202,10 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   let chooseHistory=historyRequested;
   let signalState='checking',historyState='checking';
   const FEED_STATES={
-    checking:['CHECKING SIGNAL FEED','Checking for a public-approved paper signal snapshot.'],
-    publication_disabled:['SIGNALS NOT PUBLISHED','Public signal publication is off.'],
-    stale:['SIGNAL SNAPSHOT STALE','The latest signal snapshot is too old to show.'],
-    unavailable:['SIGNAL FEED UNAVAILABLE','No current approved signal snapshot is available. That does not mean there are zero signals.']
+    checking:['CHECKING SIGNAL FEED',''],
+    publication_disabled:['SIGNALS NOT PUBLISHED',''],
+    stale:['SIGNAL SNAPSHOT STALE',''],
+    unavailable:['SIGNAL FEED UNAVAILABLE','']
   };
   function fresh(value){
     const t=Date.parse(value),a=(typeof tkNow==='function'?tkNow():Date.now())-t;
