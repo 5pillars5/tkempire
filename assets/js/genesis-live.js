@@ -39,8 +39,8 @@ async function refresh(){
  try{let health,status;
  if(window.EmpireDataHub){const p=await window.EmpireDataHub.dashboard("live");health=p.health?.code===200?p.health.body:null;status=p.aggregate?.code===200?p.aggregate.body:null;}
  else [health,status]=await Promise.all([getJSON("/api/health"),getJSON("/api/genesis/status")]);
- state=normalize(health,status);emit();}
- catch(e){state={health:null,status:null,openTrades:[],error:'API_UNAVAILABLE',updatedAt:new Date().toISOString()};emit();}
+ state=normalize(health,status);emit();return Boolean(state.health||state.status);}
+ catch(e){state={health:null,status:null,openTrades:[],error:'API_UNAVAILABLE',updatedAt:new Date().toISOString()};emit();return false;}
  finally{refreshing=false;}
 }
 async function refreshQuotes(){
@@ -51,7 +51,7 @@ async function refreshQuotes(){
   if(d.status!=="ok"||d.source!=="HYPERLIQUID_PERP_MID"||!Number.isFinite(t)||Math.abs(skew)>30000||!d.prices||typeof d.prices!=="object")throw new Error("QUOTES_INVALID");
   quotes={prices:d.prices,at:r.receivedAt??Date.now()};
  }catch(e){quotes={prices:null,at:0};}
- renderStrip();
+ renderStrip();return Boolean(quotes.prices);
 }
 window.GenesisLive={getState:()=>state,refresh,subscribe(fn){listeners.add(fn);if(state.health)fn(state);return()=>listeners.delete(fn)}};
 function start(){if(window.EmpireDataHub){window.EmpireDataHub.visiblePoll(refresh,5000);window.EmpireDataHub.visiblePoll(refreshQuotes,15000);}else{refresh();setInterval(()=>{if(!document.hidden)refresh()},5000);refreshQuotes();setInterval(()=>{if(!document.hidden)refreshQuotes()},15000);}}

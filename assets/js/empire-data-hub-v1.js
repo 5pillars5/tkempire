@@ -2,9 +2,9 @@
 // Public read-only data coordination. No storage, private data or order methods.
 function createHub(fetcher, clock = Date.now, coordination = null) {
   let pending = null, cached = null;
-  const alive = entry => entry && clock() >= entry.started && clock() - entry.started < 15000;
-  const good = s => {const d=s?.body, stamp=Date.parse(d?.retrieved_at), server=Date.parse(s?.headers?.get('Date')||'');return s?.ok===true && d?.schema_version===1 && d.status==='ok' && d.source==='HYPERLIQUID_PERP_MID' && d.market==='hyperliquid_mainnet_perpetuals' && d.quote_type==='indicative_mid_usd' && d.prices && typeof d.prices==='object' && !Array.isArray(d.prices) && Object.values(d.prices).every(v=>typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=1e9) && Number.isFinite(stamp)&&Number.isFinite(server)&&Math.abs(server-stamp)<=30000;};
-  const accept = entry => {if (!alive(entry)||!good(entry.snapshot)||!Number.isFinite(entry.snapshot.receivedAt)||entry.snapshot.receivedAt<entry.started||entry.snapshot.receivedAt>clock()||clock()-entry.snapshot.receivedAt>=15000)return; if(!cached||entry.started>cached.started)cached=entry;};
+  const alive = entry => entry && clock() >= entry.started && clock() - entry.started < 14000 && good(entry.snapshot);
+  const good = s => {const d=s?.body, stamp=Date.parse(d?.retrieved_at), server=Date.parse(s?.headers?.get('Date')||'');return s?.ok===true && d?.schema_version===1 && d.status==='ok' && d.source==='HYPERLIQUID_PERP_MID' && d.market==='hyperliquid_mainnet_perpetuals' && d.quote_type==='indicative_mid_usd' && d.prices && typeof d.prices==='object' && !Array.isArray(d.prices) && Object.entries(d.prices).every(([k,v])=>['BNB','SOL','APT'].includes(k)&&typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=1e9) && Number.isFinite(stamp)&&Number.isFinite(server)&&Math.abs(server-stamp)<=30000&&Math.abs(server+Math.max(0,clock()-s.receivedAt)-stamp)<=30000;};
+  const accept = entry => {if (!alive(entry)||!good(entry.snapshot)||!Number.isFinite(entry.snapshot.receivedAt)||entry.snapshot.receivedAt<entry.started||entry.snapshot.receivedAt>clock()||clock()-entry.snapshot.receivedAt >=14000)return; if(!cached||entry.started>cached.started)cached=entry;};
   if(coordination)coordination.subscribe(accept);
   async function request(path) {
     const controller = new AbortController();
@@ -32,6 +32,7 @@ function createHub(fetcher, clock = Date.now, coordination = null) {
         cached = {started, snapshot};
         if(coordination)coordination.publish(cached);
       }
+      if(snapshot.ok&&!good(snapshot))throw Error('invalid or stale public quote');
       return snapshot;
     }
     pending = (coordination ? coordination.exclusive(load) : load()).finally(() => { pending = null; });
@@ -52,20 +53,22 @@ function hub() {
   return singleton;
 }
 // Exactly one in-flight tick; stop when hidden, run once immediately on resume.
-function visiblePoll(run, interval, doc = document, timers = globalThis) {
-  let timer = null, busy = false, resume = false, stopped = false;
+function visiblePoll(run, interval, doc = document, timers = globalThis, clock = Date.now) {
+  let timer = null, busy = false, resume = false, stopped = false, failures = 0, retryAt = 0;
   async function tick() {
-    if (stopped || doc.hidden || busy) return;
+    if (stopped || doc.hidden || busy || clock()<retryAt) return;
     busy = true;
-    try { await run(); } catch { /* consumers own unavailable state */ }
+    try { if(await run()===false)throw Error('unavailable'); failures=0;retryAt=0; }
+    catch { failures=Math.min(5,failures+1); retryAt=clock()+Math.min(60000,interval*2**failures); }
     finally {
       busy = false;
-      if (resume) { resume = false; if (!stopped && !doc.hidden) void tick(); }
+      if (resume) { resume = false; retryAt=0; if (!stopped && !doc.hidden) void tick(); }
     }
   }
   function change() {
     if (timer !== null) { timers.clearInterval(timer); timer = null; }
     if (stopped || doc.hidden) { resume = false; return; }
+    retryAt=0; failures=0;
     if (busy) resume = true; else void tick();
     timer = timers.setInterval(tick, interval);
   }
@@ -81,7 +84,7 @@ function browserCoordination() {
     let receive=()=>{}, latest=null;
     const serialize=entry=>({started:entry.started,snapshot:{ok:entry.snapshot.ok,status:entry.snapshot.status,receivedAt:entry.snapshot.receivedAt,date:entry.snapshot.headers.get('Date'),body:entry.snapshot.body}});
     channel.onmessage=({data})=>{
-      if(data?.type==='query'&&latest&&Date.now()-latest.started<15000){channel.postMessage({type:'snapshot',entry:latest});return;}
+      if(data?.type==='query'&&latest&&Date.now()-latest.started<14000){channel.postMessage({type:'snapshot',entry:latest});return;}
       if(data?.type!=='snapshot')return;
       const entry=data.entry,s=entry?.snapshot;
       if(!s||typeof s.date!=='string'||typeof entry.started!=='number')return;

@@ -49,7 +49,7 @@ test('HTML is a compact read-only responsive page with bounded pagination', () =
     .filter(match=>!/src\s*=/.test(match[1])).map(match=>match[2].trim()).filter(Boolean);
   for(const src of scripts)assert.doesNotThrow(()=>new vm.Script(src));
   assert.match(html,/PAGE_SIZE = 6/);
-  assert.match(html,/setInterval\(\(\)=>\{if\(!document.hidden\)load\(\);\},30000\)/);
+  assert.ok(html.includes("if(!document.hidden&&$('viewMode').value!=='history')load();},30000)"));
   assert.match(html,/@media\(max-width:720px\)/);
   assert.match(html,/wallet-watch/);
   assert.doesNotMatch(html,/private_key|place_order|hyperliquid.*order/i);

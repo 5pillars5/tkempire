@@ -1,0 +1,30 @@
+name: CDN efficiency qualification
+on:
+  push:
+    branches: [cdn-efficiency-phase1-20261205, main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Public API and UI regressions
+        run: |
+          node --check assets/js/empire-data-hub-v1.js
+          node --check api/genesis/dashboard.js
+          node --test tests/cdn-phase1.test.cjs tests/genesis-public-api.test.js tests/genesis-public-signals.test.js tests/genesis-market-prices.test.js tests/genesis-trade-history-api.test.js tests/genesis-signals-ui.test.js tests/genesis-site-ui.test.js tests/sitewide-consistency.test.js tests/empire-ux-navigation.test.js tests/reconciled.test.cjs tests/wallet-watch.test.js tests/wallet-watch-history.test.js
+      - name: Install pinned browser client
+        run: npm install --no-save --ignore-scripts playwright-core@1.56.1
+      - name: Browser request counts and visibility
+        run: node tests/cdn-browser-qualification.cjs
+      - name: Sitewide navigation
+        run: node tests/sitewide-smartmoney-navigation.cjs
