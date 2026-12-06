@@ -17,7 +17,9 @@ async function get(path){
 }
 async function main(){
  const page=await get('/smart-money-signals.html');
- assert.ok(page.raw.includes('Smart Money <span>Signals</span>'));
+ assert.match(page.raw,/<h1>(?:Wallet|Smart Money) <span>Signals<\/span><\/h1>/);
+ assert.match(page.raw,/id="signalCards"|id="rows"/);
+ assert.match(page.raw,/PAPER RESEARCH ONLY|READ ONLY|NO ORDERS/);
  const watch=await get('/smart-money.html');
  assert.ok(watch.raw.includes('/smart-money-signals.html'));
  const board=await get('/api/smart-money-watch?view=board&period=week&category=crypto');

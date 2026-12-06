@@ -27,7 +27,11 @@ async function fetchChecked(path,retries=5){
   fetchChecked('/api/smart-money-flow')
  ]);
  assert.match(page.text,/Smart Money <span>Flow Map<\/span>/,'deployed public page heading');
- assert.ok(page.text.includes('site-tabs.js?v=11'),'shared navigation missing');
+ const navVersion=page.text.match(/site-tabs\.js\?v=(10|11)(?=["'])/)?.[1];
+ assert.ok(navVersion,'shared navigation missing');
+ const nav=await fetchChecked('/assets/js/site-tabs.js?v='+navVersion);
+ assert.ok(nav.text.includes("['Flow Map','/smart-money-flow.html'"),'live navigation missing Flow Map');
+ if(navVersion==='11')assert.ok(page.text.includes('/assets/js/empire-data-hub-v1.js'),'released data hub missing');
  assert.ok(client.text.includes("'/api/smart-money-flow'"),'client not attached to production API');
  if(page.text.includes('DURABLE OBSERVATION HISTORY')) assert.ok(client.text.includes("'/api/smart-money-history?"),'new historian UI not attached to live history API');
  const d=JSON.parse(api.text);
