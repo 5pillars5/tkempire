@@ -134,7 +134,7 @@
     }
     document.querySelectorAll('#empire-site-tabs, .empire-section-rail, .tk-rail').forEach(x => x.remove());
     addFooter();
-    for (const src of ['/assets/js/genesis-live.js?v=2','/assets/js/ticker.js?v=1']) {
+    for (const src of ['/assets/js/genesis-live.js?v=3','/assets/js/ticker.js?v=2']) {
       const name = src.split('?')[0];
       if (document.querySelector('script[src*="' + name + '"]')) continue;
       const s = document.createElement('script');

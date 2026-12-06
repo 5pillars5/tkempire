@@ -30,7 +30,7 @@ async function run(){
  for(const name of ['Flow Map','Wallet Positions','Wallet Signals','Genesis Signals','Wallet Watch'])assert.ok(js.includes("['"+name+"'"),name+' missing');
  for(const file of FILES){
   const source=fs.readFileSync(path.join(ROOT,file),'utf8');
-  assert.match(source,/site-tabs\.js\?v=10/,file+' must load current navigation JS');
+  assert.match(source,/site-tabs\.js\?v=11/,file+' must load current navigation JS');
   assert.match(source,/site-tabs\.css\?v=8/,file+' must load current navigation CSS');
  }
  for(const file of ['smart-money.html','smart-money-signals.html','smart-money-flow.html','wallet-watch.html','genesis-signals.html'])assert.ok(sitemap.includes(file));

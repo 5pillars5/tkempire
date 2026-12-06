@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const BASE='https://www.tkempire.io';
 const SLEEP_MS=4000,MAX_ATTEMPTS=35;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const paths=['/','/research.html','/dashboard.html','/smart-money.html','/smart-money-signals.html','/smart-money-flow.html','/assets/js/site-tabs.js?v=10','/assets/css/site-tabs.css?v=8'];
+const paths=['/index.html','/research.html','/dashboard.html','/smart-money.html','/smart-money-signals.html','/smart-money-flow.html','/assets/js/site-tabs.js?v=11','/assets/css/site-tabs.css?v=8'];
 async function pull(p){
  const r=await fetch(BASE+p+(p.includes('?')?'&':'?')+'ci_check='+Date.now(),
    {cache:'no-store',redirect:'error',headers:{Accept:'text/html, text/css, application/javascript'},signal:AbortSignal.timeout(15000)});
@@ -14,10 +14,10 @@ async function pull(p){
 }
 function verify(files){
  for(const p of paths.slice(0,6)){
-  assert.ok(files[p].includes('site-tabs.js?v=10'),p+': old shared navigation JS');
+  assert.ok(files[p].includes('site-tabs.js?v=11'),p+': old shared navigation JS');
   assert.ok(files[p].includes('site-tabs.css?v=8'),p+': old shared navigation CSS');
  }
- const home=files['/'],research=files['/research.html'],dash=files['/dashboard.html'];
+ const home=files['/index.html'],research=files['/research.html'],dash=files['/dashboard.html'];
  for(const needle of ['href="smart-money-flow.html"','href="smart-money.html"','href="smart-money-signals.html"'])
   assert.ok(home.includes(needle),'homepage missing destination: '+needle);
  for(const needle of ['href="/smart-money-flow.html"','href="/smart-money.html"','href="/smart-money-signals.html"']){
@@ -28,7 +28,7 @@ function verify(files){
  assert.ok(version,'flow map missing interactive visualization');
  // The production domain may not have received a preview branch yet; verify new history in the post-deploy check.
  assert.ok(files['/assets/js/smart-money-flow-map.js?v='+version].includes("'/api/smart-money-flow'"),'deployed Flow Map missing real public endpoint');
- const js=files['/assets/js/site-tabs.js?v=10'];
+ const js=files['/assets/js/site-tabs.js?v=11'];
  assert.ok(js.includes("['Flow Map','/smart-money-flow.html'"),'live JS missing Flow Map navigation');
  assert.ok(js.includes("['Wallet Positions','/smart-money.html'"),'live JS missing wallet link');
  assert.ok(js.includes("['Wallet Signals','/smart-money-signals.html'"),'live JS missing signals link');
@@ -47,6 +47,9 @@ async function main(){
    if(!version)throw Error('Flow Map asset version absent');
    const asset='/assets/js/smart-money-flow-map.js?v='+version;
    files[asset]=await pull(asset);
+   const experience=await pull('/experience/index.html');
+   assert.ok(experience.includes('/assets/js/empire-data-hub-v1.js'),'new homepage hub missing');
+   assert.ok(experience.includes('/assets/js/ticker.js?v=2'),'new homepage ticker missing');
    verify(files);
    console.log('PRODUCTION_NAVIGATION_ATTEMPT='+attempt+' VERIFIED_LIVE_DOMAIN='+BASE);
    return;

@@ -48,21 +48,22 @@
   }
 
   async function refresh() {
+    let ok=false;
     try {
-      const r = await fetch('/api/genesis/prices', {cache: 'no-store', headers: {Accept: 'application/json'}});
+      const r = window.EmpireDataHub ? await window.EmpireDataHub.prices() : await fetch('/api/genesis/prices', {cache: 'no-store', headers: {Accept: 'application/json'}});
       if (!r.ok) throw new Error('unavailable');
       const d = await r.json(), t = Date.parse(d.retrieved_at);
       if (d.status !== 'ok' || d.source !== 'HYPERLIQUID_PERP_MID' || !Number.isFinite(t) || Math.abs(now() - t) > 30000 || !d.prices || typeof d.prices !== 'object') throw new Error('invalid');
-      prev = prices; prices = d.prices; fetchedAt = Date.now();
+      prev = prices; prices = d.prices; fetchedAt = r.receivedAt ?? Date.now(); ok=true;
     } catch (e) { /* keep last good value until it ages out */ }
-    paint(false);
+    paint(false);return ok;
   }
 
   function start() {
     mount();
     if (!nodes.length) return;
-    refresh();
-    setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
+    if(window.EmpireDataHub)window.EmpireDataHub.visiblePoll(refresh,REFRESH_MS);
+    else{refresh();setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);}
     setInterval(() => { if (!document.hidden) { index++; paint(true); } }, ROTATE_MS);
   }
   window.TKTicker = {mount: () => { mount(); paint(false); }};

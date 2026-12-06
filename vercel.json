@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "cdn-efficiency-phase1-20261205": false,
       "ci-ui-verification-fix-20261204": false,
       "genesis-reconciled-history-review-20261204": false
     }
@@ -61,6 +62,15 @@
         {
           "key": "Cache-Control",
           "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/assets/js/empire-data-hub-v1.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     }

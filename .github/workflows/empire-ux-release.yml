@@ -91,7 +91,7 @@ jobs:
           node <<'NODE'
           const fs=require('node:fs');
           const pages=['index','dashboard','results','research','smart-money','smart-money-signals','smart-money-flow','smart-money-market','genesis-signals','testnet','portfolio','learn','recovery','about','join','community','kalshi-predictions','wallet-watch'];
-          const sharedScripts=['/assets/js/empire-unified.js?v=5','/assets/js/site-tabs.js?v=10'];
+          const sharedScripts=['/assets/js/empire-unified.js?v=5','/assets/js/site-tabs.js?v=11'];
           for(const page of pages){
             const text=fs.readFileSync(page+'.html','utf8').replace(/<!--[\s\S]*?-->/g,'');
             const sources=Array.from(text.matchAll(/<script\b[^>]*\ssrc\s*=\s*(["'])([^"']+)\1/gi), match=>match[2]);

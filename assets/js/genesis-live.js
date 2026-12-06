@@ -7,7 +7,7 @@ const fmtQuote=n=>"$"+new Intl.NumberFormat("en-US",{maximumFractionDigits:n<1?4
 function fresh(v){const t=typeof v==='string'?Date.parse(v):NaN,age=(typeof tkNow==='function'?tkNow():Date.now())-t;return Number.isFinite(t)&&age>=-30000&&age<=120000;}
 function validHealth(h){return h&&h.schema_version===1&&h.source==='GENESIS_PAPER_PUBLIC_SUMMARY'&&h.engine?.mode==='paper'&&fresh(h.served_at)&&h.open_trades?.details_public===false;}
 function validStatus(s){return s&&s.schema_version===1&&s.source==='GENESIS_PAPER_AGGREGATE'&&s.engine?.mode==='paper'&&fresh(s.updated_at);}
-async function getJSON(url){const r=await fetch(url+(url.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error('PAPER_API_UNAVAILABLE');return r.json();}
+async function getJSON(url){const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw new Error('PAPER_API_UNAVAILABLE');return r.json();}
 function normalize(health,status){return {health:validHealth(health)?health:null,status:validStatus(status)?status:null,openTrades:[],updatedAt:new Date().toISOString(),error:null};}
 function emit(){listeners.forEach(fn=>{try{fn(state)}catch(e){console.error("GenesisLive listener",e)}});window.dispatchEvent(new CustomEvent("genesis:live",{detail:state}));renderStrip();}
 function renderStrip(){
@@ -33,22 +33,28 @@ function renderStrip(){
  inner.appendChild(q);
  el.replaceChildren(inner);
 }
+let refreshing=false;
 async function refresh(){
- try{const [health,status]=await Promise.all([getJSON("/api/health"),getJSON("/api/genesis/status")]);state=normalize(health,status);emit();}
- catch(e){state={health:null,status:null,openTrades:[],error:'API_UNAVAILABLE',updatedAt:new Date().toISOString()};emit();}
+ if(refreshing||document.hidden)return;refreshing=true;
+ try{let health,status;
+ if(window.EmpireDataHub){const p=await window.EmpireDataHub.dashboard("live");health=p.health?.code===200?p.health.body:null;status=p.aggregate?.code===200?p.aggregate.body:null;}
+ else [health,status]=await Promise.all([getJSON("/api/health"),getJSON("/api/genesis/status")]);
+ state=normalize(health,status);emit();return Boolean(state.health||state.status);}
+ catch(e){state={health:null,status:null,openTrades:[],error:'API_UNAVAILABLE',updatedAt:new Date().toISOString()};emit();return false;}
+ finally{refreshing=false;}
 }
 async function refreshQuotes(){
- try{const r=await fetch("/api/genesis/prices",{cache:"no-store",headers:{Accept:"application/json"}});
+ try{const r=window.EmpireDataHub?await window.EmpireDataHub.prices():await fetch("/api/genesis/prices",{cache:"no-store",headers:{Accept:"application/json"}});
   if(!r.ok)throw new Error("QUOTES_UNAVAILABLE");
   const d=await r.json(),t=Date.parse(d.retrieved_at),server=Date.parse(r.headers.get("Date")||"");
   const skew=(Number.isFinite(server)?server:Date.now())-t;
   if(d.status!=="ok"||d.source!=="HYPERLIQUID_PERP_MID"||!Number.isFinite(t)||Math.abs(skew)>30000||!d.prices||typeof d.prices!=="object")throw new Error("QUOTES_INVALID");
-  quotes={prices:d.prices,at:Date.now()};
+  quotes={prices:d.prices,at:r.receivedAt??Date.now()};
  }catch(e){quotes={prices:null,at:0};}
- renderStrip();
+ renderStrip();return Boolean(quotes.prices);
 }
 window.GenesisLive={getState:()=>state,refresh,subscribe(fn){listeners.add(fn);if(state.health)fn(state);return()=>listeners.delete(fn)}};
-function start(){refresh();setInterval(refresh,5000);refreshQuotes();setInterval(()=>{if(!document.hidden)refreshQuotes()},15000)}
+function start(){if(window.EmpireDataHub){window.EmpireDataHub.visiblePoll(refresh,5000);window.EmpireDataHub.visiblePoll(refreshQuotes,15000);}else{refresh();setInterval(()=>{if(!document.hidden)refresh()},5000);refreshQuotes();setInterval(()=>{if(!document.hidden)refreshQuotes()},15000);}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
 else start();
 })();
