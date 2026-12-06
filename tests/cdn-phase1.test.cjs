@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {makeDashboard} = require('../lib/public-dashboard.cjs');
 const source = () => ({schema_version:1,status:'ok',source:'HYPERLIQUID_PERP_MID',market:'hyperliquid_mainnet_perpetuals',quote_type:'indicative_mid_usd',retrieved_at:new Date(0).toISOString(),prices:{SOL:99}});
 const response = (body, code=200) => ({ok:code===200,status:code,headers:{get:()=>new Date(0).toUTCString()},json:async()=>body});
-const modulePromise = import('../assets/js/empire-data-hub.mjs');
+const modulePromise = Promise.resolve(require('../assets/js/empire-data-hub-v1.js'));
 async function call(handler, query, method='GET') {
   const result={headers:{}};
   await handler({method,query},{setHeader(k,v){result.headers[k]=v;},status(code){result.code=code;return this;},json(body){result.body=body;return this;}});

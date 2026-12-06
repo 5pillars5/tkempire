@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="/assets/js/server-clock.js?v=1"></script>
+<script src="/assets/js/empire-data-hub-v1.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07101b">
 <meta name="description" content="Compact, read-only near-live Polymarket wallet trade observations for TK Empire.">
@@ -350,7 +351,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
       setCohort('fixed');return; // only the fixed watched addresses are archived
     }
     render();
-    if($('viewMode').value==='history')loadHistory();
+    if($('viewMode').value==='history')loadHistory();else load();
   });
   $('sideFilter').addEventListener('change',()=>{page=0;drawTrades();});
   $('prev').addEventListener('click',()=>{if(page>0){page--;drawTrades();}});
@@ -358,14 +359,14 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
   $('refresh').addEventListener('click',()=>{
     if($('viewMode').value==='history')loadHistory();else load();
   });
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden && Date.now()-lastGoodAt>25000)load();});
-  setInterval(()=>{if(!document.hidden)load();},30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('viewMode').value==='history')loadHistory();else if(Date.now()-lastGoodAt>25000)load();}});
+  setInterval(()=>{if(!document.hidden&&$('viewMode').value!=='history')load();},30000);
   setInterval(()=>{if(!document.hidden&&$('viewMode').value==='history')loadHistory();},60000);
   setInterval(()=>{if(snapshot)$('latestAge').textContent=age(snapshot.newest_trade_at);},15000);
   load();
 })();
 </script>
-<script src="/assets/js/site-tabs.js?v=10" defer></script>
+<script src="/assets/js/site-tabs.js?v=11" defer></script>
 <script src="/assets/js/empire-unified.js?v=5" defer></script>
 </body>
 </html>
