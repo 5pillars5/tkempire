@@ -1,7 +1,7 @@
 'use strict';
 // Deployment-scoped aggregate publication. No upstream credentials or mutation path.
 // Replace only the reviewed snapshot literal with validated aggregate exporter output.
-const SNAPSHOT = {"schema_version":1,"status":"PENDING"};
+const SNAPSHOT = {"schema_version":1,"source":"GENESIS_DEEPSIGHT_ARCHIVE_AGGREGATES","publication_scope":"PUBLIC_AGGREGATES_ONLY","execution_authority":"NONE","completeness":"NOT_VERIFIED","scope":"RETAINED_NONEMPTY_CLOSED_SESSIONS","generated_at":"2026-12-06T21:10:44.194Z","status":"AVAILABLE","assets":[{"asset":"BTC","closed_sessions":5,"observations":4024,"candidate_sessions":5,"last_closed_at":"2026-12-06T21:08:19.026Z"},{"asset":"ETH","closed_sessions":4,"observations":1162,"candidate_sessions":4,"last_closed_at":"2026-12-06T21:10:21.185Z"},{"asset":"SOL","closed_sessions":3,"observations":404,"candidate_sessions":3,"last_closed_at":"2026-12-06T21:06:16.867Z"}]};
 function normalizeArchive(input,now=Date.now()){
   const keys=(v,required)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===required.length&&required.every(k=>Object.hasOwn(v,k));
   const uint=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
