@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <script src="/assets/js/server-clock.js?v=1"></script>
+<script src="/assets/js/empire-data-hub-v1.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Recovery Lab · Learn | TK Empire</title>
 <meta name="description" content="Interactive recovery planning lab for drawdown assessment, safety boundaries, scenario modeling, milestones, and Genesis market context."/>
@@ -202,7 +203,7 @@ footer{padding:30px 0;color:#66667d;font-size:10px}
 
 <footer><div class="shell">© 2026 TK Empire · Recovery Lab V1 · Planning tool only · No guaranteed recovery or investment return.</div></footer>
 
-<script src="/assets/js/genesis-live.js?v=2" defer></script>
+<script src="/assets/js/genesis-live.js?v=3" defer></script>
 <script>
 const ids=['startBalance','currentBalance','monthlyAdd','openExposure','reserveAmount','deployPct','maxAdditionalLoss','cooldownDays','returnRate','feeRate','horizonMonths','contribGrowth','trackBalance','trackContributions'];
 const $=id=>document.getElementById(id);
@@ -319,7 +320,7 @@ function syncGenesis(state){
 function attachGenesis(){if(window.GenesisLive){window.GenesisLive.subscribe(syncGenesis);syncGenesis(window.GenesisLive.getState())}else setTimeout(attachGenesis,100)}
 loadPlan();syncSliderLabels();calculateAll();attachGenesis();
 </script>
-<script src="/assets/js/site-tabs.js?v=10" defer></script>
+<script src="/assets/js/site-tabs.js?v=11" defer></script>
 <script src="/assets/js/empire-unified.js?v=5" defer></script>
 </body>
 </html>
