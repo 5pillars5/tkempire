@@ -69,6 +69,24 @@ test('candles route only serves whitelisted coins and drops invalid candles',asy
   assert.equal((await call(candles,'/api/eai-candles?coin=ETH')).statusCode,502);
 });
 
+test('candles route serves only whitelisted timeframes and asks upstream for the chosen one',async()=>{
+  assert.equal((await call(candles,'/api/eai-candles?coin=BTC&interval=3m')).statusCode,400);
+  assert.equal((await call(candles,'/api/eai-candles?coin=BTC&interval=__proto__')).statusCode,400);
+  const now=Date.now(),rows=[];
+  for(let i=30;i>0;i--){rows.push({t:Math.floor((now-i*3600000)/3600000)*3600000,o:'100',h:'101',l:'99',c:'100.5',v:'3'});}
+  global.fetch=upstream(rows);
+  for(const [iv,ms] of [['1H',3600000],['4h',14400000],['1d',86400000],['1m',60000],['15m',900000]]){
+    const r=await call(candles,'/api/eai-candles?coin=ETH&interval='+iv);
+    const req=JSON.parse(upstream.last.opts.body);
+    assert.equal(req.req.interval,iv.toLowerCase());
+    assert.ok(Math.abs((req.req.endTime-req.req.startTime)-65*ms)<5000,iv);
+    if(r.statusCode===200){assert.equal(r.body.interval,iv.toLowerCase());assert.equal(r.body.step_ms,ms);}
+  }
+  global.fetch=upstream(rows);
+  const r=await call(candles,'/api/eai-candles?coin=ETH&interval=1h');
+  assert.equal(r.statusCode,200);assert.equal(r.body.candles.length,30);
+});
+
 test('EAI Live Deck page is paper-labelled, uses only real sources and makes no performance claims',()=>{
   const html=read('eai-live.html');
   assert.match(html,/PAPER · RESEARCH ONLY/);
