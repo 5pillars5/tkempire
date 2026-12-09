@@ -16,6 +16,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**Fix (PR, for Colby to merge):** the homepage app (`experience/index.html`) has its own hard-coded "More" menu, so the EAI Live Deck link added to `site-tabs.js` never showed there. Added the link, plus `tests/menu-sync.test.js`, which fails if any page in the shared site map is missing from the homepage menu.
+
+
+## 2026-12-09 — Claude
 **Fix (PR, for Colby to merge):** site updates now reach visitors without a manual refresh.
 - Cause: `sw.js` v7 served every script and stylesheet cache-first forever, so pages updated but shared JS/CSS (e.g. the menu in `site-tabs.js?v=11`) stayed stale.
 - `sw.js` v8: pages, data, scripts and styles are network-first (cache is offline fallback only); images/fonts stay cache-first; third-party requests are not intercepted. On upgrade from an older `tkempire-*` cache it deletes the old cache and reloads open tabs once.
