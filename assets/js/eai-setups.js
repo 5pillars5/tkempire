@@ -2,6 +2,7 @@
  * Walk-forward only: each marker is decided from candles that had already closed at that
  * point (pivots need 3 closed bars on each side; the setup needs one more closed bar to
  * confirm). Adding later candles never changes an earlier marker.
+ * Targets (1H/4H/1D): ATR-based stop and 1R/2R/3R take-profits fixed when the setup confirms.
  * Page-computed chart study: not a Genesis signal and not advice. */
 (function (root) {
   'use strict';
@@ -46,7 +47,42 @@
       cl.push({ v: p, n: 1 });
     }
   }
-  var api = { computeSetups: computeSetups };
+  // Average true range over the 14 closed candles ending at index k (inclusive).
+  function atrAt(c, k) {
+    var s = 0, m = 0;
+    for (var j = Math.max(1, k - 13); j <= k; j++) { s += Math.max(c[j].h - c[j].l, Math.abs(c[j].h - c[j - 1].c), Math.abs(c[j].l - c[j - 1].c)); m++; }
+    return m ? s / m : 0;
+  }
+  // Stop and take-profit levels, fixed at the moment the setup confirmed (walk-forward).
+  // Stop sits half an ATR beyond the level; risk is clamped to 0.5–2 ATR; TP1–TP3 = 1R, 2R, 3R.
+  function withTargets(setup, candles) {
+    var atr = atrAt(candles, setup.i), B = setup.side === 'BUY', e = setup.price;
+    if (!(atr > 0)) return setup;
+    var raw = B ? e - (setup.level - 0.5 * atr) : (setup.level + 0.5 * atr) - e;
+    var risk = Math.min(2 * atr, Math.max(0.5 * atr, raw)), d = B ? 1 : -1;
+    var out = {}; for (var k in setup) out[k] = setup[k];
+    out.atr = atr; out.risk = risk; out.entry = e; out.stop = e - d * risk;
+    out.targets = [1, 2, 3].map(function (r) { return e + d * risk * r; });
+    return out;
+  }
+  // Walks the candles after the setup: which targets were reached and whether the stop was hit.
+  // Conservative: if a candle touches the stop and a target, the stop counts first.
+  // includeLive lets the newest (still-forming) candle count as a live touch.
+  function trackOutcome(setup, candles, includeLive) {
+    var B = setup.side === 'BUY', hits = [], stopped = null, last = candles.length - (includeLive ? 1 : 2);
+    if (!setup.targets) return { hits: hits, stopped: null, status: 'none' };
+    for (var j = setup.i + 1; j <= last; j++) {
+      var k = candles[j];
+      if (B ? k.l <= setup.stop : k.h >= setup.stop) { stopped = { i: j, t: k.t }; break; }
+      for (var q = hits.length; q < 3; q++) {
+        if (B ? k.h >= setup.targets[q] : k.l <= setup.targets[q]) hits.push({ n: q + 1, i: j, t: k.t }); else break;
+      }
+      if (hits.length === 3) break;
+    }
+    var status = stopped ? (hits.length ? 'stopped after TP' + hits.length : 'stopped') : hits.length === 3 ? 'TP3 reached' : hits.length ? 'TP' + hits.length + ' reached' : 'open';
+    return { hits: hits, stopped: stopped, status: status };
+  }
+  var api = { computeSetups: computeSetups, withTargets: withTargets, trackOutcome: trackOutcome, atrAt: atrAt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EAISetups = api;
 })(typeof window !== 'undefined' ? window : globalThis);

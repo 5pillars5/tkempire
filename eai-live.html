@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="/assets/js/site-tabs.js?v=11" defer></script>
-<script src="/assets/js/eai-setups.js?v=1"></script>
+<script src="/assets/js/eai-setups.js?v=2"></script>
 <style>
 /* EAI Live Deck: obsidian + champagne gold, emerald up, rose down. Every number on this page
    comes from a live public source or the repo's EAI state file; nothing is simulated. */
@@ -148,7 +148,7 @@ footer{border-top:1px solid var(--ln);text-align:center;padding:36px 16px;color:
   <div class="card s8" id="chartCard"><div class="hd"><div><h2 id="chTitle">BTC · 5m</h2><span class="small" id="chSrc">Loading candles…</span></div><div style="display:grid;gap:6px;justify-items:end"><div class="tabs" id="chTabs" aria-label="Pair"></div><div class="tabs tf" id="tfTabs" aria-label="Timeframe"></div></div></div>
     <div class="ctools" role="toolbar" aria-label="Chart controls"><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zLive" hidden>Live ›</button><button type="button" id="zSet" aria-pressed="true" title="Show buy/sell setups">B/S</button><span class="small hint">Drag to scroll · pinch or wheel to zoom</span><button type="button" id="zExp" aria-pressed="false">Expand</button></div>
     <div class="fig chartFig"><canvas id="chart" tabindex="0" aria-label="Candlestick chart with support and resistance. Arrow keys scroll, plus and minus zoom, zero resets."></canvas></div>
-    <div class="lg"><span><i style="background:var(--up)"></i>Support</span><span><i style="background:var(--dn)"></i>Resistance</span><span><i style="background:var(--gold)"></i>Breakout or Genesis signal = burst</span><span><b class="up">B</b> / <b class="dn">S</b> = chart setup at a confirmed level (2+ touches), confirmed by the next closed candle</span><span>Levels and setups are computed on this page from closed candles only. They are a chart study, not Genesis signals and not advice.</span></div></div>
+    <div class="lg"><span><i style="background:var(--up)"></i>Support</span><span><i style="background:var(--dn)"></i>Resistance</span><span><i style="background:var(--gold)"></i>Breakout or Genesis signal = burst</span><span><b class="up">B</b> / <b class="dn">S</b> = chart setup at a confirmed level (2+ touches), confirmed by the next closed candle</span><span>On 1H, 4H and 1D, tap a pin to show its stop and take-profits: TP1–TP3 at 1R, 2R and 3R from a stop half an ATR beyond the level, fixed when the setup confirmed.</span><span>Levels and setups are computed on this page from closed candles only. They are a chart study, not Genesis signals and not advice.</span></div></div>
   <div class="card s4"><div class="hd"><h2>@tkempirebot</h2><span class="small">Alert preview</span></div>
     <div class="phoneWrap"><div class="phone"><div class="screen"><div class="tgH"><i></i><div><b>EAI Signals</b><span>preview of this page's events</span></div></div><div class="msgs" id="msgs"></div></div></div></div></div>
 
@@ -347,7 +347,8 @@ let hover=null,G=null,lvTol=.0015,levels=[],parts=[],rings=[],floats=[],lastPx=n
 const ch=$('chart'),cc=ch.getContext('2d');
 const roCh=new ResizeObserver(()=>{const d=devicePixelRatio||1;ch.width=ch.clientWidth*d;ch.height=ch.clientHeight*d;cc.setTransform(d,0,0,d,0,0)});roCh.observe(ch);
 /* view: vStart = fractional index of the left edge, vCount = candles across the plot, follow = stay pinned to the live edge */
-let vStart=0,vCount=60,follow=true,geo=null,setups=[],setupKey='',setupSeen=null,showSetups=true;const ptrs=new Map();let pinch=null;
+let vStart=0,vCount=60,follow=true,geo=null,setups=[],setupKey='',setupSeen=null,showSetups=true,selT=null,pinHits=[],tpSeen={};
+const LONG_TF={'1h':1,'4h':1,'1d':1};const ptrs=new Map();let pinch=null;
 const MINC=12;
 function clampView(){const n=candles.length;if(!n)return;vCount=Math.max(MINC,Math.min(Math.max(MINC,n*1.1),vCount));if(follow)vStart=n-vCount+.6;vStart=Math.max(-vCount*.5,Math.min(n-vCount*.25,vStart))}
 function idxAt(px){return geo?vStart+px/geo.cw-.5:0}
@@ -359,7 +360,8 @@ ch.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clie
 ch.addEventListener('pointermove',e=>{const r=ch.getBoundingClientRect();hover={x:e.clientX-r.left};const p=ptrs.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;
   if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()];zoomAround(pinch.idx,pinch.c*pinch.d/(Math.hypot(a.x-b.x,a.y-b.y)||1))}
   else if(ptrs.size===1&&geo){const dx=e.clientX-p.sx;if(Math.abs(dx)>3){follow=false;vStart=p.st-dx/geo.cw;clampView();if(vStart+vCount>=candles.length+.4)follow=true}}});
-const endPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;for(const p of ptrs.values()){p.sx=p.x;p.st=vStart}};
+const endPtr=e=>{const p=ptrs.get(e.pointerId);if(p&&e.type==='pointerup'&&ptrs.size===1&&Math.abs(e.clientX-p.sx)<6){const r=ch.getBoundingClientRect(),hx=e.clientX-r.left,hy=e.clientY-r.top;let best=null,bd=22;for(const h of pinHits){const d=Math.hypot(h.x-hx,h.y-hy);if(d<bd){bd=d;best=h}}if(best)selT=best.t}
+  ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;for(const p of ptrs.values()){p.sx=p.x;p.st=vStart}};
 ch.addEventListener('pointerup',endPtr);ch.addEventListener('pointercancel',endPtr);ch.addEventListener('pointerleave',e=>{if(!ptrs.size)hover=null});
 ch.addEventListener('wheel',e=>{if(!candles.length)return;e.preventDefault();const r=ch.getBoundingClientRect();
   if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&geo){follow=false;vStart+=e.deltaX/geo.cw;clampView();if(vStart+vCount>=candles.length+.4)follow=true}
@@ -372,7 +374,7 @@ function setExpanded(on){const c=$('chartCard');c.classList.toggle('expanded',on
 $('zExp').addEventListener('click',()=>setExpanded(!$('chartCard').classList.contains('expanded')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('chartCard').classList.contains('expanded'))setExpanded(false)});
 $('chTabs').innerHTML=['BTC','ETH','SOL','XRP'].map(s=>`<button type="button" aria-pressed="${s==='BTC'}" data-p="${s}">${s}</button>`).join('');
-function resetChart(){vCount=60;follow=true;setups=[];setupKey='';setupSeen=null;markers=[];candles=[];levels=[];lastPx=null;$('chTitle').textContent=chartPair+' · '+TFL[chartTF];$('chSrc').textContent='Loading candles…';loadCandles()}
+function resetChart(){vCount=60;follow=true;setups=[];setupKey='';setupSeen=null;selT=null;tpSeen={};markers=[];candles=[];levels=[];lastPx=null;$('chTitle').textContent=chartPair+' · '+TFL[chartTF];$('chSrc').textContent='Loading candles…';loadCandles()}
 $('chTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.p===chartPair)return;chartPair=b.dataset.p;document.querySelectorAll('#chTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));resetChart()});
 $('tfTabs').innerHTML=Object.keys(TF).map(k=>`<button type="button" aria-pressed="${k==='5m'}" data-tf="${k}">${TFL[k]}</button>`).join('');
 $('tfTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.tf===chartTF)return;chartTF=b.dataset.tf;document.querySelectorAll('#tfTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));resetChart()});
@@ -390,7 +392,7 @@ function checkLevels(np){
     if((crossed||near)&&!(touched[key]>Date.now())){touched[key]=Date.now()+15000;boom(crossed?(L.t==='R'?'breakout':'breakdown'):(L.t==='R'?'res':'sup'),L.v);break}}
   lastPx=np;
 }
-const KIND={sup:['34,224,161','Support touch',44],res:['255,82,116','Resistance touch',44],breakout:['232,195,122','Breakout',120],breakdown:['255,82,116','Breakdown',120],sigL:['34,224,161','Genesis signal · long',110],sigS:['255,82,116','Genesis signal · short',110],setB:['34,224,161','Buy setup',80],setS:['255,82,116','Sell setup',80]};
+const KIND={sup:['34,224,161','Support touch',44],res:['255,82,116','Resistance touch',44],breakout:['232,195,122','Breakout',120],breakdown:['255,82,116','Breakdown',120],sigL:['34,224,161','Genesis signal · long',110],sigS:['255,82,116','Genesis signal · short',110],setB:['34,224,161','Buy setup',80],setS:['255,82,116','Sell setup',80],tpHit:['232,195,122','TP hit',90]};
 function boom(kind,price,labelOverride){
   if(!G)return;const[col,label0,cnt]=KIND[kind],label=labelOverride||label0,x=G.xLast,y=G.y(price),bigB=cnt>60;
   if(!RM)for(let i=0;i<cnt;i++){const a=Math.random()*6.283,s=(bigB?2:1.2)+Math.random()*(bigB?6:3.5);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-(bigB?1.5:.6),life:1,dec:.012+Math.random()*.02,c:Math.random()<.3?'255,243,214':col,sz:1+Math.random()*(bigB?2.6:1.8)})}
@@ -403,11 +405,12 @@ function boom(kind,price,labelOverride){
 function updateSetups(){
   const n=candles.length,k=n>1?chartPair+chartTF+n+'|'+candles[n-2].t+'|'+candles[n-2].c:'';if(k===setupKey||!window.EAISetups)return;setupKey=k;
   setups=window.EAISetups.computeSetups(candles);
-  if(setupSeen===null){setupSeen=setups.length?setups.at(-1).t:-1;return}
+  if(LONG_TF[chartTF])setups=setups.map(z=>window.EAISetups.withTargets(z,candles));
+  if(setupSeen===null){setupSeen=setups.length?setups.at(-1).t:-1;for(const z of setups)if(z.targets){const o=window.EAISetups.trackOutcome(z,candles,true);tpSeen[z.t]=o.hits.length+(o.stopped?10:0)}return}
   for(const st of setups){if(st.t<=setupSeen)continue;setupSeen=st.t;
     if(st.i<n-3)continue;const B=st.side==='BUY';
     boom(B?'setB':'setS',st.price,`${B?'Buy':'Sell'} setup · ${st.kind}`);
-    phone(`<b class="${B?'up':'dn'}">${B?'BUY':'SELL'} SETUP ${esc(chartPair)} · ${TFL[chartTF]}</b><br>${esc(st.kind)} at ${fmt(st.level)} (${st.touches} touches)<br><span class="mut">chart study, not a Genesis signal</span>`)}
+    phone(`<b class="${B?'up':'dn'}">${B?'BUY':'SELL'} SETUP ${esc(chartPair)} · ${TFL[chartTF]}</b><br>${esc(st.kind)} at ${fmt(st.level)} (${st.touches} touches)${st.targets?`<br>TP1 ${fmt(st.targets[0])} · TP2 ${fmt(st.targets[1])} · TP3 ${fmt(st.targets[2])}<br>Stop ${fmt(st.stop)}`:''}<br><span class="mut">chart study, not a Genesis signal</span>`);if(st.targets){selT=st.t;tpSeen[st.t]=0}}
 }
 function tLabel(ms){const d=new Date(ms),p=v=>String(v).padStart(2,'0');if(chartTF==='1d')return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});if(chartTF==='1h'||chartTF==='4h')return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':00';return p(d.getHours())+':'+p(d.getMinutes())}
 function drawChart(){
@@ -434,9 +437,27 @@ function drawChart(){
     cc.fillStyle=col;const tp=y(Math.max(c.o,c.c)),b=y(Math.min(c.o,c.c));cc.fillRect(x-Math.max(.5,cw*.32),tp,Math.max(1,cw*.64),Math.max(1.5,b-tp))});
   cc.strokeStyle='#e8c37a';cc.lineWidth=2;cc.shadowColor='rgba(232,195,122,.6)';cc.shadowBlur=10;cc.beginPath();em.forEach(([a,b],i)=>i?cc.lineTo(a,b):cc.moveTo(a,b));cc.stroke();cc.shadowBlur=0;
   markers.forEach(m=>{const i=candles.findIndex(c=>c.t===m.t);if(i<i0||i>=i1)return;const c=candles[i],x=xi(i),yy=m.L?y(c.l)+14:y(c.h)-14;cc.fillStyle=m.L?'#22e0a1':'#ff5274';cc.beginPath();if(m.L){cc.moveTo(x,yy-7);cc.lineTo(x-6,yy+4);cc.lineTo(x+6,yy+4)}else{cc.moveTo(x,yy+7);cc.lineTo(x-6,yy-4);cc.lineTo(x+6,yy-4)}cc.fill()});
+  // take-profit overlay for the selected (or latest) setup on 1H/4H/1D
+  let tgAxis=[];
+  const tg=showSetups&&LONG_TF[chartTF]?(setups.find(z=>z.t===selT&&z.targets)||[...setups].reverse().find(z=>z.targets)):null;
+  for(const z of setups){if(!z.targets)continue;const o=window.EAISetups.trackOutcome(z,candles,true),code=o.hits.length+(o.stopped?10:0),prev=tpSeen[z.t];
+    if(prev!==undefined&&code>prev){tpSeen[z.t]=code;if(o.stopped&&prev<10){log(`<b>Stop hit</b> ${esc(chartPair)} ${fmt(z.stop)}`);phone(`<b class="dn">STOP HIT ${esc(chartPair)} · ${TFL[chartTF]}</b><br>${z.side==='BUY'?'Buy':'Sell'} setup from ${fmt(z.entry)}<br><span class="mut">chart study</span>`)}
+      else{const h=o.hits.at(-1),tp=z.targets[h.n-1];boom('tpHit',tp,'TP'+h.n+' hit');phone(`<b class="up">TP${h.n} HIT ${esc(chartPair)} · ${TFL[chartTF]}</b><br>${z.side==='BUY'?'Buy':'Sell'} setup ${fmt(z.entry)} → ${fmt(tp)}<br><span class="mut">chart study</span>`)}}
+    else if(prev===undefined)tpSeen[z.t]=code}
+  if(tg){const o=window.EAISetups.trackOutcome(tg,candles,true),x0=Math.max(0,xi(tg.i)),B=tg.side==='BUY',yE=y(tg.entry),yS=y(tg.stop),yT=y(tg.targets[2]);
+    if(x0<PW){cc.fillStyle='rgba(34,224,161,.08)';cc.fillRect(x0,Math.min(yE,yT),PW-x0,Math.abs(yT-yE));cc.fillStyle='rgba(255,82,116,.08)';cc.fillRect(x0,Math.min(yE,yS),PW-x0,Math.abs(yS-yE));
+      const L=[[tg.entry,'#e8c37a',[2,3],'Entry',false],[tg.stop,'#ff5274',[6,4],'Stop',!!o.stopped],...tg.targets.map((v,k)=>[v,'#22e0a1',[6,4],'TP'+(k+1),o.hits.length>k])];
+      for(const [v,col,dash,,done] of L){const yy=y(v);cc.setLineDash(dash);cc.strokeStyle=col;cc.lineWidth=done?2:1.3;cc.beginPath();cc.moveTo(x0,yy);cc.lineTo(PW,yy);cc.stroke();cc.setLineDash([])}
+      for(const h of o.hits){if(h.i<i0||h.i>=i1)continue;const hx=xi(h.i),hy=y(tg.targets[h.n-1]);cc.fillStyle='#e8c37a';cc.beginPath();cc.arc(hx,hy,4.5,0,7);cc.fill()}
+      cc.font='700 11px Sora,sans-serif';cc.textAlign='left';
+      for(const [v,col,,lab,done] of L){const yy=y(v),tx=lab+(done?' ✓':''),tw=cc.measureText(tx).width+12,lx=x0>tw+30?x0-tw-6:Math.min(PW-tw-4,x0+16);
+        cc.fillStyle='rgba(12,15,23,.9)';cc.fillRect(lx,yy-9,tw,18);cc.strokeStyle=col;cc.lineWidth=1;cc.strokeRect(lx+.5,yy-8.5,tw-1,17);cc.fillStyle=col;cc.fillText(tx,lx+6,yy+4)}
+      tgAxis=L.map(([v,col])=>[v,col])}}
+  pinHits=[];
   if(showSetups)for(const st of setups){if(st.i<i0||st.i>=i1)continue;const c=candles[st.i],x=xi(st.i),B=st.side==='BUY',r=Math.max(7,Math.min(10,cw*.9)),yy=Math.max(r+6,Math.min(H-TH-r-6,B?y(c.l)+r+6:y(c.h)-r-6));
     cc.fillStyle=B?'#22e0a1':'#ff5274';cc.beginPath();cc.arc(x,yy,r,0,7);cc.fill();cc.beginPath();if(B){cc.moveTo(x-4,yy-r+1);cc.lineTo(x,yy-r-5);cc.lineTo(x+4,yy-r+1)}else{cc.moveTo(x-4,yy+r-1);cc.lineTo(x,yy+r+5);cc.lineTo(x+4,yy+r-1)}cc.fill();
-    cc.fillStyle='#05060a';cc.font='800 '+(r>8?11:10)+'px Sora,sans-serif';cc.textAlign='center';cc.fillText(B?'B':'S',x,yy+4)}
+    cc.fillStyle='#05060a';cc.font='800 '+(r>8?11:10)+'px Sora,sans-serif';cc.textAlign='center';cc.fillText(B?'B':'S',x,yy+4);pinHits.push({x,y:yy,t:st.t});
+    if(tg&&st.t===tg.t){cc.strokeStyle='#e8c37a';cc.lineWidth=2;cc.beginPath();cc.arc(x,yy,r+4,0,7);cc.stroke()}}
   const ly=y(last.c),up=last.c>=last.o;cc.setLineDash([4,4]);cc.strokeStyle=up?'#22e0a1':'#ff5274';cc.lineWidth=1;cc.beginPath();cc.moveTo(0,ly);cc.lineTo(PW,ly);cc.stroke();cc.setLineDash([]);
   if(xi(n-1)<=PW){cc.fillStyle=up?'#22e0a1':'#ff5274';cc.beginPath();cc.arc(xi(n-1),ly,3.5+1.5*Math.sin(t/220),0,7);cc.fill()}
   for(const L of levels){const yy=y(L.v);if(yy<0||yy>cH)continue;const col=L.t==='R'?'255,82,116':'34,224,161';cc.font='600 11px Sora,sans-serif';cc.textAlign='left';const lb=(L.t==='R'?'Resistance ':'Support ')+fmt(L.v),tw=cc.measureText(lb).width+12,b0=Math.min(cH-18,Math.max(2,yy-(L.t==='R'?20:-4)));cc.fillStyle='rgba(12,15,23,.85)';cc.fillRect(8,b0,tw,16);cc.fillStyle=`rgba(${col},.2)`;cc.fillRect(8,b0,tw,16);cc.fillStyle=`rgb(${col})`;cc.fillText(lb,14,b0+12)}
@@ -446,9 +467,10 @@ function drawChart(){
   cc.globalCompositeOperation='source-over';
   floats=floats.filter(f=>{f.life-=.008;f.y-=.4;if(f.life<=0)return false;cc.font='700 13px Sora,sans-serif';cc.textAlign='right';cc.fillStyle=`rgba(${f.c},${Math.min(1,f.life*1.6)})`;cc.fillText(f.txt,Math.min(f.x,PW-8),f.y);return true});
   cc.restore();
+  for(const [v,col] of tgAxis){const yy=y(v);if(yy<0||yy>H-TH)continue;cc.fillStyle=col;cc.fillRect(PW+1,yy-9,padR-1,18);cc.fillStyle='#05060a';cc.font='600 11px Sora,sans-serif';cc.textAlign='left';cc.fillText(fmt(v),PW+5,yy+4)}
   cc.fillStyle=up?'#22e0a1':'#ff5274';cc.fillRect(PW+1,ly-10,padR-1,20);cc.fillStyle='#05060a';cc.font='600 11px Sora,sans-serif';cc.textAlign='left';cc.fillText(fmt(last.c),PW+5,ly+4);
   if(hover&&hover.x<PW&&!ptrs.size){const i=Math.round(idxAt(hover.x));if(i>=0&&i<n){const c=candles[i],x=xi(i);cc.strokeStyle='rgba(255,255,255,.25)';cc.lineWidth=1;cc.beginPath();cc.moveTo(x,0);cc.lineTo(x,H-TH);cc.stroke();
-    const su=showSetups&&setups.find(z=>z.i===i);const tx=(W<520?'':tLabel(c.t)+'  ')+(W<520?`C ${fmt(c.c)}`:`O ${fmt(c.o)}  H ${fmt(c.h)}  L ${fmt(c.l)}  C ${fmt(c.c)}`)+(su?`  ·  ${su.side==='BUY'?'Buy':'Sell'}: ${su.kind} ${fmt(su.level)}`:'');cc.font='12px Inter,sans-serif';cc.textAlign='left';const tw=cc.measureText(tx).width+16;cc.fillStyle='rgba(12,15,23,.92)';cc.fillRect(8,H-TH-vh-34,tw,24);cc.fillStyle='#eef0f5';cc.fillText(tx,16,H-TH-vh-18)}}
+    const su=showSetups&&setups.find(z=>z.i===i);const tx=(W<520?'':tLabel(c.t)+'  ')+(W<520?`C ${fmt(c.c)}`:`O ${fmt(c.o)}  H ${fmt(c.h)}  L ${fmt(c.l)}  C ${fmt(c.c)}`)+(su?`  ·  ${su.side==='BUY'?'Buy':'Sell'}: ${su.kind} ${fmt(su.level)}${su.targets?' · '+window.EAISetups.trackOutcome(su,candles,true).status:''}`:'');cc.font='12px Inter,sans-serif';cc.textAlign='left';const tw=cc.measureText(tx).width+16;cc.fillStyle='rgba(12,15,23,.92)';cc.fillRect(8,H-TH-vh-34,tw,24);cc.fillStyle='#eef0f5';cc.fillText(tx,16,H-TH-vh-18)}}
   $('zLive').hidden=follow;
 }
 (function loop(){drawChart();requestAnimationFrame(loop)})();

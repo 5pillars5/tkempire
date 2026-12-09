@@ -16,6 +16,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**EAI Live Deck (PR, for Colby to merge):** take-profit levels for B/S chart setups on 1H/4H/1D. Stop = half an ATR(14) beyond the level, risk clamped to 0.5–2 ATR; TP1/TP2/TP3 = 1R/2R/3R. All fixed at the confirming candle (walk-forward, tested). Shown as a position-style overlay (shaded reward/risk zones, axis price tags) for the latest or tapped setup; TP and stop hits tracked live with sparks and alert-preview messages. Conservative: a candle touching stop and target counts as the stop. Per-setup status only; no aggregated win rate or P&L. `eai-setups.js?v=2`.
+
+
+## 2026-12-09 — Claude
 **EAI Live Deck (PR, for Colby to merge):** B/S chart-setup markers at confirmed support/resistance (levels with 2+ pivot touches): support bounce or breakout = Buy; resistance rejection or breakdown = Sell; each confirmed by the next closed candle, 5-candle cooldown per side. Logic lives in `assets/js/eai-setups.js` and is walk-forward only (tested: later candles never change earlier markers). Labelled on the page as a chart study, not Genesis signals and not advice; no win-rate or P&L claims. B/S toggle on the chart toolbar.
 - **For Colby:** these are public-facing Buy/Sell words. Fine as a labelled chart study, or would you rather they're shown only to logged-in/beta users?
 

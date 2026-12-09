@@ -125,8 +125,41 @@ test('chart setups are walk-forward: later candles never change earlier markers'
 
 test('setup markers are labelled as a chart study, not Genesis signals or advice',()=>{
   const html=read('eai-live.html');
-  assert.match(html,/src="\/assets\/js\/eai-setups\.js\?v=1"/);
+  assert.match(html,/src="\/assets\/js\/eai-setups\.js\?v=2"/);
   assert.match(html,/not Genesis signals and not advice/);
   assert.match(html,/chart study, not a Genesis signal/);
   assert.doesNotThrow(()=>new vm.Script(read('assets/js/eai-setups.js')));
+});
+
+test('take-profit targets are fixed at confirmation and outcomes are tracked conservatively',()=>{
+  const S=require('../assets/js/eai-setups.js');
+  const flat=(t,o,h,l,c)=>({t,o,h,l,c});
+  const c=[];for(let i=0;i<30;i++)c.push(flat(i,100,101,99,100));
+  const buy=S.withTargets({i:20,t:20,side:'BUY',kind:'support bounce',level:100.4,touches:3,price:100},c);
+  assert.equal(buy.atr,2);                       // true range 2 on every candle
+  assert.equal(buy.stop,99);                     // risk clamped up to 0.5 ATR = 1
+  assert.deepEqual(buy.targets,[101,102,103]);   // 1R, 2R, 3R
+  const sell=S.withTargets({i:20,t:20,side:'SELL',kind:'breakdown',level:120,touches:2,price:100},c);
+  assert.equal(sell.risk,4);assert.equal(sell.stop,104);assert.deepEqual(sell.targets,[96,92,88]); // risk clamped down to 2 ATR
+  // outcome: TP1 then TP2, then a candle touching both stop and TP3 counts as the stop
+  const run=c.slice(0,21).concat([flat(21,100,101.2,99.6,101),flat(22,101,102.1,100.5,102),flat(23,102,103.5,98.9,99),flat(24,99,99.5,99,99)]);
+  const o=S.trackOutcome(buy,run,false);
+  assert.deepEqual(o.hits.map(h=>[h.n,h.i]),[[1,21],[2,22]]);
+  assert.equal(o.stopped.i,23);assert.equal(o.status,'stopped after TP2');
+  // the live candle only counts when asked
+  const live=c.slice(0,21).concat([flat(21,100,100.5,99.5,100),flat(22,100,101.5,100,101)]);
+  assert.equal(S.trackOutcome(buy,live,false).status,'open');
+  assert.equal(S.trackOutcome(buy,live,true).status,'TP1 reached');
+  assert.equal(S.trackOutcome({i:1},c,true).status,'none');
+});
+
+test('targets are walk-forward too: later candles never move an earlier stop or target',()=>{
+  const S=require('../assets/js/eai-setups.js');
+  let p=100;const c=[];
+  for(let i=0;i<300;i++){const o=p;p=p*(1+0.004*Math.sin(i/7)+0.0015*Math.cos(i*1.3));c.push({t:i,o,h:Math.max(o,p)*1.001,l:Math.min(o,p)*.999,c:p});}
+  const full=S.computeSetups(c).map(z=>S.withTargets(z,c));
+  for(const m of [90,180,260]){
+    const part=S.computeSetups(c.slice(0,m)).map(z=>S.withTargets(z,c.slice(0,m)));
+    assert.deepEqual(part,full.filter(z=>z.i<=m-2));
+  }
 });
