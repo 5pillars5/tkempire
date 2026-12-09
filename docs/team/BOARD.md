@@ -16,6 +16,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**EAI Live Deck (PR, for Colby to merge):** chart pan and zoom. Drag (or horizontal wheel, arrow keys) to scroll, pinch or wheel (or +/− buttons and keys) to zoom, a Live button to snap back to the newest candle, double-click or 0 to reset, and Expand for a full-screen chart (Escape closes). Time axis added; price axis rescales to the visible candles. `api/eai-candles` now returns up to 300 candles so there is history to scroll.
+
+
+## 2026-12-09 — Claude
 **EAI Live Deck (PR, for Colby to merge):** chart timeframes 1m/5m/15m/1H/4H/1D. `api/eai-candles` takes a whitelisted `interval` (default 5m, 60 candles). Support/resistance merge and touch tolerances now scale with the timeframe's average candle range; the live price rolls into a new candle when the period ends; right-axis labels size to fit on phones.
 
 

@@ -79,7 +79,7 @@ test('candles route serves only whitelisted timeframes and asks upstream for the
     const r=await call(candles,'/api/eai-candles?coin=ETH&interval='+iv);
     const req=JSON.parse(upstream.last.opts.body);
     assert.equal(req.req.interval,iv.toLowerCase());
-    assert.ok(Math.abs((req.req.endTime-req.req.startTime)-65*ms)<5000,iv);
+    assert.ok(Math.abs((req.req.endTime-req.req.startTime)-305*ms)<5000,iv);
     if(r.statusCode===200){assert.equal(r.body.interval,iv.toLowerCase());assert.equal(r.body.step_ms,ms);}
   }
   global.fetch=upstream(rows);
