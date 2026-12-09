@@ -104,3 +104,29 @@ test('EAI Live Deck page is paper-labelled, uses only real sources and makes no 
 test('EAI Live Deck is in the shared site map',()=>{
   assert.match(read('assets/js/site-tabs.js'),/\['EAI Live Deck','\/eai-live\.html','genesis'\]/);
 });
+
+test('chart setups are walk-forward: later candles never change earlier markers',()=>{
+  const {computeSetups}=require('../assets/js/eai-setups.js');
+  let p=100;const c=[];
+  for(let i=0;i<300;i++){const o=p;p=p*(1+0.004*Math.sin(i/7)+0.0015*Math.cos(i*1.3));c.push({t:i*300000,o,h:Math.max(o,p)*1.001,l:Math.min(o,p)*.999,c:p});}
+  const full=computeSetups(c);
+  assert.ok(full.length>3&&full.length<60,'reasonable number of setups: '+full.length);
+  for(const m of [40,77,123,200,251,299]){
+    const part=computeSetups(c.slice(0,m));
+    // The last candle of any slice is live; markers need one more closed candle to confirm.
+    assert.deepEqual(part,full.filter(s=>s.i<=m-2),'slice '+m);
+  }
+  for(const s of full){
+    assert.ok(['BUY','SELL'].includes(s.side));assert.ok(s.touches>=2);assert.ok(s.i<=c.length-2);
+    if(s.side==='BUY')assert.ok(s.price>s.level*(1-0.01));else assert.ok(s.price<s.level*(1+0.01));
+  }
+  assert.deepEqual(computeSetups([]),[]);assert.deepEqual(computeSetups(c.slice(0,5)),[]);
+});
+
+test('setup markers are labelled as a chart study, not Genesis signals or advice',()=>{
+  const html=read('eai-live.html');
+  assert.match(html,/src="\/assets\/js\/eai-setups\.js\?v=1"/);
+  assert.match(html,/not Genesis signals and not advice/);
+  assert.match(html,/chart study, not a Genesis signal/);
+  assert.doesNotThrow(()=>new vm.Script(read('assets/js/eai-setups.js')));
+});

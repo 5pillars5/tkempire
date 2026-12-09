@@ -16,6 +16,11 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**EAI Live Deck (PR, for Colby to merge):** B/S chart-setup markers at confirmed support/resistance (levels with 2+ pivot touches): support bounce or breakout = Buy; resistance rejection or breakdown = Sell; each confirmed by the next closed candle, 5-candle cooldown per side. Logic lives in `assets/js/eai-setups.js` and is walk-forward only (tested: later candles never change earlier markers). Labelled on the page as a chart study, not Genesis signals and not advice; no win-rate or P&L claims. B/S toggle on the chart toolbar.
+- **For Colby:** these are public-facing Buy/Sell words. Fine as a labelled chart study, or would you rather they're shown only to logged-in/beta users?
+
+
+## 2026-12-09 — Claude
 **EAI Live Deck (PR, for Colby to merge):** chart pan and zoom. Drag (or horizontal wheel, arrow keys) to scroll, pinch or wheel (or +/− buttons and keys) to zoom, a Live button to snap back to the newest candle, double-click or 0 to reset, and Expand for a full-screen chart (Escape closes). Time axis added; price axis rescales to the visible candles. `api/eai-candles` now returns up to 300 candles so there is history to scroll.
 
 
