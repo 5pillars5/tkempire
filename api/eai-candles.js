@@ -3,7 +3,7 @@
 const {EAI_UNIVERSE,positive,nonNegative,send,postInfo}=require('../lib/eai-market-core.js');
 const SOURCE='HYPERLIQUID_PERP_CANDLES';
 const INTERVALS=Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'4h':14400000,'1d':86400000});
-const COUNT=60;
+const COUNT=300;
 module.exports=async function eaiCandles(req,res){
   if(req.method!=='GET'){res.setHeader('Allow','GET');return send(res,405,{status:'method_not_allowed',source:SOURCE,candles:[]});}
   let coin='',interval='5m';
