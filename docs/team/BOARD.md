@@ -16,6 +16,13 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**Fix (PR, for Colby to merge):** site updates now reach visitors without a manual refresh.
+- Cause: `sw.js` v7 served every script and stylesheet cache-first forever, so pages updated but shared JS/CSS (e.g. the menu in `site-tabs.js?v=11`) stayed stale.
+- `sw.js` v8: pages, data, scripts and styles are network-first (cache is offline fallback only); images/fonts stay cache-first; third-party requests are not intercepted. On upgrade from an older `tkempire-*` cache it deletes the old cache and reloads open tabs once.
+- No more `?v=` bumps needed for JS/CSS changes to go live. Tests: `tests/service-worker-freshness.test.js`.
+
+
+## 2026-12-09 — Claude
 **New page (PR, for Colby to merge):** `eai-live.html` — EAI Live Deck, a visual page (3D globe, live volume counter, dials, chart with page-computed support/resistance and spark bursts, Telegram-style alert preview, heatmap, open interest).
 - Data: two new read-only routes, `api/eai-market` (Hyperliquid `metaAndAssetCtxs`) and `api/eai-candles` (5m `candleSnapshot`), fixed to EAI's 15 pairs from `data/eai_state.json`; no keys, no order methods, fail closed. Signals come only from `/api/genesis/signals` (PAPER, levels embargoed 24h); weights from `data/eai_state.json`.
 - No win rate, P&L, price or seat claims on the page; it links to `/results.html`. Momentum radar and S/R levels are labelled page-computed.
