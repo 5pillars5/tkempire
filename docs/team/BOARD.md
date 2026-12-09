@@ -16,6 +16,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**EAI Live Deck (PR, for Colby to merge):** GOLD on the chart and price tape. Source is trade[XYZ]'s HIP-3 gold perpetual on Hyperliquid (`xyz:GOLD`), which tracks the gold futures price; labelled as such on the chart. Chart-only: kept out of EAI's 15-pair universe, the stats, heatmap, scanner and Telegram alerts. `/api/eai-market` reads the xyz dex separately so a failure there never affects crypto data; `/api/eai-candles?coin=GOLD` maps to `xyz:GOLD`.
+
+
+## 2026-12-09 — Claude
 **EAI setup scanner + Telegram alerts (PR, for Colby to merge):** `ops/eai-setup-alerts-v1/` scans EAI's 15 pairs on 1H/4H/1D every ~10 min (GitHub Actions, main only) with the same walk-forward setup logic as the Live Deck, closed candles only. Writes `data/eai-setups-v1/LATEST.json` (read-back verified, rewritten only on change or ~50 min), served by `/api/eai-scanner` and shown as a scanner board on `eai-live.html` (tap a cell to open that chart).
 - Telegram follows the Wallet Watch pattern: **off until `EAI_SETUP_ALERTS_ENABLED=true`** plus secrets `EAI_SETUP_TELEGRAM_BOT_TOKEN` / `EAI_SETUP_TELEGRAM_CHAT_ID`. First enabled run is a silent baseline; then one digest per run (new setups, TP1–TP3, stops; max 10, ≤3h old); acknowledged with read-back in `DELIVERY.json` (no chat IDs stored). Send-only: never polls updates, so it can't interfere with the bot process on the VPS.
 - Candle fetching moved into `lib/eai-market-core.js` (`fetchCandles`), shared by `/api/eai-candles` and the scanner. Tests: `tests/eai-setup-alerts.test.js` (incl. a full disabled → baseline → send-once run against fake GitHub/Telegram).
