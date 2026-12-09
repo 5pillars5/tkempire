@@ -7,11 +7,15 @@ on:
       - 'lib/eai-market-core.js'
       - 'api/eai-scanner.js'
       - 'tests/eai-setup-alerts.test.js'
+      - 'ops/smart-money-v1/**'
+      - 'api/smart-money.js'
+      - 'tests/smart-money.test.js'
       - '.github/workflows/eai-setup-alerts.yml'
   push:
     branches: [main]
     paths:
       - 'ops/eai-setup-alerts-v1/**'
+      - 'ops/smart-money-v1/**'
       - 'assets/js/eai-setups.js'
       - '.github/workflows/eai-setup-alerts.yml'
   schedule:
@@ -35,8 +39,9 @@ jobs:
           node --check ops/eai-setup-alerts-v1/core.js
           node --check ops/eai-setup-alerts-v1/scan.js
           node --check ops/eai-setup-alerts-v1/loop.js
+          node --check ops/smart-money-v1/watch.js
           node --check api/eai-scanner.js
-          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js
+          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js tests/smart-money.test.js
   scan:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -59,6 +64,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           EAI_SETUP_ALERTS_ENABLED: ${{ vars.EAI_SETUP_ALERTS_ENABLED }}
+          SMART_MONEY_ALERTS_ENABLED: ${{ vars.SMART_MONEY_ALERTS_ENABLED }}
           EAI_SETUP_TELEGRAM_BOT_TOKEN: ${{ secrets.EAI_SETUP_TELEGRAM_BOT_TOKEN }}
           EAI_SETUP_TELEGRAM_CHAT_ID: ${{ secrets.EAI_SETUP_TELEGRAM_CHAT_ID }}
         run: node ops/eai-setup-alerts-v1/loop.js
