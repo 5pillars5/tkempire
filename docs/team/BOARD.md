@@ -16,6 +16,13 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**EAI setup history + scorecard (PR, for Colby to merge):** steps 1–2 of the learning loop. Nothing touches the engine or VPS.
+- **Step 1, permanent history:** every scan files new setups, TP hits, stops and time exits (from 2026-12-09) into `data/eai-setups-v1/history/YYYY-MM-DD.json`: merged by event ID, never overwritten, read back, with `observed_at`/`lag_ms` so live-observed results are separable from reconstructions.
+- **Step 2, scorecard:** `ops/eai-setup-alerts-v1/scorecard.js` (daily 05:17 UTC + on demand) runs a walk-forward backtest (1,500 candles per pair/timeframe) under a fixed trade rule (`trades.js`: thirds at 1R/2R/3R, stop first on shared candles, 60-candle time exit, 0.09% fee, unit R) and scores it with **ops/scorecard-v1** (python). Live-observed trades are scored separately. Publishes `data/eai-setups-v1/scorecard/LATEST.json` + gzipped trade list for audit. PRs run the real backtest as a dry run in the logs.
+- Step 3 (tuning) comes after the numbers are in; step 4 (feeding the engine) needs Colby's explicit approval.
+
+
+## 2026-12-09 — Claude
 **EAI Live Deck (PR, for Colby to merge):** GOLD on the chart and price tape. Source is trade[XYZ]'s HIP-3 gold perpetual on Hyperliquid (`xyz:GOLD`), which tracks the gold futures price; labelled as such on the chart. Chart-only: kept out of EAI's 15-pair universe, the stats, heatmap, scanner and Telegram alerts. `/api/eai-market` reads the xyz dex separately so a failure there never affects crypto data; `/api/eai-candles?coin=GOLD` maps to `xyz:GOLD`.
 
 
