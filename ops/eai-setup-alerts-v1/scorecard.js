@@ -11,6 +11,7 @@ const {spawnSync}=require('node:child_process');
 const S=require('../../assets/js/eai-setups.js');
 const T=require('./trades.js');
 const core=require('./core.js');
+const R=require('./research.js');
 const {EAI_UNIVERSE,fetchCandles}=require('../../lib/eai-market-core.js');
 const BACKTEST_CANDLES=1500;
 const SCORECARD=path.join(__dirname,'..','scorecard-v1','scorecard.py');
@@ -86,6 +87,7 @@ async function build({now=Date.now(),fetcher=fetchCandles,historyDays=[]}={}){
   }
   if(!bt.length)throw Error('NO_BACKTEST_TRADES');
   const live=liveTrades(historyDays);
+  const research=R.run(sets,now,runScorecard);
   return {report:{schema_version:1,source:'EAI_SETUP_SCORECARD',generated_at:new Date(now).toISOString(),
     method:{setups:'assets/js/eai-setups.js walk-forward; confirmed levels (2+ touches); next closed candle confirms',
       trade_rule:'entry at confirming close; stop half an ATR beyond the level (0.5-2 ATR risk); scale out thirds at 1R/2R/3R; stop closes the rest (stop counts first on a shared candle); time exit after '+T.MAX_HOLD+' candles; '+(T.FEE_RATE*100)+'% round-trip fee',
@@ -94,6 +96,7 @@ async function build({now=Date.now(),fetcher=fetchCandles,historyDays=[]}={}){
       caveats:['Backtest uses Hyperliquid perp candles; it ignores funding, slippage beyond the fee and order-book depth.',
         'Paper research only. Past results do not predict future results. Not advice.']},
     backtest:{series:coverage,...summarise(bt)},
+    research,
     live:live.length?{note:'setups observed by the scanner in real time',...summarise(live)}:{trades:0,note:'live history started 2026-12-09; no closed live trades yet'}},
     trades:bt};
 }
@@ -109,6 +112,10 @@ if(require.main===module)(async()=>{
   for(const [k,v] of Object.entries(report.backtest.by_timeframe))console.log('  '+k+' '+JSON.stringify({n:v.trades,exp_r:v.expectancy_r,ci:v.expectancy_95ci_r,tp1:v.reached_tp1_pct,stop_first:v.stopped_before_tp1_pct}));
   for(const [k,v] of Object.entries(report.backtest.by_kind))console.log('  '+k+' '+JSON.stringify({n:v.trades,exp_r:v.expectancy_r,ci:v.expectancy_95ci_r}));
   for(const line of o.verdict||[])console.log('  VERDICT '+line);
+  const rs=report.research;console.log('RESEARCH trend filters ('+rs.design.split+')');
+  for(const [k,v] of Object.entries(rs.variants))console.log('  '+(v.control?'[control] ':'')+k+' kept '+v.kept_pct+'% IS '+JSON.stringify([v.in_sample.n,v.in_sample.expectancy_r,v.in_sample.ci95_r])+' OOS '+JSON.stringify([v.out_of_sample.n,v.out_of_sample.expectancy_r,v.out_of_sample.ci95_r]));
+  console.log('  CHOSEN '+rs.chosen+' OOS '+JSON.stringify(rs.chosen_out_of_sample)+' EDGE_CONFIRMED='+rs.edge_confirmed_out_of_sample);
+  for(const [k,v] of Object.entries(rs.baseline_by_side_and_regime))console.log('  REGIME '+k+' '+JSON.stringify([v.n,v.expectancy_r,v.ci95_r]));
   if(dry){console.log('DRY_RUN=NO_WRITE');return;}
   await gh.publish(process.env,report,zlib.gzipSync(Buffer.from(JSON.stringify(trades)),{level:9,mtime:0}));
   console.log('EAI_SCORECARD=PUBLISHED');
