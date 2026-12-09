@@ -95,7 +95,18 @@ async function run({env=process.env,now=Date.now(),fetcher}={}){
     const head=await readJson(PREFIX+'LATEST.json',token);
     if(head?.scanned_at!==at)throw Error('BOARD_READBACK_FAIL');
   }
-  console.log('EAI_SCANNER=PASS '+JSON.stringify({at,series_ok:ok,series_total:result.coverage.length,active:result.board.filter(b=>b.setup).length,events:result.events.length,board_written:changed}));
+  // Step 1: keep every event permanently (daily files, merged by id, read back).
+  let archived=0;
+  for(const [day,evs] of core.archiveGroups(result.events,now)){
+    const file=PREFIX+'history/'+day+'.json';
+    const {archive,added}=core.mergeDay(await readJson(file,token),day,evs,now);
+    if(!added.length)continue;
+    await storeJson(file,archive,token,'Archive EAI setup events '+day);
+    const back=await readJson(file,token);
+    if(!back||added.some(a=>!back.events.some(e=>e.id===a.id)))throw Error('HISTORY_READBACK_FAIL');
+    archived+=added.length;
+  }
+  console.log('EAI_SCANNER=PASS '+JSON.stringify({at,series_ok:ok,series_total:result.coverage.length,active:result.board.filter(b=>b.setup).length,events:result.events.length,archived,board_written:changed}));
 
   if(env.EAI_SETUP_ALERTS_ENABLED!=='true'){console.log('TELEGRAM_ALERTS=DISABLED_NO_SEND');return {latest,telegram:'disabled'};}
   if(!env.EAI_SETUP_TELEGRAM_BOT_TOKEN||!env.EAI_SETUP_TELEGRAM_CHAT_ID)throw Error('ALERTS_ENABLED_BUT_DESTINATION_MISSING');
@@ -125,4 +136,29 @@ if(require.main===module)run().catch(e=>{
   console.error('EAI_SCANNER=FAIL '+String(e.message||e).replace(/https?:\/\/\S+/g,'[URL]').slice(0,190));
   process.exitCode=1;
 });
-module.exports={run,gather,notifyTelegram};
+// Helpers for the scorecard job (same protected-main write rules).
+async function listHistory(token){
+  const r=await fetch(BASE+pathUri(PREFIX+'history')+'?ref='+BRANCH,{redirect:'error',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},signal:AbortSignal.timeout(20000)});
+  if(r.status===404)return [];
+  if(!r.ok)throw Error('GITHUB_LIST_'+r.status);
+  const items=await r.json();
+  return Array.isArray(items)?items.filter(i=>/^\d{4}-\d{2}-\d{2}\.json$/.test(i.name)).map(i=>i.name).sort():[];
+}
+const _gh={
+  async readHistory(env){assertContext(env);const out=[];for(const n of await listHistory(env.GITHUB_TOKEN)){const d=await readJson(PREFIX+'history/'+n,env.GITHUB_TOKEN);if(d)out.push(d);}return out;},
+  async publish(env,report,tradesGz){
+    assertContext(env);const token=env.GITHUB_TOKEN;
+    await storeJson(PREFIX+'scorecard/LATEST.json',report,token,'Publish EAI setup scorecard');
+    const back=await readJson(PREFIX+'scorecard/LATEST.json',token);
+    if(back?.generated_at!==report.generated_at)throw Error('SCORECARD_READBACK_FAIL');
+    const path=PREFIX+'scorecard/backtest-trades.json.gz';
+    for(let attempt=0;attempt<4;attempt++){
+      const cur=await readGithub(path,token);
+      if(cur.bytes&&cur.bytes.equals(tradesGz))return;
+      const body={message:'Publish EAI setup backtest trades',content:tradesGz.toString('base64'),branch:BRANCH};if(cur.sha)body.sha=cur.sha;
+      try{await github('PUT',path,body,token);const after=await readGithub(path,token);if(!after.bytes||hash(after.bytes)!==hash(tradesGz))throw Error('TRADES_READBACK_FAIL');return;}
+      catch(e){if(/GITHUB_PUT_(409|422)/.test(String(e.message))&&attempt<3){await sleep(900*(attempt+1));continue;}throw e;}
+    }
+  }
+};
+module.exports={run,gather,notifyTelegram,_gh};

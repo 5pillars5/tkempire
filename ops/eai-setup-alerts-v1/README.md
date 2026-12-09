@@ -40,5 +40,29 @@ the bot's updates, so it doesn't interfere with the existing EAI/Genesis bot pro
 3. Enable Telegram, confirm the silent baseline run (`TELEGRAM_BASELINE=PASS`), then watch for the
    first real digest (`TELEGRAM_DIGEST=PASS ACK_READBACK=PASS`).
 
+## Permanent history (step 1)
+
+Every scan also files each event (new setups, TP1–TP3 hits, stops, 60-candle time exits) from
+2026-12-09 on into `data/eai-setups-v1/history/YYYY-MM-DD.json`. Files are merged by event ID and
+never overwritten, then read back. Each event records `observed_at` and `lag_ms` (when the scanner
+first saw it), so results seen in real time can be told apart from anything rebuilt after an outage.
+
+## Scorecard (step 2)
+
+`.github/workflows/eai-setup-scorecard.yml` runs `scorecard.js` daily (05:17 UTC) and on demand:
+
+- **Backtest:** the same walk-forward setup logic over the last 1,500 closed candles per pair and
+  timeframe (~2 months of 1H, ~8 months of 4H, ~4 years of 1D).
+- **Trade rule** (`trades.js`, fixed and published): entry at the confirming close; stop half an ATR
+  beyond the level; scale out thirds at 1R/2R/3R; the stop closes the rest and counts first on a
+  shared candle; time exit after 60 candles; 0.09% round-trip fee. Results in R, net of fees.
+- **Live record:** trades rebuilt from the history files, counting only setups seen in real time.
+- Statistics come from `ops/scorecard-v1` (expectancy with a day-clustered 95% interval).
+- Publishes `data/eai-setups-v1/scorecard/LATEST.json` and `backtest-trades.json.gz` (every trade,
+  for audit). On pull requests it runs the real backtest as a dry run and prints the results.
+
+Backtest and live numbers are always reported separately. Neither ignores funding or order-book
+depth beyond the fee assumption. Quote them only as they appear in the published scorecard.
+
 TRADING_AUTHORITY=NONE
 TELEGRAM_DELIVERY=OFF_UNTIL_ENABLED

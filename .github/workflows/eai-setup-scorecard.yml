@@ -1,0 +1,56 @@
+name: EAI setup scorecard (walk-forward backtest + live record)
+on:
+  pull_request:
+    paths:
+      - 'ops/eai-setup-alerts-v1/**'
+      - 'assets/js/eai-setups.js'
+      - 'ops/scorecard-v1/**'
+      - '.github/workflows/eai-setup-scorecard.yml'
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    # On pull requests: run the real backtest against live market data and print it. Writes nothing.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Tests
+        run: |
+          python3 -m unittest discover ops/scorecard-v1
+          node --test tests/eai-setup-alerts.test.js
+      - name: Backtest preview (dry run, no writes)
+        run: node ops/eai-setup-alerts-v1/scorecard.js --dry-run
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: eai-setup-scorecard-singlewriter
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Tests
+        run: |
+          python3 -m unittest discover ops/scorecard-v1
+          node --test tests/eai-setup-alerts.test.js
+      - name: Backtest + live record, scored by ops/scorecard-v1, published with read-back
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node ops/eai-setup-alerts-v1/scorecard.js

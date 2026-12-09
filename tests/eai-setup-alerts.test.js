@@ -118,3 +118,77 @@ test('scanner API validates the board and fails closed',async()=>{
     r=res();await scanner({method:'POST'},r);assert.equal(r.code,405);
   }finally{global.fetch=oldFetch;}
 });
+
+test('trade rule: thirds at 1R/2R/3R, stop closes the rest (stop first), time exit, fee in R',()=>{
+  const T=require('../ops/eai-setup-alerts-v1/trades.js');const S=require('../assets/js/eai-setups.js');
+  const f=(t,o,h,l,c)=>({t,o,h,l,c});const base=[];for(let i=0;i<30;i++)base.push(f(i,100,101,99,100));
+  const s=S.withTargets({i:20,t:20,side:'BUY',kind:'breakout',level:100.4,touches:2,price:100},base); // stop 99, targets 101/102/103, risk 1
+  const fee=0.0009*100/1;
+  const tp3=T.simulate(s,base.slice(0,21).concat([f(21,100,103.2,99.5,103)]));
+  assert.equal(tp3.result,'TP3');assert.equal(tp3.pnl_r,Number(((1+2+3)/3-fee).toFixed(4)));
+  const both=T.simulate(s,base.slice(0,21).concat([f(21,100,101.5,98.5,100)]));  // touches TP1 and stop: stop first
+  assert.equal(both.result,'STOPPED');assert.equal(both.pnl_r,Number((-1-fee).toFixed(4)));
+  const after=T.simulate(s,base.slice(0,21).concat([f(21,100,101.2,99.5,101),f(22,101,101.5,98.9,99)]));
+  assert.equal(after.result,'STOPPED_AFTER_TP1');assert.equal(after.pnl_r,Number(((1-1-1)/3-fee).toFixed(4)));
+  const flat=base.slice(0,21);for(let i=21;i<90;i++)flat.push(f(i,100,100.5,99.5,100.5));
+  const tx=T.simulate(s,flat,{maxHold:60});assert.equal(tx.result,'TIME_EXIT');assert.equal(tx.closed_i,80);
+  assert.equal(tx.pnl_r,Number((0.5-fee).toFixed(4)));
+  const open=T.simulate(s,base.slice(0,21).concat([f(21,100,100.5,99.5,100)]));assert.equal(open.closed,false);assert.equal(open.pnl_r,null);
+  assert.equal(T.toTrade('BTC','4h',s,open,base,'X'),null);
+});
+
+test('permanent history: merged by id, starts 2026-12-09, records when each event was first seen',()=>{
+  const ev=[{id:'BTC|1h|1|setup',type:'setup',at:Date.UTC(2026,11,9,5)},{id:'BTC|1h|0|setup',type:'setup',at:Date.UTC(2026,11,8,5)},{id:'ETH|4h|2|tp1',type:'tp',at:Date.UTC(2026,11,10,1)}];
+  const now=Date.UTC(2026,11,10,2);
+  const g=core.archiveGroups(ev,now);
+  assert.deepEqual([...g.keys()].sort(),['2026-12-09','2026-12-10']);   // before the start date is not archived
+  const first=core.mergeDay(null,'2026-12-09',g.get('2026-12-09'),now);
+  assert.equal(first.added.length,1);assert.equal(first.archive.events[0].lag_ms,now-ev[0].at);
+  const again=core.mergeDay(first.archive,'2026-12-09',g.get('2026-12-09'),now+600000);
+  assert.equal(again.added.length,0);assert.equal(again.archive.events[0].observed_at,new Date(now).toISOString()); // never overwritten
+});
+
+test('live scorecard counts only setups seen in real time that have closed',()=>{
+  const SC=require('../ops/eai-setup-alerts-v1/scorecard.js');
+  const day={events:[
+    {id:'BTC|1h|1|setup',type:'setup',pair:'BTC',tf:'1h',side:'BUY',kind:'breakout',touches:2,at:1e12,lag_ms:20*60000},
+    {id:'BTC|1h|1|tp1',type:'tp',n:1,at:1e12+36e5},{id:'BTC|1h|1|stop',type:'stop',at:1e12+72e5,pnl_r:-0.42,result:'STOPPED_AFTER_TP1'},
+    {id:'ETH|1h|2|setup',type:'setup',pair:'ETH',tf:'1h',side:'SELL',kind:'breakdown',touches:3,at:1e12,lag_ms:9*36e5},   // reconstructed after an outage
+    {id:'ETH|1h|2|stop',type:'stop',at:1e12+36e5,pnl_r:-1.1,result:'STOPPED'},
+    {id:'SOL|4h|3|setup',type:'setup',pair:'SOL',tf:'4h',side:'BUY',kind:'support bounce',touches:2,at:1e12,lag_ms:60000}]}; // still open
+  const live=SC.liveTrades([day]);
+  assert.equal(live.length,1);assert.equal(live[0].asset,'BTC');assert.equal(live[0].realized_pnl,-0.42);assert.equal(live[0].source,'LIVE_OBSERVED');
+});
+
+test('scorecard job: walk-forward backtest scored by ops/scorecard-v1, published separately from live',async()=>{
+  const SC=require('../ops/eai-setup-alerts-v1/scorecard.js');
+  const fetcher=async(p,tf,count,now)=>p==='BTC'||p==='ETH'?series(core.TFS[tf],{n:400,seed:p.length}):null;
+  const {report,trades}=await SC.build({now:NOW,fetcher});
+  assert.equal(report.source,'EAI_SETUP_SCORECARD');
+  assert.ok(trades.length>20);assert.ok(trades.every(t=>t.pnl_unit==='R'&&t.source==='BACKTEST_WALK_FORWARD'&&Date.parse(t.closed_at)<=NOW));
+  const o=report.backtest.overall;
+  assert.equal(o.trades,trades.length);assert.ok(Array.isArray(o.verdict)&&o.verdict.some(v=>/unit is R/.test(v)));
+  assert.ok(['1h','4h','1d'].every(k=>report.backtest.by_timeframe[k]));
+  assert.ok(o.reached_tp1_pct>=o.reached_tp2_pct&&o.reached_tp2_pct>=o.reached_tp3_pct);
+  assert.equal(report.live.trades,0);
+  assert.match(report.method.trade_rule,/stop counts first/);
+});
+
+test('scheduled run archives new events into permanent daily history',async()=>{
+  const {run}=require('../ops/eai-setup-alerts-v1/scan.js');
+  const files=new Map();const oldFetch=global.fetch;
+  global.fetch=async(url,opts={})=>{url=String(url);const m=url.match(/contents\/(.+?)(\?|$)/);const p=decodeURIComponent(m[1]);
+    if((opts.method||'GET')==='GET'){const f=files.get(p);if(!f)return {ok:false,status:404};return {ok:true,status:200,json:async()=>({encoding:'base64',content:f.toString('base64'),sha:'s'})};}
+    files.set(p,Buffer.from(JSON.parse(opts.body).content,'base64'));return {ok:true,status:200,json:async()=>({})};};
+  try{
+    const data={SOL:{'4h':series(144e5,{seed:10})}};const fetcher=async(p,tf)=>data[p]?.[tf]||null;
+    const env={GITHUB_TOKEN:'t',GITHUB_REF:'refs/heads/main'};
+    await run({env,now:NOW,fetcher});
+    const hist=[...files.keys()].filter(k=>k.startsWith('data/eai-setups-v1/history/'));
+    assert.ok(hist.length>=1);
+    const day=JSON.parse(files.get(hist[0]));assert.equal(day.source,'EAI_SETUP_HISTORY');assert.ok(day.events.every(e=>e.at>=core.ARCHIVE_START&&e.observed_at));
+    const before=files.get(hist[0]).toString();
+    await run({env,now:NOW+600000,fetcher});
+    assert.equal(files.get(hist[0]).toString(),before);   // same events: nothing rewritten
+  }finally{global.fetch=oldFetch;}
+});
