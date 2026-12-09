@@ -50,17 +50,19 @@ test('delivery: baseline is silent, then only new fresh events send, never twice
   assert.throws(()=>core.planDelivery([],{},NOW),/INVALID_DELIVERY_LEDGER/);
 });
 
-test('telegram digest is escaped, labelled and carries the plan',()=>{
-  const msg=core.telegramDigest([
-    {type:'setup',pair:'BTC',tf:'4h',side:'BUY',kind:'support bounce',level:49871.5,touches:3,entry:50120,stop:49610,targets:[50630,51140,51650]},
-    {type:'tp',n:1,pair:'ETH',tf:'1h',side:'SELL',entry:1420,price:1400},
-    {type:'stop',pair:'SOL',tf:'1d',side:'BUY',entry:60,price:58,after_tp:1}]);
-  assert.match(msg,/BUY SETUP<\/b> <b>BTC · 4H<\/b>/);
-  assert.match(msg,/Support bounce at 49,871.50 \(3 touches\)/);
-  assert.match(msg,/TP1 50,630.00 · TP2 51,140.00 · TP3 51,650.00/);
-  assert.match(msg,/TP1 HIT<\/b> <b>ETH · 1H/);assert.match(msg,/STOP HIT.*\n.*\(after TP1\)/);
-  assert.match(msg,/Not a Genesis signal, not advice/);
-  assert.ok(msg.length<4096);
+test('telegram alerts use the TK Empire signal style, escaped and labelled',()=>{
+  const setup=core.describe({type:'setup',grade:'standard',pair:'BTC',tf:'4h',side:'BUY',kind:'support bounce',level:49871.5,touches:3,entry:50120,stop:49610,targets:[50630,51140,51650]});
+  assert.match(setup,/⚡ <b>TK EMPIRE SETUP<\/b> ⚡\n🟢 <b>BUY<\/b> — BTC · 4H  \|  ➖ standard grade/);
+  assert.match(setup,/💰 Entry:   <b>\$50,120.00<\/b>/);
+  assert.match(setup,/🎯 TP1 \(⅓\): \$50,630.00  \(\+1.0%\)/);assert.match(setup,/🎯 TP3 \(⅓\): \$51,650.00/);
+  assert.match(setup,/🛡 Stop:    \$49,610.00  \(-1.0%\)/);
+  assert.match(setup,/🔍 Edge:    Support bounce at \$49,871.50 · 3 touches/);
+  assert.match(setup,/Chart study, not a Genesis signal · Paper research only · Not advice\n👑 TK Empire — Built for Legacy$/);
+  const tp=core.describe({type:'tp',n:1,pair:'ETH',tf:'1h',side:'SELL',entry:1420,price:1400});
+  assert.match(tp,/✅ <b>TP1 HIT<\/b> — ETH · 1H\nSell from \$1,420.00 → \$1,400.00  \(-1.4%\)/);
+  const st=core.describe({type:'stop',pair:'SOL',tf:'1d',side:'BUY',entry:60,price:58,after_tp:1});
+  assert.match(st,/🛑 <b>STOP HIT<\/b> — SOL · 1D\nBuy from \$60.0000 stopped at \$58.0000  \(-3.3%\)  · after TP1/);
+  for(const m of [setup,tp,st])assert.ok(m.length<4096);
   assert.equal(core.describe({type:'tp',n:2,pair:'<x>',tf:'1h',side:'BUY',entry:1,price:2}).includes('<x>'),false);
 });
 
@@ -91,7 +93,7 @@ test('scheduled run: no send when disabled, silent baseline, then one acknowledg
     assert.ok(fresh.length>0);
     const r3=await run({env:on,now:NOW,fetcher});
     assert.equal(r3.telegram,'sent');assert.equal(sent.length,1);assert.equal(sent[0].parse_mode,'HTML');assert.equal(sent[0].chat_id,'-1001234567');
-    assert.match(sent[0].text,/SOL · 4H/);
+    assert.match(sent[0].text,/SOL · 4H/);assert.match(sent[0].text,/TK Empire — Built for Legacy/);
     const ledger=JSON.parse(files.get('data/eai-setups-v1/DELIVERY.json'));
     for(const e of fresh)assert.ok(ledger.acknowledged[e.id]);
     assert.equal(JSON.stringify(ledger).includes('-1001234567'),false);   // no chat id stored
@@ -236,8 +238,8 @@ test('B+/S+ grade is exactly the researched higher-timeframe filter, and flows t
   // Telegram shows BUY+ / SELL+ with the trend line
   const m=core.telegramDigest([{type:'setup',grade:'plus',pair:'BTC',tf:'1h',side:'BUY',kind:'breakout',level:1,touches:2,entry:1,stop:.9,targets:[1.1,1.2,1.3]},
     {type:'setup',grade:'standard',pair:'ETH',tf:'1d',side:'SELL',kind:'breakdown',level:1,touches:2,entry:1,stop:1.1,targets:[.9,.8,.7]}]);
-  assert.match(m,/BUY\+ SETUP<\/b> <b>BTC · 1H<\/b>\nWith the 4H trend/);
-  assert.match(m,/SELL SETUP<\/b> <b>ETH · 1D<\/b>\nAgainst or without the 1D trend \(EMA200\)/);
+  assert.match(m,/🟢 <b>BUY\+<\/b> — BTC · 1H  \|  📈 with the 4H trend/);
+  assert.match(m,/🔴 <b>SELL<\/b> — ETH · 1D  \|  ➖ standard grade/);
   // scorecard reports grades separately, backtest and live
   const fetcher=async(p,tf)=>sets[p]?.[tf]||null;
   const {report,trades}=await SC.build({now:NOW,fetcher});
@@ -245,4 +247,37 @@ test('B+/S+ grade is exactly the researched higher-timeframe filter, and flows t
   assert.ok(report.backtest.by_grade.plus&&report.backtest.by_grade.standard);
   const live=SC.liveTrades([{events:[{id:'BTC|1h|1|setup',type:'setup',grade:'plus',pair:'BTC',tf:'1h',side:'BUY',kind:'breakout',touches:2,at:1e12,lag_ms:1},{id:'BTC|1h|1|stop',type:'stop',at:1e12+36e5,pnl_r:-1,result:'STOPPED'}]}]);
   assert.equal(live[0].grade,'plus');
+});
+
+test('heartbeat loop scans each round, stops after 3 straight failures, then starts the next run',async()=>{
+  const {loop,dispatchNext}=require('../ops/eai-setup-alerts-v1/loop.js');
+  let calls=0,dispatched=0;const waits=[];
+  await loop({env:{},rounds:4,gap:5,runner:async()=>{calls++;},dispatcher:async()=>{dispatched++;return 'ok';},wait:async ms=>waits.push(ms)});
+  assert.equal(calls,4);assert.deepEqual(waits,[5,5,5]);assert.equal(dispatched,1);
+  calls=0;const prev=process.exitCode;
+  await loop({env:{},rounds:10,gap:1,runner:async()=>{calls++;throw new Error('down');},dispatcher:async()=>{dispatched++;return 'ok';},wait:async()=>{}});
+  assert.equal(calls,3);assert.equal(dispatched,2);assert.equal(process.exitCode,1);process.exitCode=prev;
+  // dispatch only from main, with the workflow_dispatch API
+  assert.equal(await dispatchNext({GITHUB_REF:'refs/heads/feature',GITHUB_TOKEN:'t'}),'skipped');
+  let seen=null;assert.equal(await dispatchNext({GITHUB_REF:'refs/heads/main',GITHUB_TOKEN:'t'},async(u,o)=>{seen={u,body:JSON.parse(o.body)};return {status:204};}),'dispatched');
+  assert.match(seen.u,/actions\/workflows\/eai-setup-alerts\.yml\/dispatches$/);assert.deepEqual(seen.body,{ref:'main'});
+});
+
+test('scanner API computes the board live (no scheduler needed) and caches it',async()=>{
+  scanner._reset();
+  const sets={BTC:{'1h':series(36e5),'4h':series(144e5),'1d':series(864e5)}};
+  let calls=0;
+  scanner._fetcher=async(pair,tf)=>{calls++;return pair==='BTC'||pair==='ETH'||pair==='SOL'||pair==='XRP'||pair==='DOGE'||pair==='ADA'||pair==='AVAX'||pair==='LINK'||pair==='DOT'||pair==='BNB'?series(core.TFS[tf],{seed:pair.length}):null;};
+  const mk=()=>({headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},json(b){this.body=b;return this}});
+  let r=mk();await scanner({method:'GET',url:'/api/eai-scanner'},r);
+  assert.equal(r.code,200);assert.equal(r.body.live,true);assert.equal(r.body.series_ok,30);assert.equal(calls,45);
+  assert.match(r.headers['Cache-Control'],/s-maxage=60/);
+  assert.ok(r.body.board.every(b=>['1h','4h','1d'].includes(b.tf)));
+  r=mk();await scanner({method:'GET',url:'/api/eai-scanner'},r);assert.equal(calls,45);   // served from cache
+  // too little live data: falls back to the saved board
+  scanner._reset();scanner._fetcher=async()=>null;
+  const oldFetch=global.fetch;global.fetch=async()=>({ok:false,status:404});
+  r=mk();await scanner({method:'GET',url:'/api/eai-scanner'},r);assert.equal(r.code,503);
+  global.fetch=oldFetch;scanner._fetcher=undefined;scanner._reset();
+  void sets;
 });

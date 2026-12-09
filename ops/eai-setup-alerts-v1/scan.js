@@ -124,13 +124,15 @@ async function run({env=process.env,now=Date.now(),fetcher}={}){
     if(stale.length)await storeJson(file,core.acknowledge(ledger,stale,now),token,'Acknowledge expired EAI setup events without sending');
     console.log('TELEGRAM_PENDING=0');return {latest,telegram:'no_new_eligible'};
   }
-  await notifyTelegram(core.telegramDigest(send),env);
-  const acked=core.acknowledge(ledger,[...send.map(e=>e.id),...stale],now);
-  await storeJson(file,acked,token,'Acknowledge EAI setup alert digest');
+  // One message per event, oldest first; stop at the first failure so nothing is acknowledged unsent.
+  const delivered=[];
+  for(const e of send){try{await notifyTelegram(core.describe(e),env);delivered.push(e.id);}catch(err){if(!delivered.length)throw err;break;}}
+  const acked=core.acknowledge(ledger,[...delivered,...stale],now);
+  await storeJson(file,acked,token,'Acknowledge EAI setup alerts');
   const confirmed=await readJson(file,token);
-  if(!confirmed||send.some(e=>!confirmed.acknowledged[e.id]))throw Error('DELIVERY_ACK_READBACK_FAIL');
-  console.log('TELEGRAM_DIGEST=PASS ACK_READBACK=PASS count='+send.length);
-  return {latest,telegram:'sent',sent:send.length};
+  if(!confirmed||delivered.some(id=>!confirmed.acknowledged[id]))throw Error('DELIVERY_ACK_READBACK_FAIL');
+  console.log('TELEGRAM_ALERTS=PASS ACK_READBACK=PASS sent='+delivered.length+' of '+send.length);
+  return {latest,telegram:'sent',sent:delivered.length};
 }
 if(require.main===module)run().catch(e=>{
   console.error('EAI_SCANNER=FAIL '+String(e.message||e).replace(/https?:\/\/\S+/g,'[URL]').slice(0,190));
