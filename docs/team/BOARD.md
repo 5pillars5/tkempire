@@ -16,6 +16,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**EAI setups step 3, trend-filter research (PR, for Colby to merge):** `ops/eai-setup-alerts-v1/research.js` tests trend filters (EMA200, EMA50/200 stack, EMA200+ADX≥20, higher-timeframe EMA50 trend, HTF+EMA200) with a 60/40 time split per series: the filter is chosen on in-sample only and judged out-of-sample; 200-candle warm-up for all; `sells_only` reported as a control for market-direction bias. Causality tested (indicators, HTF trend, OOS changes can't move the choice). Results go into the daily scorecard report under `research`. Research only: nothing live changes until Colby approves applying a filter.
+
+
+## 2026-12-09 — Claude
 **EAI setup history + scorecard (PR, for Colby to merge):** steps 1–2 of the learning loop. Nothing touches the engine or VPS.
 - **Step 1, permanent history:** every scan files new setups, TP hits, stops and time exits (from 2026-12-09) into `data/eai-setups-v1/history/YYYY-MM-DD.json`: merged by event ID, never overwritten, read back, with `observed_at`/`lag_ms` so live-observed results are separable from reconstructions.
 - **Step 2, scorecard:** `ops/eai-setup-alerts-v1/scorecard.js` (daily 05:17 UTC + on demand) runs a walk-forward backtest (1,500 candles per pair/timeframe) under a fixed trade rule (`trades.js`: thirds at 1R/2R/3R, stop first on shared candles, 60-candle time exit, 0.09% fee, unit R) and scores it with **ops/scorecard-v1** (python). Live-observed trades are scored separately. Publishes `data/eai-setups-v1/scorecard/LATEST.json` + gzipped trade list for audit. PRs run the real backtest as a dry run in the logs.

@@ -192,3 +192,28 @@ test('scheduled run archives new events into permanent daily history',async()=>{
     assert.equal(files.get(hist[0]).toString(),before);   // same events: nothing rewritten
   }finally{global.fetch=oldFetch;}
 });
+
+test('trend-filter research: indicators are causal and the filter is chosen without seeing out-of-sample data',()=>{
+  const R=require('../ops/eai-setup-alerts-v1/research.js');
+  const c=series(36e5,{n:400});
+  // EMA and ADX at index i depend only on candles up to i
+  const e=R.ema(c,50),e2=R.ema(c.slice(0,250),50);assert.equal(e[249],e2[249]);
+  const a=R.adx(c),a2=R.adx(c.slice(0,250));assert.equal(a[249],a2[249]);assert.ok(a[249]>=0&&a[249]<=100);
+  // higher-timeframe trend only uses HTF candles already closed at that moment
+  const h=series(144e5,{n:120}),hE=R.ema(h,50),step=144e5,t=h[100].t+step-1;   // just before candle 100 closes
+  const before=R.htfTrend(h,hE,step,t);
+  const wild=h.map(k=>({...k}));wild[100]={...wild[100],c:wild[100].c*10};
+  assert.equal(R.htfTrend(wild,R.ema(wild,50),step,t),before);
+  // changing only the out-of-sample part never changes which filter is chosen
+  const score=rows=>{const n=rows.length;const s=rows.reduce((x,r)=>x+r.realized_pnl,0);return {overall:{expectancy_per_trade:n?Number((s/n).toFixed(4)):null,expectancy_95ci_day_bootstrap:null}};};
+  const sets={BTC:{'1h':series(36e5,{n:900,seed:4}),'4h':series(144e5,{n:600,seed:4})}};
+  const r1=R.run(sets,NOW,score);
+  const cutT=(()=>{const cl=sets.BTC['1h'].filter(k=>k.t+36e5<=NOW);return cl[Math.floor(cl.length*R.SPLIT)].t;})();
+  const tweak=JSON.parse(JSON.stringify(sets));
+  for(const k of tweak.BTC['1h'])if(k.t>cutT+36e5*80){k.h*=1.03;k.c*=1.02;}
+  const r2=R.run(tweak,NOW,score);
+  for(const v of Object.keys(r1.variants))assert.deepEqual(r2.variants[v].in_sample,r1.variants[v].in_sample);
+  assert.equal(r2.chosen,r1.chosen);
+  assert.ok(r1.variants.sells_only.control);assert.notEqual(r1.chosen,'sells_only');
+  assert.ok(['BUY in uptrend','BUY in downtrend','SELL in uptrend','SELL in downtrend'].every(k=>r1.baseline_by_side_and_regime[k]));
+});
