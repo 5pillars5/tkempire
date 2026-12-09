@@ -15,6 +15,14 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 
 ---
 
+## 2026-12-09 — Claude
+**New page (PR, for Colby to merge):** `eai-live.html` — EAI Live Deck, a visual page (3D globe, live volume counter, dials, chart with page-computed support/resistance and spark bursts, Telegram-style alert preview, heatmap, open interest).
+- Data: two new read-only routes, `api/eai-market` (Hyperliquid `metaAndAssetCtxs`) and `api/eai-candles` (5m `candleSnapshot`), fixed to EAI's 15 pairs from `data/eai_state.json`; no keys, no order methods, fail closed. Signals come only from `/api/genesis/signals` (PAPER, levels embargoed 24h); weights from `data/eai_state.json`.
+- No win rate, P&L, price or seat claims on the page; it links to `/results.html`. Momentum radar and S/R levels are labelled page-computed.
+- Added to `site-tabs.js` under Genesis and to `sitemap.xml`. Tests: `tests/eai-live-deck.test.js`.
+- **For Colby:** the countdown says the nightly learning cycle runs at midnight CT; confirm the cron's time zone. The shared nav is cached as `site-tabs.js?v=11`, so the new menu entry appears once caches refresh (or bump the version sitewide).
+
+
 ## 2026-12-08 — Claude
 **Audit** of `data/eai_state.json` and live `/api/genesis/status`:
 1. Breakeven trades are recorded as losses. 12 of EAI's 27 losses hit TP1 and then closed at -0.00% to -0.17%. Excluding them, the win rate is 54.5%, not 40%. The nightly learning (weights, coin_memory, hour_memory) is learning from false losses.

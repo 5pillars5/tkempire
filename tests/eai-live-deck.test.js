@@ -1,0 +1,88 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const market=require('../api/eai-market.js');
+const candles=require('../api/eai-candles.js');
+const {EAI_UNIVERSE}=require('../lib/eai-market-core.js');
+const root=path.join(__dirname,'..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const oldFetch=global.fetch;
+test.after(()=>{global.fetch=oldFetch;});
+function res(){return {headers:{},statusCode:null,setHeader(k,v){this.headers[k]=v;return this},status(n){this.statusCode=n;return this},json(v){this.body=v;return this}};}
+async function call(h,url,method='GET'){const r=res();await h({url,method},r);return r;}
+function upstream(body){return async(url,opts)=>{upstream.last={url,opts};return {ok:true,headers:{get:()=>null},text:async()=>JSON.stringify(body)};};}
+
+test('EAI universe is the fixed 15 pairs from the EAI state file',()=>{
+  const state=JSON.parse(read('data/eai_state.json'));
+  assert.equal(EAI_UNIVERSE.length,15);
+  assert.deepEqual([...EAI_UNIVERSE].sort(),Object.keys(state.coin_memory).sort());
+  assert.ok(Object.isFrozen(EAI_UNIVERSE));
+});
+
+test('market route returns only the EAI universe with validated numbers',async()=>{
+  const universe=[{name:'BTC'},{name:'ETH'},{name:'SECRET'},{name:'SOL'}];
+  const ctx=[{markPx:'47000.5',prevDayPx:'46000',dayNtlVlm:'1000000',funding:'0.0000125',openInterest:'10'},
+    {markPx:'1400',prevDayPx:'1420',dayNtlVlm:'500',funding:'-0.00001',openInterest:'2'},
+    {markPx:'9',prevDayPx:'9',dayNtlVlm:'1',funding:'0',openInterest:'1'},
+    {markPx:'not-a-number',prevDayPx:'59',dayNtlVlm:'1',funding:'0',openInterest:'1'}];
+  global.fetch=upstream([{universe},ctx]);
+  const r=await call(market,'/api/eai-market?assets=SECRET');
+  assert.equal(r.statusCode,200);
+  assert.equal(r.body.schema_version,1);assert.equal(r.body.status,'ok');
+  assert.equal(r.body.source,'HYPERLIQUID_PERP_CONTEXT');
+  assert.deepEqual(Object.keys(r.body.assets).sort(),['BTC','ETH']);
+  assert.equal(r.body.assets.BTC.mark,47000.5);
+  assert.equal(r.body.assets.BTC.open_interest_usd,470005);
+  assert.equal(r.body.assets.ETH.funding_hourly,-0.00001);
+  assert.ok(r.body.unavailable.includes('SOL'));
+  assert.equal(Object.hasOwn(r.body.assets,'SECRET'),false);
+  assert.equal(JSON.parse(upstream.last.opts.body).type,'metaAndAssetCtxs');
+  assert.equal(upstream.last.url,'https://api.hyperliquid.xyz/info');
+  assert.equal(r.headers['Cache-Control'],'no-store, max-age=0');
+});
+
+test('market route fails closed on malformed or failed upstream',async()=>{
+  global.fetch=upstream({nope:true});
+  assert.equal((await call(market,'/api/eai-market')).statusCode,502);
+  global.fetch=async()=>{throw new Error('down')};
+  const r=await call(market,'/api/eai-market');
+  assert.equal(r.statusCode,502);assert.deepEqual(r.body.assets,{});
+  assert.equal((await call(market,'/api/eai-market','POST')).statusCode,405);
+});
+
+test('candles route only serves whitelisted coins and drops invalid candles',async()=>{
+  assert.equal((await call(candles,'/api/eai-candles?coin=PEPE')).statusCode,400);
+  assert.equal((await call(candles,'/api/eai-candles')).statusCode,400);
+  const now=Date.now(),rows=[];
+  for(let i=20;i>0;i--){const t=Math.floor((now-i*300000)/300000)*300000;rows.push({t,o:'100',h:'101',l:'99',c:'100.5',v:'3'});}
+  rows.push({t:now-60000,o:'100',h:'99',l:'101',c:'100',v:'1'}); // high < low: dropped
+  rows.push({t:'x',o:'1',h:'1',l:'1',c:'1',v:'1'}); // bad time: dropped
+  global.fetch=upstream(rows);
+  const r=await call(candles,'/api/eai-candles?coin=btc');
+  assert.equal(r.statusCode,200);assert.equal(r.body.coin,'BTC');assert.equal(r.body.candles.length,20);
+  const req=JSON.parse(upstream.last.opts.body);
+  assert.equal(req.type,'candleSnapshot');assert.equal(req.req.coin,'BTC');assert.equal(req.req.interval,'5m');
+  global.fetch=upstream(rows.slice(0,3));
+  assert.equal((await call(candles,'/api/eai-candles?coin=ETH')).statusCode,502);
+});
+
+test('EAI Live Deck page is paper-labelled, uses only real sources and makes no performance claims',()=>{
+  const html=read('eai-live.html');
+  assert.match(html,/PAPER · RESEARCH ONLY/);
+  for(const src of ['/api/eai-market','/api/eai-candles','/api/genesis/signals','/data/eai_state.json'])assert.ok(html.includes(src),src);
+  assert.match(html,/href="\/results\.html"/);
+  assert.doesNotMatch(html,/73%|\b\d{2}(?:\.\d)?% win|win rate of|Guaranteed (?:returns|profits?)|\$297|seats? (?:left|taken)/i);
+  assert.doesNotMatch(html,/Math\.random\(\)[^;]*\b(?:p|price|mark|vol|score|confidence)\s*[*+]/);
+  assert.doesNotMatch(html,/function sim\(|Simulated feed|genCandles/);
+  assert.doesNotMatch(html,/GENESIS_AUTO_VIEW_KEY|GENESIS_AUTO_MONITOR_TOKEN|private_key|exchangeOrder/i);
+  const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>!/\bsrc\s*=/.test(m[1])).map(m=>m[2]);
+  assert.ok(scripts.length>0);
+  for(const s of scripts)assert.doesNotThrow(()=>new vm.Script(s));
+});
+
+test('EAI Live Deck is in the shared site map',()=>{
+  assert.match(read('assets/js/site-tabs.js'),/\['EAI Live Deck','\/eai-live\.html','genesis'\]/);
+});
