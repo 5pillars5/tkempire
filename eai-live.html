@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="/assets/js/site-tabs.js?v=11" defer></script>
-<script src="/assets/js/eai-setups.js?v=4"></script>
+<script src="/assets/js/eai-setups.js?v=5"></script>
 <style>
 /* EAI Live Deck: obsidian + champagne gold, emerald up, rose down. Every number on this page
    comes from a live public source or the repo's EAI state file; nothing is simulated. */
@@ -403,7 +403,7 @@ const fxOpen=k=>!(FX[chartPair]&&window.EAISetups&&window.EAISetups.fxClosed(k.t
 function calcLevels(){
   const c=candles.slice(0,-1).filter(fxOpen),n=c.length,piv=[];if(n<10){levels=[];return}
   for(let i=3;i<n-3;i++){let ph=true,pl=true;for(let k=i-3;k<=i+3;k++){if(c[k].h>c[i].h)ph=false;if(c[k].l<c[i].l)pl=false}if(ph)piv.push(c[i].h);if(pl)piv.push(c[i].l)}
-  const rp=c.slice(-20).reduce((s,k)=>s+(k.h-k.l)/k.c,0)/Math.min(20,n);lvTol=Math.max(.0015,rp*.35);
+  const rp=c.slice(-20).reduce((s,k)=>s+(k.h-k.l)/k.c,0)/Math.min(20,n);lvTol=Math.max(FX[chartPair]?.00005:.0015,rp*.35);
   const cl=[];piv.sort((a,b)=>a-b).forEach(v=>{const g=cl.find(q=>Math.abs(q.v-v)/v<lvTol*1.4);if(g){g.v=(g.v*g.n+v)/(g.n+1);g.n++}else cl.push({v,n:1})});
   const p=candles.at(-1).c;
   levels=[...cl.filter(q=>q.v>p).sort((a,b)=>a.v-b.v).slice(0,2).map(q=>({...q,t:'R'})),...cl.filter(q=>q.v<=p).sort((a,b)=>b.v-a.v).slice(0,2).map(q=>({...q,t:'S'}))];
@@ -428,7 +428,7 @@ function updateSetups(){
   const n=candles.length,k=n>1?chartPair+chartTF+n+'|'+candles[n-2].t+'|'+candles[n-2].c:'';if(k===setupKey||!window.EAISetups)return;setupKey=k;
   // FX: weekend candles are left out of the setup logic, then setups are mapped back onto the full chart.
   const src=FX[chartPair]?candles.filter((k,i)=>i===candles.length-1||fxOpen(k)):candles;
-  setups=window.EAISetups.computeSetups(src);
+  setups=window.EAISetups.computeSetups(src,FX[chartPair]?{minTol:.00005}:undefined);
   if(LONG_TF[chartTF]){const h=GRADE_HTF[chartTF],g=h?(htfCandles?window.EAISetups.makeGrader(src,TF[chartTF],htfCandles,TF[h]):()=>'standard'):window.EAISetups.makeGrader(src,TF[chartTF]);
     setups=setups.map(z=>({...window.EAISetups.withTargets(z,src),grade:g(z)}))}
   if(src!==candles){const at=new Map(candles.map((k,i)=>[k.t,i]));setups=setups.map(z=>({...z,i:at.get(src[z.i].t)})).filter(z=>z.i!=null)}

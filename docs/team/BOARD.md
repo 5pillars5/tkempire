@@ -16,6 +16,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**Fix (PR, for Colby to merge):** false "support/resistance touch" sparks on FX. The chart's level tolerance had a 0.15% minimum (sized for crypto), wider than whole FX candles (e.g. ~0.24 yen on USD/JPY), so price far from a level counted as touching. FX now uses a 0.005% floor, so tolerance follows its own candle ranges; `computeSetups` gets an optional `minTol` (default 0.15%, so scanner and scorecard results are unchanged). Crypto touch sensitivity unchanged.
+
+
+## 2026-12-09 — Claude
 **EAI Live Deck (PR, for Colby to merge):** EUR/USD (`xyz:EUR`) and USD/JPY (`xyz:JPY`) trade[XYZ] FX perps on the chart and tape, chart-only like GOLD (not in the 15-pair universe, stats, scanner or alerts). FX weekend (Fri 17:00 – Sun 17:00 New York, DST-aware `fxClosed` in `eai-setups.js`) is shaded on the chart and left out of support/resistance and setup logic; setups are mapped back onto the full chart. Prices from 1 to 10 now show 4 decimals.
 
 
