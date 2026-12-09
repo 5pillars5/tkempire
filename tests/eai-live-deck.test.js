@@ -125,7 +125,7 @@ test('chart setups are walk-forward: later candles never change earlier markers'
 
 test('setup markers are labelled as a chart study, not Genesis signals or advice',()=>{
   const html=read('eai-live.html');
-  assert.match(html,/src="\/assets\/js\/eai-setups\.js\?v=4"/);
+  assert.match(html,/src="\/assets\/js\/eai-setups\.js\?v=5"/);
   assert.match(html,/not Genesis signals and not advice/);
   assert.match(html,/chart study, not a Genesis signal/);
   assert.doesNotThrow(()=>new vm.Script(read('assets/js/eai-setups.js')));
@@ -214,5 +214,21 @@ test('FX: EUR/USD and USD/JPY perps are chart-only, mapped to trade[XYZ], and we
   assert.equal(c('2026-12-09T15:00:00Z'),false);
   const html=read('eai-live.html');
   assert.match(html,/NAME=\{EUR:'EUR\/USD',JPY:'USD\/JPY'\}/);
-  assert.match(html,/FX closed/);assert.match(html,/computeSetups\(src\)/);
+  assert.match(html,/FX closed/);assert.match(html,/computeSetups\(src,/);
+});
+
+test('FX levels and touches follow FX candle ranges, not the crypto-sized 0.15% minimum',()=>{
+  const S=require('../assets/js/eai-setups.js');
+  // USD/JPY-like 1m series: candles span ~0.01%, far below 0.15%
+  let p=161.4;const c=[];
+  for(let i=0;i<300;i++){const o=p;p=p*(1+0.00012*Math.sin(i/6)+0.00004*Math.cos(i*1.7));c.push({t:i*60000,o,h:Math.max(o,p)*1.00003,l:Math.min(o,p)*0.99997,c:p});}
+  const def=S.computeSetups(c),fx=S.computeSetups(c,{minTol:0.00005});
+  assert.deepEqual(S.computeSetups(c,{minTol:0.0015}),def);          // default unchanged (scanner/scorecard)
+  assert.notDeepEqual(fx,def);
+  // with the FX floor, a support bounce's wick really reaches its level (within a few candle ranges)
+  const avg=c.reduce((s,k)=>s+(k.h-k.l)/k.c,0)/c.length;
+  for(const z of fx.filter(z=>z.kind==='support bounce'))assert.ok(Math.abs(c[z.i-1].l-z.level)/z.level<=avg*1.5,'bounce wick reaches the level');
+  const html=read('eai-live.html');
+  assert.match(html,/lvTol=Math\.max\(FX\[chartPair\]\?\.00005:\.0015,rp\*\.35\)/);
+  assert.match(html,/computeSetups\(src,FX\[chartPair\]\?\{minTol:\.00005\}:undefined\)/);
 });

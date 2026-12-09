@@ -14,9 +14,12 @@
   function computeSetups(candles, opts) {
     var c = Array.isArray(candles) ? candles : [], n = c.length, out = [], cl = [];
     var minTouches = (opts && opts.minTouches) || 2, cooldown = (opts && opts.cooldown) || 5;
+    // Smallest level tolerance. 0.15% suits crypto; low-volatility markets (FX) pass a smaller floor so
+    // the tolerance follows their own candle ranges. The default keeps scanner/scorecard results unchanged.
+    var minTol = (opts && opts.minTol) || 0.0015;
     var lastBuy = -1e9, lastSell = -1e9;
     for (var i = 2 * W + 2; i <= n - 3; i++) {
-      var tol = Math.max(0.0015, avgRange(c, i - 20, i - 1) * 0.35);
+      var tol = Math.max(minTol, avgRange(c, i - 20, i - 1) * 0.35);
       var j = i - W - 1;
       if (j >= W) {
         if (isHigh(c, j)) add(c[j].h, tol);
