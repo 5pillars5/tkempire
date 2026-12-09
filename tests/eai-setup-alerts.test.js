@@ -217,3 +217,32 @@ test('trend-filter research: indicators are causal and the filter is chosen with
   assert.ok(r1.variants.sells_only.control);assert.notEqual(r1.chosen,'sells_only');
   assert.ok(['BUY in uptrend','BUY in downtrend','SELL in uptrend','SELL in downtrend'].every(k=>r1.baseline_by_side_and_regime[k]));
 });
+
+test('B+/S+ grade is exactly the researched higher-timeframe filter, and flows to scanner, Telegram and scorecard',async()=>{
+  const S=require('../assets/js/eai-setups.js');const R=require('../ops/eai-setup-alerts-v1/research.js');const SC=require('../ops/eai-setup-alerts-v1/scorecard.js');
+  const sets={BTC:{'1h':series(36e5,{n:900,seed:4}),'4h':series(144e5,{n:600,seed:7}),'1d':series(864e5,{n:400,seed:2})}};
+  for(const tf of ['1h','4h','1d']){
+    const rows=R.seriesRows('BTC',tf,sets.BTC[tf],sets,NOW);
+    const closed=sets.BTC[tf].filter(k=>k.t+core.TFS[tf]<=NOW),g=core.grader(tf,closed,core.HTF[tf]?sets.BTC[core.HTF[tf]]:null);
+    assert.ok(rows.length>5,tf);
+    for(const r of rows)assert.equal(g(r.z)==='plus',R.VARIANTS.higher_tf(r.z,r.x),tf+' '+r.z.i);
+  }
+  // missing higher-timeframe data never upgrades a setup
+  const c=sets.BTC['1h'].filter(k=>k.t+36e5<=NOW);assert.equal(core.grader('1h',c,null)({side:'BUY',i:500}),'standard');
+  // scanner events and board carry the grade
+  const r=core.scan(sets,NOW);
+  assert.ok(r.events.filter(e=>e.type==='setup').every(e=>e.grade==='plus'||e.grade==='standard'));
+  assert.ok(r.events.some(e=>e.grade==='plus'));
+  // Telegram shows BUY+ / SELL+ with the trend line
+  const m=core.telegramDigest([{type:'setup',grade:'plus',pair:'BTC',tf:'1h',side:'BUY',kind:'breakout',level:1,touches:2,entry:1,stop:.9,targets:[1.1,1.2,1.3]},
+    {type:'setup',grade:'standard',pair:'ETH',tf:'1d',side:'SELL',kind:'breakdown',level:1,touches:2,entry:1,stop:1.1,targets:[.9,.8,.7]}]);
+  assert.match(m,/BUY\+ SETUP<\/b> <b>BTC · 1H<\/b>\nWith the 4H trend/);
+  assert.match(m,/SELL SETUP<\/b> <b>ETH · 1D<\/b>\nAgainst or without the 1D trend \(EMA200\)/);
+  // scorecard reports grades separately, backtest and live
+  const fetcher=async(p,tf)=>sets[p]?.[tf]||null;
+  const {report,trades}=await SC.build({now:NOW,fetcher});
+  assert.ok(trades.every(t=>t.grade==='plus'||t.grade==='standard'));
+  assert.ok(report.backtest.by_grade.plus&&report.backtest.by_grade.standard);
+  const live=SC.liveTrades([{events:[{id:'BTC|1h|1|setup',type:'setup',grade:'plus',pair:'BTC',tf:'1h',side:'BUY',kind:'breakout',touches:2,at:1e12,lag_ms:1},{id:'BTC|1h|1|stop',type:'stop',at:1e12+36e5,pnl_r:-1,result:'STOPPED'}]}]);
+  assert.equal(live[0].grade,'plus');
+});

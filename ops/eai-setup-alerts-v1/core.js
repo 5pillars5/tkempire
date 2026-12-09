@@ -8,20 +8,27 @@ const T=require('./trades.js');
 const {EAI_UNIVERSE}=require('../../lib/eai-market-core.js');
 const TFS=Object.freeze({'1h':3600000,'4h':14400000,'1d':86400000});
 const TFL=Object.freeze({'1h':'1H','4h':'4H','1d':'1D'});
+const HTF=Object.freeze({'1h':'4h','4h':'1d','1d':null});
 const RECENT_CANDLES=T.MAX_HOLD+10; // setups this recent are followed until their trade closes
 const ACTIVE_CANDLES=12;      // a setup older than this no longer shows as live on the board
 
 function round(v){if(!Number.isFinite(v))return null;const a=Math.abs(v);const d=a>=1000?2:a>=1?4:a>=.01?6:8;return Number(v.toFixed(d));}
 
 // One pair/timeframe: latest setup for the board, plus every alertable event.
-function analyse(pair,tf,candles,now){
+function grader(tf,closed,htfCandles){
+  const h=HTF[tf];
+  if(!h)return S.makeGrader(closed,TFS[tf]);
+  return Array.isArray(htfCandles)&&htfCandles.length?S.makeGrader(closed,TFS[tf],htfCandles,TFS[h]):()=>'standard';
+}
+function analyse(pair,tf,candles,now,htfCandles){
   const step=TFS[tf];
   if(!Array.isArray(candles)||candles.length<30)return {entry:null,events:[]};
   // Drop the forming candle if present, then treat the series as fully closed.
   const closed=candles.filter(k=>k.t+step<=now);
   if(closed.length<30)return {entry:null,events:[]};
   const series=closed.concat([{...closed.at(-1),t:closed.at(-1).t+step}]); // sentinel "live" candle, never used
-  const setups=S.computeSetups(series).map(z=>S.withTargets(z,series));
+  const g=grader(tf,closed,htfCandles);
+  const setups=S.computeSetups(series).map(z=>({...S.withTargets(z,series),grade:g(z)}));
   const lastIdx=closed.length-1,events=[];
   let latest=null;
   for(const z of setups){
@@ -29,14 +36,14 @@ function analyse(pair,tf,candles,now){
     const o=T.simulate(z,closed);
     const base=pair+'|'+tf+'|'+z.t;
     const setupAt=closed[z.i].t+step;
-    events.push({id:base+'|setup',type:'setup',at:setupAt,pair,tf,side:z.side,kind:z.kind,level:round(z.level),touches:z.touches,
+    events.push({id:base+'|setup',type:'setup',at:setupAt,pair,tf,side:z.side,grade:z.grade,kind:z.kind,level:round(z.level),touches:z.touches,
       entry:round(z.entry),stop:round(z.stop),targets:z.targets.map(round)});
     for(const h of o.hits)events.push({id:base+'|tp'+h.n,type:'tp',n:h.n,at:closed[h.i].t+step,pair,tf,side:z.side,entry:round(z.entry),price:round(z.targets[h.n-1])});
     if(o.stop)events.push({id:base+'|stop',type:'stop',at:closed[o.stop.i].t+step,pair,tf,side:z.side,entry:round(z.entry),price:round(z.stop),after_tp:o.hits.length,pnl_r:o.pnl_r,result:o.result});
     if(o.expire)events.push({id:base+'|expire',type:'expire',at:closed[o.expire.i].t+step,pair,tf,side:z.side,entry:round(z.entry),price:round(o.expire.price),after_tp:o.hits.length,pnl_r:o.pnl_r,result:o.result});
     if(o.hits.length===3)events.at(-1).pnl_r=o.pnl_r,events.at(-1).result=o.result;
     const status=o.stop?(o.hits.length?'stopped after TP'+o.hits.length:'stopped'):o.hits.length===3?'TP3 reached':o.expire?'time exit':o.hits.length?'TP'+o.hits.length+' reached':'open';
-    latest={side:z.side,kind:z.kind,level:round(z.level),touches:z.touches,entry:round(z.entry),stop:round(z.stop),
+    latest={side:z.side,grade:z.grade,kind:z.kind,level:round(z.level),touches:z.touches,entry:round(z.entry),stop:round(z.stop),
       targets:z.targets.map(round),confirmed_at:new Date(setupAt).toISOString(),age_candles:lastIdx-z.i,
       status,tp_hits:o.hits.length,stopped:!!o.stop,closed:o.closed};
   }
@@ -51,7 +58,7 @@ function scan(sets,now){
   for(const pair of EAI_UNIVERSE)for(const tf of Object.keys(TFS)){
     const c=sets?.[pair]?.[tf];
     if(!Array.isArray(c)){coverage.push({pair,tf,status:'unavailable'});continue;}
-    const r=analyse(pair,tf,c,now);
+    const r=analyse(pair,tf,c,now,HTF[tf]?sets?.[pair]?.[HTF[tf]]:null);
     if(!r.entry){coverage.push({pair,tf,status:'insufficient'});continue;}
     coverage.push({pair,tf,status:'ok'});board.push(r.entry);events.push(...r.events);
   }
@@ -103,7 +110,9 @@ function describe(e){
   const tag='<b>'+esc(e.pair)+' · '+TFL[e.tf]+'</b>';
   if(e.type==='setup'){
     const B=e.side==='BUY';
-    return (B?'🟢 <b>BUY SETUP</b> ':'🔴 <b>SELL SETUP</b> ')+tag+'\n'+
+    const P=e.grade==='plus',with_=HTF[e.tf]?TFL[HTF[e.tf]]+' trend':'1D trend (EMA200)';
+    return (B?'🟢 <b>BUY'+(P?'+':'')+' SETUP</b> ':'🔴 <b>SELL'+(P?'+':'')+' SETUP</b> ')+tag+'\n'+
+      (P?'With the '+with_+'\n':'Against or without the '+with_+' (standard grade)\n')+
       esc(e.kind.charAt(0).toUpperCase()+e.kind.slice(1))+' at '+fmt(e.level)+' ('+e.touches+' touches)\n'+
       'Entry '+fmt(e.entry)+' · Stop '+fmt(e.stop)+'\n'+
       'TP1 '+fmt(e.targets[0])+' · TP2 '+fmt(e.targets[1])+' · TP3 '+fmt(e.targets[2]);
@@ -115,4 +124,4 @@ function telegramDigest(events,siteUrl='https://www.tkempire.io/eai-live.html'){
   const body=events.map(describe).join('\n\n');
   return '👑 <b>EAI Setup Scanner</b>\n\n'+body+'\n\n<i>Chart study from closed candles. Not a Genesis signal, not advice. Paper research only.</i>\n'+esc(siteUrl);
 }
-module.exports={TFS,TFL,ARCHIVE_START,archiveGroups,mergeDay,dayOf,analyse,scan,initialLedger,planDelivery,acknowledge,staleIds,telegramDigest,describe,round};
+module.exports={TFS,TFL,HTF,grader,ARCHIVE_START,archiveGroups,mergeDay,dayOf,analyse,scan,initialLedger,planDelivery,acknowledge,staleIds,telegramDigest,describe,round};

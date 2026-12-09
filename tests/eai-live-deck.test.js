@@ -125,7 +125,7 @@ test('chart setups are walk-forward: later candles never change earlier markers'
 
 test('setup markers are labelled as a chart study, not Genesis signals or advice',()=>{
   const html=read('eai-live.html');
-  assert.match(html,/src="\/assets\/js\/eai-setups\.js\?v=2"/);
+  assert.match(html,/src="\/assets\/js\/eai-setups\.js\?v=3"/);
   assert.match(html,/not Genesis signals and not advice/);
   assert.match(html,/chart study, not a Genesis signal/);
   assert.doesNotThrow(()=>new vm.Script(read('assets/js/eai-setups.js')));

@@ -9,7 +9,7 @@ function clean(e){
   if(!e||!EAI_UNIVERSE.includes(e.pair)||!TFS.includes(e.tf)||!fin(e.last_close))return null;
   let setup=null;const s=e.setup;
   if(s&&(s.side==='BUY'||s.side==='SELL')&&fin(s.entry)&&fin(s.stop)&&fin(s.level)&&Array.isArray(s.targets)&&s.targets.length===3&&s.targets.every(fin)){
-    setup={side:s.side,kind:['support bounce','breakout','resistance rejection','breakdown'].includes(s.kind)?s.kind:'setup',
+    setup={side:s.side,grade:s.grade==='plus'?'plus':'standard',kind:['support bounce','breakout','resistance rejection','breakdown'].includes(s.kind)?s.kind:'setup',
       level:s.level,touches:Number.isInteger(s.touches)?s.touches:null,entry:s.entry,stop:s.stop,targets:s.targets,
       confirmed_at:typeof s.confirmed_at==='string'&&!Number.isNaN(Date.parse(s.confirmed_at))?s.confirmed_at:null,
       status:typeof s.status==='string'?s.status.slice(0,40):'open',tp_hits:Number.isInteger(s.tp_hits)?s.tp_hits:0};

@@ -82,7 +82,27 @@
     var status = stopped ? (hits.length ? 'stopped after TP' + hits.length : 'stopped') : hits.length === 3 ? 'TP3 reached' : hits.length ? 'TP' + hits.length + ' reached' : 'open';
     return { hits: hits, stopped: stopped, status: status };
   }
-  var api = { computeSetups: computeSetups, withTargets: withTargets, trackOutcome: trackOutcome, atrAt: atrAt };
+  // ---- Trend grade (B+/S+) ----
+  // A setup is graded "plus" when it agrees with the higher-timeframe trend: 1H uses the 4H trend,
+  // 4H uses the 1D trend (that timeframe's last CLOSED candle vs its EMA50); 1D uses its own close vs
+  // EMA200. This is the filter chosen in-sample by the step-3 research. Causal: only data available
+  // when the setup confirmed is used.
+  function ema(c, n) { var k = 2 / (n + 1), o = new Array(c.length), e = c.length ? c[0].c : 0; for (var i = 0; i < c.length; i++) { e = i ? e + (c[i].c - e) * k : c[i].c; o[i] = e; } return o; }
+  function htfTrend(htf, htfEma, step, ms) {
+    var lo = 0, hi = htf.length - 1, idx = -1;
+    while (lo <= hi) { var mid = (lo + hi) >> 1; if (htf[mid].t + step <= ms) { idx = mid; lo = mid + 1; } else hi = mid - 1; }
+    if (idx < 50) return 0; return htf[idx].c > htfEma[idx] ? 1 : -1;
+  }
+  // closed/step: the setup's own series; htf/htfStep: the higher timeframe (omit for 1D).
+  function makeGrader(closed, step, htf, htfStep) {
+    var own = htf ? null : ema(closed, 200), hE = htf ? ema(htf, 50) : null;
+    return function (z) {
+      var tr = htf ? htfTrend(htf, hE, htfStep, closed[z.i].t + step) : (z.i >= 200 ? (closed[z.i].c > own[z.i] ? 1 : -1) : 0);
+      if (!tr) return 'standard';
+      return (z.side === 'BUY' ? tr > 0 : tr < 0) ? 'plus' : 'standard';
+    };
+  }
+  var api = { computeSetups: computeSetups, withTargets: withTargets, trackOutcome: trackOutcome, atrAt: atrAt, ema: ema, htfTrend: htfTrend, makeGrader: makeGrader };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EAISetups = api;
 })(typeof window !== 'undefined' ? window : globalThis);
