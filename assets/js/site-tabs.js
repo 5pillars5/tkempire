@@ -6,6 +6,7 @@
     ['Overview','/app.html','genesis'],
     ['Genesis Signals','/genesis-signals.html','genesis'],
     ['Paper Results','/results.html','genesis'],
+    ['EAI Live Deck','/eai-live.html','genesis'],
     ['Command Center','/dashboard.html','genesis'],
     ['Testnet Portfolio','/testnet.html','genesis'],
     ['Portfolio Lab','/portfolio.html','genesis'],
