@@ -15,6 +15,15 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 
 ---
 
+## 2026-12-09 · Smart Money: watch the winners, paper-copy them (Claude)
+- **Ask (Colby):** find who's winning on Hyperliquid and duplicate their success. Approved scope: steps 1–3, paper only; Genesis stays out until the paper record proves it.
+- **Watchlist:** daily, the public Hyperliquid leaderboard is filtered to wallets that are profitable this month **and** all-time, have $250K+ accounts, aren't down 15%+ this week, and aren't market-making bots (turnover cap). Top 30 by a consistency score → `data/smart-money-v1/WATCHLIST.json`.
+- **Watcher:** runs inside the scanner heartbeat every 5 min. Reads their public positions and logs opens/closes. Each open of $25K+ is **paper-copied at our own later price**, with slippage and round-trip fees → `LIVE.json`. A wallet's first look is a silent baseline.
+- **Site:** new 🐋 Smart Money panel on the EAI Live Deck (what the winners hold per coin, latest moves, top wallets with live positions, paper-copy record) and a "Winners on SOL: 7 long · 2 short" tag on the chart. `/api/smart-money` reads positions live on request.
+- **Telegram:** TK Empire–style pings for opens of $250K+ and copy closes. **Off** until repo variable `SMART_MONEY_ALERTS_ENABLED=true` (same bot secrets).
+- No keys, no orders, no Genesis or VPS changes. Per-wallet copy results are labelled unverified until 20+ closed copies.
+
+
 ## 2026-12-09 · Scanner reliability, bot-style alerts, chart polish (Claude)
 - **Why:** GitHub's cron ran the scanner zero times on schedule, so the board said "waiting for the next scan" for hours.
 - `/api/eai-scanner` now computes the board **live on request** (45 pair×timeframe series, 60 s CDN cache) and falls back to the saved board only if live data is thin.

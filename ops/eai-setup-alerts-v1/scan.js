@@ -163,4 +163,4 @@ const _gh={
     }
   }
 };
-module.exports={run,gather,notifyTelegram,_gh};
+module.exports={run,gather,notifyTelegram,_gh,_store:{assertContext,readJson,storeJson}};

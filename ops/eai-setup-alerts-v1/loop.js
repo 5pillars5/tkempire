@@ -5,6 +5,9 @@
  * without depending on the schedule (which stays as a backup trigger to restart the chain).
  * The singlewriter concurrency group guarantees only one loop runs at a time. */
 const {run}=require('./scan.js');
+const smart=require('../smart-money-v1/watch.js');
+// Scanner first; Smart Money is independent, so its failures are logged but never stop the scanner.
+async function both({env}){await run({env});try{await smart.run({env});}catch(e){console.error('SMART_MONEY=FAIL '+String(e.message||e).replace(/https?:\/\/\S+/g,'[URL]').slice(0,190));}}
 const ROUNDS=10,GAP_MS=5*60000;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function dispatchNext(env,fetchImpl=fetch){
@@ -15,7 +18,7 @@ async function dispatchNext(env,fetchImpl=fetch){
   if(r.status!==204)throw Error('DISPATCH_HTTP_'+r.status);
   return 'dispatched';
 }
-async function loop({env=process.env,rounds=ROUNDS,gap=GAP_MS,runner=run,dispatcher=dispatchNext,wait=sleep}={}){
+async function loop({env=process.env,rounds=ROUNDS,gap=GAP_MS,runner=both,dispatcher=dispatchNext,wait=sleep}={}){
   let fails=0;
   for(let i=0;i<rounds;i++){
     try{await runner({env});fails=0;}catch(e){fails++;console.error('EAI_SCANNER_ROUND=FAIL '+String(e.message||e).replace(/https?:\/\/\S+/g,'[URL]').slice(0,190));}

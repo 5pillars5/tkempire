@@ -118,6 +118,24 @@ body.noscroll{overflow:hidden}body.noscroll .empire-global-nav,body.noscroll hea
 .scg button.on.B{background:rgba(34,224,161,.12);border-color:rgba(34,224,161,.5);color:var(--ink)}.scg button.on.S{background:rgba(255,82,116,.12);border-color:rgba(255,82,116,.5);color:var(--ink)}
 .scg .pin{width:26px;letter-spacing:-.5px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font:800 11px Sora,sans-serif;color:#05060a;flex:none}.scg .B .pin{background:var(--up)}.scg .S .pin{background:var(--dn)}
 @media(max-width:420px){.scg button .st{display:none}}
+#smart{transition:box-shadow .5s}#smart.flash{box-shadow:0 0 0 1px var(--gold),0 0 34px rgba(232,195,122,.35)}
+.whaleTag{display:block;margin-top:4px;font:600 12px Inter,sans-serif;color:var(--gold)}
+.smGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px}@media(max-width:800px){.smGrid{grid-template-columns:1fr}}
+.smH{font:700 13px Sora,sans-serif;color:var(--mut);margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em}
+.cons{display:flex;flex-direction:column;gap:7px}
+.cons button{display:grid;grid-template-columns:3.6em 1fr auto;gap:8px;align-items:center;background:none;border:0;color:var(--ink);padding:0;font:600 13px Inter,sans-serif;text-align:left;cursor:pointer}
+.cons button[disabled]{cursor:default}.cons b{font:700 13px Sora,sans-serif}
+.cons .bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--ln)}.cons .bar i{display:block;height:100%;transition:width .6s}
+.cons .bar .L{background:var(--up)}.cons .bar .S{background:var(--dn)}.cons .ct{font-size:12px;color:var(--mut);white-space:nowrap}
+.smFeed{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto}
+.mv{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);font-size:13px}
+.mv.new{animation:pop .5s,ping 1.6s 2;border-color:var(--gold)}.mv .ic{font-size:18px;line-height:1}.mv .t{color:var(--mut);font-size:12px}
+.smW{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.wl{padding:10px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);font-size:13px}
+.wl .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.wl .rk{font:800 13px Sora,sans-serif;color:var(--gold)}
+.wl a{color:var(--ink);text-decoration:none}.wl a:hover{text-decoration:underline}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.chips span{padding:2px 7px;border-radius:8px;font-size:11px;font-weight:600}
+.chips .L{background:rgba(34,224,161,.14);color:var(--up)}.chips .S{background:rgba(255,82,116,.14);color:var(--dn)}
 .dials{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .dial{text-align:center}.dial svg{width:100%;max-width:200px;height:auto;display:block;margin:0 auto}
 .dial .v{font:700 22px Sora,sans-serif;font-variant-numeric:tabular-nums;margin-top:-6px}.dial .l{font-size:13px;color:var(--mut)}
@@ -153,7 +171,7 @@ body.noscroll{overflow:hidden}body.noscroll .empire-global-nav,body.noscroll hea
 footer{border-top:1px solid var(--ln);text-align:center;padding:36px 16px;color:var(--mut);font-size:13px}footer .m{font:700 22px Sora,sans-serif;color:var(--gold);display:block;margin-bottom:6px}
 </style>
 <section class="band" style="padding-top:clamp(20px,3vw,40px)"><div class="wrap"><div class="bento">
-  <div class="card s8" id="chartCard"><div class="hd"><div><h2 id="chTitle">BTC · 5m</h2><span class="small" id="chSrc">Loading candles…</span></div><div style="display:grid;gap:6px;justify-items:end"><div class="tabs" id="chTabs" aria-label="Pair"></div><div class="tabs tf" id="tfTabs" aria-label="Timeframe"></div></div></div>
+  <div class="card s8" id="chartCard"><div class="hd"><div><h2 id="chTitle">BTC · 5m</h2><span class="small" id="chSrc">Loading candles…</span><span class="whaleTag" id="chWhale" hidden></span></div><div style="display:grid;gap:6px;justify-items:end"><div class="tabs" id="chTabs" aria-label="Pair"></div><div class="tabs tf" id="tfTabs" aria-label="Timeframe"></div></div></div>
     <div class="ctools" role="toolbar" aria-label="Chart controls"><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zLive" hidden>Live ›</button><button type="button" id="zSet" aria-pressed="true" title="Show buy/sell setups">B/S</button><span class="small hint">Drag to scroll · pinch or wheel to zoom</span><button type="button" id="zExp" aria-pressed="false">Expand</button></div>
     <div class="fig chartFig"><canvas id="chart" tabindex="0" aria-label="Candlestick chart with support and resistance. Arrow keys scroll, plus and minus zoom, zero resets."></canvas></div>
     <div class="lg"><span><i style="background:var(--up)"></i>Support</span><span><i style="background:var(--dn)"></i>Resistance</span><span><i style="background:var(--gold)"></i>Breakout or Genesis signal = burst</span><span><b class="up">B</b> / <b class="dn">S</b> = chart setup at a confirmed level (2+ touches), confirmed by the next closed candle</span><span>On 1H, 4H and 1D, <b class="up">B+</b> / <b class="dn">S+</b> (gold ring) means the setup agrees with the higher-timeframe trend (1H uses 4H, 4H uses 1D, 1D uses its EMA200). In testing these did better than standard setups, but the edge is not proven yet; both grades are tracked separately in the live record. Tap a pin to show its stop and take-profits: TP1–TP3 at 1R, 2R and 3R from a stop half an ATR beyond the level, fixed when the setup confirmed.</span><span>Levels and setups are computed on this page from closed candles only. They are a chart study, not Genesis signals and not advice.</span></div></div>
@@ -163,6 +181,14 @@ footer{border-top:1px solid var(--ln);text-align:center;padding:36px 16px;color:
   <div class="card s12" id="scanner"><div class="hd"><div><h2>Setup scanner</h2><span class="small" id="scMeta">Loading the scanner…</span></div><span class="small">Tap a cell to open its chart</span></div>
     <div class="scg" id="scGrid" role="grid" aria-label="Live setups by pair and timeframe"></div>
     <p class="small" style="margin:10px 0 0">All 15 pairs on 1H, 4H and 1D, rescanned about every 10 minutes from closed candles. New setups, TP hits and stops are what the Telegram alerts announce. Chart study, not Genesis signals and not advice.</p></div>
+  <div class="card s12" id="smart"><div class="hd"><div><h2>🐋 Smart Money</h2><span class="small" id="smMeta">Finding the winning wallets…</span></div><span class="paper">PAPER COPY</span></div>
+    <div class="smGrid">
+      <div><h3 class="smH">What the winners hold</h3><div class="cons" id="smCons"></div></div>
+      <div><h3 class="smH">Latest moves</h3><div class="smFeed" id="smFeed"><p class="small">Moves appear here when a winning wallet opens or closes a position.</p></div></div>
+    </div>
+    <h3 class="smH">Top winning wallets</h3><div class="smW" id="smWallets"></div>
+    <p class="small" id="smPaper" style="margin:10px 0 0"></p>
+    <p class="small" style="margin:6px 0 0">Wallets come from Hyperliquid's public leaderboard, kept only if they're profitable this month and all-time, with $250K+ accounts, and not market-making bots. Every position they open is paper-copied at our own later price, after fees, to test whether copying them actually works. Public data, paper only, not advice.</p></div>
   <div class="card s12"><div class="hd"><h2>Market pulse</h2><span class="small">From live Hyperliquid context</span></div><div class="dials" id="dials"></div></div>
 
   <div class="card s4" id="signals"><div class="hd"><h2>Genesis signals</h2><span class="paper">PAPER</span></div>
@@ -410,7 +436,7 @@ function setExpanded(on){const c=$('chartCard');c.classList.toggle('expanded',on
 $('zExp').addEventListener('click',()=>setExpanded(!$('chartCard').classList.contains('expanded')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('chartCard').classList.contains('expanded'))setExpanded(false)});
 $('chTabs').innerHTML=['BTC','ETH','SOL','XRP','GOLD','EUR','JPY'].map(s=>`<button type="button" aria-pressed="${s==='BTC'}" data-p="${s}">${label(s)}</button>`).join('');
-function resetChart(){candleAt=0;if(stream)stream.setCandle(HL[chartPair]||chartPair,chartTF);vCount=60;follow=true;setups=[];setupKey='';setupSeen=null;selT=null;tpSeen={};markers=[];candles=[];levels=[];lastPx=null;$('chTitle').textContent=label(chartPair)+' · '+TFL[chartTF];$('chSrc').textContent='Loading candles…';loadCandles()}
+function resetChart(){candleAt=0;if(typeof renderWhale==='function'&&smart)renderWhale();if(stream)stream.setCandle(HL[chartPair]||chartPair,chartTF);vCount=60;follow=true;setups=[];setupKey='';setupSeen=null;selT=null;tpSeen={};markers=[];candles=[];levels=[];lastPx=null;$('chTitle').textContent=label(chartPair)+' · '+TFL[chartTF];$('chSrc').textContent='Loading candles…';loadCandles()}
 $('chTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.p===chartPair)return;chartPair=b.dataset.p;document.querySelectorAll('#chTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));resetChart()});
 $('tfTabs').innerHTML=Object.keys(TF).map(k=>`<button type="button" aria-pressed="${k==='5m'}" data-tf="${k}">${TFL[k]}</button>`).join('');
 $('tfTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.tf===chartTF)return;chartTF=b.dataset.tf;document.querySelectorAll('#tfTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));resetChart()});
@@ -534,8 +560,35 @@ async function pollScanner(){
     const B=z.side==='BUY',st=z.tp_hits?'TP'+z.tp_hits+' ✓':'open';
     return `<button type="button" class="on ${B?'B':'S'}" data-pair="${p}" data-tf="${tf}" aria-label="${p} ${TFL[tf]}: ${B?'buy':'sell'}${z.grade==='plus'?' plus':''} setup, ${esc(z.kind)}, ${st}"><span class="pin">${B?'B':'S'}${z.grade==='plus'?'+':''}</span><span class="st">${st}</span></button>`}).join('')).join('');
 }
+/* ---------- Smart Money ---------- */
+let smart=null,smSeen=null;
+const smUsd=v=>{if(v==null||!isFinite(v))return '—';const a=Math.abs(v);return (v<0?'-':'')+'$'+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e3?(a/1e3).toFixed(0)+'K':a.toFixed(0))};
+const smPct=v=>v==null||!isFinite(v)?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%';
+function renderWhale(){const el=$('chWhale');const c=smart&&smart.consensus.find(x=>x.coin===chartPair);
+  if(!c){el.hidden=true;return}el.hidden=false;el.textContent='🐋 Winners on '+chartPair+': '+c.long_n+' long · '+c.short_n+' short';}
+$('smCons').addEventListener('click',e=>{const b=e.target.closest('button[data-coin]');if(b&&!b.disabled)openChart(b.dataset.coin,chartTF)});
+async function pollSmart(){
+  let d=null,code=0;try{const r=await fetch('/api/smart-money',{cache:'no-store',headers:{Accept:'application/json'}});code=r.status;d=await r.json().catch(()=>null)}catch(e){}
+  if(!d||d.schema_version!==1||d.status!=='ok'||!Array.isArray(d.wallets)){$('smMeta').textContent=code===503?'Starts after the watcher ranks the leaderboard (within a few minutes of the next scanner run).':'Smart Money unavailable right now.';return}
+  smart=d;renderWhale();
+  $('smMeta').textContent='Top '+d.wallets.length+' of '+(d.ranked_from?d.ranked_from.toLocaleString('en-US'):'all')+' ranked wallets · positions live as of '+new Date(d.updated_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  $('smCons').innerHTML=d.consensus.slice(0,10).map(c=>{const n=c.long_n+c.short_n,l=c.long_n/n*100,tradable=UNIVERSE.includes(c.coin)||c.coin===chartPair;
+    return `<button type="button" data-coin="${esc(c.coin)}" ${tradable?'':'disabled'} aria-label="${esc(c.coin)}: ${c.long_n} winners long, ${c.short_n} short"><b>${esc(c.coin)}</b><span class="bar"><i class="L" style="width:${l}%"></i><i class="S" style="width:${100-l}%"></i></span><span class="ct"><span class="up">${c.long_n}L ${smUsd(c.long_usd)}</span> · <span class="dn">${c.short_n}S ${smUsd(c.short_usd)}</span></span></button>`}).join('')||'<p class="small">None of the winners hold positions right now.</p>';
+  const ids=d.events.map(e=>e.at+e.coin+e.type+e.rank),fresh=smSeen?ids.filter(i=>!smSeen.has(i)):[];smSeen=new Set(ids);
+  if(d.events.length)$('smFeed').innerHTML=d.events.map((e,i)=>{const L=e.side==='LONG',o=e.type==='open';
+    const cp=e.copy?(o?'paper copy in at $'+fmt(e.copy.entry):'paper copy '+smPct(e.copy.ret)):'';
+    return `<div class="mv${fresh.includes(ids[i])?' new':''}"><span class="ic">${o?(L?'🟢':'🔴'):'⚪'}</span><div><b>#${e.rank} ${esc(e.wallet)}</b> ${o?'opened':'closed'} <b class="${L?'up':'dn'}">${L?'LONG':'SHORT'} ${esc(e.coin)}</b>${e.value?' · '+smUsd(e.value):''}<div class="t">${new Date(e.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${cp?' · '+cp:''}</div></div></div>`}).join('');
+  if(fresh.length&&!RM)$('smart').classList.add('flash'),setTimeout(()=>$('smart').classList.remove('flash'),900);
+  $('smWallets').innerHTML=d.wallets.map(w=>`<div class="wl"><div class="top"><a href="https://app.hyperliquid.xyz/explorer/address/${esc(w.address)}" target="_blank" rel="noopener"><span class="rk">#${w.rank}</span> ${esc(w.wallet)}</a><span class="${w.month.roi>=0?'up':'dn'}">${smPct(w.month.roi)} mo</span></div>
+    <div class="t small">${smUsd(w.account)} account · ${smUsd(w.month.pnl)} this month · ${smUsd(w.all_time.pnl)} all-time${w.copy?' · copies '+w.copy.copies+' avg '+smPct(w.copy.avg_ret):''}</div>
+    <div class="chips">${w.live?(w.positions.map(p=>`<span class="${p.side==='LONG'?'L':'S'}">${p.side==='LONG'?'▲':'▼'} ${esc(p.coin)} ${smUsd(p.value)}</span>`).join('')+(w.n_positions>4?`<span class="mut">+${w.n_positions-4}</span>`:'')||'<span class="mut">flat</span>'):'<span class="mut">positions unavailable</span>'}</div></div>`).join('');
+  const P=d.paper||{},o=P.overall;
+  $('smPaper').innerHTML=o&&o.copies?`📋 <b>Paper copy record:</b> ${o.copies} closed · average ${smPct(o.avg_ret)} per trade after fees · ${Math.round(o.win_rate*100)}% winners · ${P.open} open. <span class="mut">Unverified until a wallet has ${P.min_copies_for_verdict}+ closed copies.</span>`:
+    `📋 <b>Paper copying</b> ${P.since?'started '+new Date(P.since).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'starts with the first watcher run'}. ${P.open||0} open copies; results appear as the wallets close trades.`;
+}
 /* ---------- boot ---------- */
 pollScanner();setInterval(pollScanner,60000);
+pollSmart();setInterval(pollSmart,60000);
 (async function marketLoop(){await pollMarket();setTimeout(marketLoop,streamFresh()?30000:4000)})();
 if(stream){stream.setCandle(HL[chartPair]||chartPair,chartTF);stream.start()}
 loadCandles();setInterval(loadCandles,60000);setInterval(()=>{if(candles.length)calcLevels()},2000);
