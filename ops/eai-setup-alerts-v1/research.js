@@ -14,7 +14,7 @@ const core=require('./core.js');
 const WARMUP=200,SPLIT=0.6,MIN_IS=300;
 const HTF={'1h':'4h','4h':'1d','1d':null};
 
-function ema(c,n){const k=2/(n+1),o=new Array(c.length);let e=c[0].c;for(let i=0;i<c.length;i++){e=i?e+(c[i].c-e)*k:c[i].c;o[i]=e;}return o;}
+const ema=S.ema;   // shared with the live grader so research and production can't drift
 function adx(c,n=14){
   const o=new Array(c.length).fill(null);let tr=0,pdm=0,mdm=0,dx=null;
   for(let i=1;i<c.length;i++){
@@ -25,12 +25,7 @@ function adx(c,n=14){
   }
   return o;
 }
-// Higher-timeframe trend at time ms: last HTF candle CLOSED by ms, close vs its EMA50.
-function htfTrend(htf,htfEma,step,ms){
-  let lo=0,hi=htf.length-1,idx=-1;
-  while(lo<=hi){const mid=(lo+hi)>>1;if(htf[mid].t+step<=ms){idx=mid;lo=mid+1;}else hi=mid-1;}
-  if(idx<50)return 0;return htf[idx].c>htfEma[idx]?1:-1;
-}
+const htfTrend=S.htfTrend;
 const VARIANTS={
   baseline:()=>true,
   ema200:(z,x)=>z.side==='BUY'?x.close>x.e200:x.close<x.e200,

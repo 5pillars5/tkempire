@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="/assets/js/site-tabs.js?v=11" defer></script>
-<script src="/assets/js/eai-setups.js?v=2"></script>
+<script src="/assets/js/eai-setups.js?v=3"></script>
 <style>
 /* EAI Live Deck: obsidian + champagne gold, emerald up, rose down. Every number on this page
    comes from a live public source or the repo's EAI state file; nothing is simulated. */
@@ -115,7 +115,7 @@ body.noscroll{overflow:hidden}body.noscroll .empire-global-nav,body.noscroll hea
 .scg button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--mut);font:600 12px Inter,sans-serif;cursor:pointer;padding:4px}
 .scg button:hover{border-color:var(--gold)}.scg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .scg button.on.B{background:rgba(34,224,161,.12);border-color:rgba(34,224,161,.5);color:var(--ink)}.scg button.on.S{background:rgba(255,82,116,.12);border-color:rgba(255,82,116,.5);color:var(--ink)}
-.scg .pin{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font:800 11px Sora,sans-serif;color:#05060a;flex:none}.scg .B .pin{background:var(--up)}.scg .S .pin{background:var(--dn)}
+.scg .pin{width:26px;letter-spacing:-.5px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font:800 11px Sora,sans-serif;color:#05060a;flex:none}.scg .B .pin{background:var(--up)}.scg .S .pin{background:var(--dn)}
 @media(max-width:420px){.scg button .st{display:none}}
 .dials{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .dial{text-align:center}.dial svg{width:100%;max-width:200px;height:auto;display:block;margin:0 auto}
@@ -155,7 +155,7 @@ footer{border-top:1px solid var(--ln);text-align:center;padding:36px 16px;color:
   <div class="card s8" id="chartCard"><div class="hd"><div><h2 id="chTitle">BTC · 5m</h2><span class="small" id="chSrc">Loading candles…</span></div><div style="display:grid;gap:6px;justify-items:end"><div class="tabs" id="chTabs" aria-label="Pair"></div><div class="tabs tf" id="tfTabs" aria-label="Timeframe"></div></div></div>
     <div class="ctools" role="toolbar" aria-label="Chart controls"><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zLive" hidden>Live ›</button><button type="button" id="zSet" aria-pressed="true" title="Show buy/sell setups">B/S</button><span class="small hint">Drag to scroll · pinch or wheel to zoom</span><button type="button" id="zExp" aria-pressed="false">Expand</button></div>
     <div class="fig chartFig"><canvas id="chart" tabindex="0" aria-label="Candlestick chart with support and resistance. Arrow keys scroll, plus and minus zoom, zero resets."></canvas></div>
-    <div class="lg"><span><i style="background:var(--up)"></i>Support</span><span><i style="background:var(--dn)"></i>Resistance</span><span><i style="background:var(--gold)"></i>Breakout or Genesis signal = burst</span><span><b class="up">B</b> / <b class="dn">S</b> = chart setup at a confirmed level (2+ touches), confirmed by the next closed candle</span><span>On 1H, 4H and 1D, tap a pin to show its stop and take-profits: TP1–TP3 at 1R, 2R and 3R from a stop half an ATR beyond the level, fixed when the setup confirmed.</span><span>Levels and setups are computed on this page from closed candles only. They are a chart study, not Genesis signals and not advice.</span></div></div>
+    <div class="lg"><span><i style="background:var(--up)"></i>Support</span><span><i style="background:var(--dn)"></i>Resistance</span><span><i style="background:var(--gold)"></i>Breakout or Genesis signal = burst</span><span><b class="up">B</b> / <b class="dn">S</b> = chart setup at a confirmed level (2+ touches), confirmed by the next closed candle</span><span>On 1H, 4H and 1D, <b class="up">B+</b> / <b class="dn">S+</b> (gold ring) means the setup agrees with the higher-timeframe trend (1H uses 4H, 4H uses 1D, 1D uses its EMA200). In testing these did better than standard setups, but the edge is not proven yet; both grades are tracked separately in the live record. Tap a pin to show its stop and take-profits: TP1–TP3 at 1R, 2R and 3R from a stop half an ATR beyond the level, fixed when the setup confirmed.</span><span>Levels and setups are computed on this page from closed candles only. They are a chart study, not Genesis signals and not advice.</span></div></div>
   <div class="card s4"><div class="hd"><h2>@tkempirebot</h2><span class="small">Alert preview</span></div>
     <div class="phoneWrap"><div class="phone"><div class="screen"><div class="tgH"><i></i><div><b>EAI Signals</b><span>preview of this page's events</span></div></div><div class="msgs" id="msgs"></div></div></div></div></div>
 
@@ -221,8 +221,13 @@ async function pollMarket(){
     paintPair(x)}
   drawOI();
 }
+const GRADE_HTF={'1h':'4h','4h':'1d'};let htfCandles=null,htfKey='';
+async function loadHtf(pair,tf){const h=GRADE_HTF[tf];if(!h){htfCandles=null;htfKey='';return}
+  const d=await getJSON('/api/eai-candles?coin='+encodeURIComponent(pair)+'&interval='+h);
+  if(pair!==chartPair||tf!==chartTF)return;htfCandles=d&&Array.isArray(d.candles)?d.candles:null;htfKey=pair+tf;setupKey=''}
 async function loadCandles(){
-  const pair=chartPair,tf=chartTF,d=await getJSON('/api/eai-candles?coin='+encodeURIComponent(pair)+'&interval='+tf);
+  const pair=chartPair,tf=chartTF;if(htfKey!==pair+tf)htfCandles=null;loadHtf(pair,tf);
+  const d=await getJSON('/api/eai-candles?coin='+encodeURIComponent(pair)+'&interval='+tf);
   if(pair!==chartPair||tf!==chartTF)return;
   if(!d||!Array.isArray(d.candles)||d.candles.length<10){$('chSrc').textContent='Candles unavailable';return}
   const keep=candles.length&&candles.at(-1).t===d.candles.at(-1).t?candles.at(-1):null;
@@ -418,12 +423,13 @@ function boom(kind,price,labelOverride){
 function updateSetups(){
   const n=candles.length,k=n>1?chartPair+chartTF+n+'|'+candles[n-2].t+'|'+candles[n-2].c:'';if(k===setupKey||!window.EAISetups)return;setupKey=k;
   setups=window.EAISetups.computeSetups(candles);
-  if(LONG_TF[chartTF])setups=setups.map(z=>window.EAISetups.withTargets(z,candles));
+  if(LONG_TF[chartTF]){const h=GRADE_HTF[chartTF],g=h?(htfCandles?window.EAISetups.makeGrader(candles,TF[chartTF],htfCandles,TF[h]):()=>'standard'):window.EAISetups.makeGrader(candles,TF[chartTF]);
+    setups=setups.map(z=>({...window.EAISetups.withTargets(z,candles),grade:g(z)}))}
   if(setupSeen===null){setupSeen=setups.length?setups.at(-1).t:-1;for(const z of setups)if(z.targets){const o=window.EAISetups.trackOutcome(z,candles,true);tpSeen[z.t]=o.hits.length+(o.stopped?10:0)}return}
   for(const st of setups){if(st.t<=setupSeen)continue;setupSeen=st.t;
     if(st.i<n-3)continue;const B=st.side==='BUY';
     boom(B?'setB':'setS',st.price,`${B?'Buy':'Sell'} setup · ${st.kind}`);
-    phone(`<b class="${B?'up':'dn'}">${B?'BUY':'SELL'} SETUP ${esc(chartPair)} · ${TFL[chartTF]}</b><br>${esc(st.kind)} at ${fmt(st.level)} (${st.touches} touches)${st.targets?`<br>TP1 ${fmt(st.targets[0])} · TP2 ${fmt(st.targets[1])} · TP3 ${fmt(st.targets[2])}<br>Stop ${fmt(st.stop)}`:''}<br><span class="mut">chart study, not a Genesis signal</span>`);if(st.targets){selT=st.t;tpSeen[st.t]=0}}
+    phone(`<b class="${B?'up':'dn'}">${B?'BUY':'SELL'}${st.grade==='plus'?'+':''} SETUP ${esc(chartPair)} · ${TFL[chartTF]}</b>${st.grade==='plus'?'<br>With the '+(GRADE_HTF[chartTF]?TFL[GRADE_HTF[chartTF]]:'1D')+' trend':''}<br>${esc(st.kind)} at ${fmt(st.level)} (${st.touches} touches)${st.targets?`<br>TP1 ${fmt(st.targets[0])} · TP2 ${fmt(st.targets[1])} · TP3 ${fmt(st.targets[2])}<br>Stop ${fmt(st.stop)}`:''}<br><span class="mut">chart study, not a Genesis signal</span>`);if(st.targets){selT=st.t;tpSeen[st.t]=0}}
 }
 function tLabel(ms){const d=new Date(ms),p=v=>String(v).padStart(2,'0');if(chartTF==='1d')return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});if(chartTF==='1h'||chartTF==='4h')return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':00';return p(d.getHours())+':'+p(d.getMinutes())}
 function drawChart(){
@@ -469,7 +475,7 @@ function drawChart(){
   pinHits=[];
   if(showSetups)for(const st of setups){if(st.i<i0||st.i>=i1)continue;const c=candles[st.i],x=xi(st.i),B=st.side==='BUY',r=Math.max(7,Math.min(10,cw*.9)),yy=Math.max(r+6,Math.min(H-TH-r-6,B?y(c.l)+r+6:y(c.h)-r-6));
     cc.fillStyle=B?'#22e0a1':'#ff5274';cc.beginPath();cc.arc(x,yy,r,0,7);cc.fill();cc.beginPath();if(B){cc.moveTo(x-4,yy-r+1);cc.lineTo(x,yy-r-5);cc.lineTo(x+4,yy-r+1)}else{cc.moveTo(x-4,yy+r-1);cc.lineTo(x,yy+r+5);cc.lineTo(x+4,yy+r-1)}cc.fill();
-    cc.fillStyle='#05060a';cc.font='800 '+(r>8?11:10)+'px Sora,sans-serif';cc.textAlign='center';cc.fillText(B?'B':'S',x,yy+4);pinHits.push({x,y:yy,t:st.t});
+    const P=st.grade==='plus';if(P){cc.strokeStyle='#e8c37a';cc.lineWidth=1.5;cc.beginPath();cc.arc(x,yy,r+1.5,0,7);cc.stroke()}cc.fillStyle='#05060a';cc.font='800 '+(P?(r>8?10:9):(r>8?11:10))+'px Sora,sans-serif';cc.textAlign='center';cc.fillText((B?'B':'S')+(P?'+':''),x,yy+4);pinHits.push({x,y:yy,t:st.t});
     if(tg&&st.t===tg.t){cc.strokeStyle='#e8c37a';cc.lineWidth=2;cc.beginPath();cc.arc(x,yy,r+4,0,7);cc.stroke()}}
   const ly=y(last.c),up=last.c>=last.o;cc.setLineDash([4,4]);cc.strokeStyle=up?'#22e0a1':'#ff5274';cc.lineWidth=1;cc.beginPath();cc.moveTo(0,ly);cc.lineTo(PW,ly);cc.stroke();cc.setLineDash([]);
   if(xi(n-1)<=PW){cc.fillStyle=up?'#22e0a1':'#ff5274';cc.beginPath();cc.arc(xi(n-1),ly,3.5+1.5*Math.sin(t/220),0,7);cc.fill()}
@@ -483,7 +489,7 @@ function drawChart(){
   for(const [v,col] of tgAxis){const yy=y(v);if(yy<0||yy>H-TH)continue;cc.fillStyle=col;cc.fillRect(PW+1,yy-9,padR-1,18);cc.fillStyle='#05060a';cc.font='600 11px Sora,sans-serif';cc.textAlign='left';cc.fillText(fmt(v),PW+5,yy+4)}
   cc.fillStyle=up?'#22e0a1':'#ff5274';cc.fillRect(PW+1,ly-10,padR-1,20);cc.fillStyle='#05060a';cc.font='600 11px Sora,sans-serif';cc.textAlign='left';cc.fillText(fmt(last.c),PW+5,ly+4);
   if(hover&&hover.x<PW&&!ptrs.size){const i=Math.round(idxAt(hover.x));if(i>=0&&i<n){const c=candles[i],x=xi(i);cc.strokeStyle='rgba(255,255,255,.25)';cc.lineWidth=1;cc.beginPath();cc.moveTo(x,0);cc.lineTo(x,H-TH);cc.stroke();
-    const su=showSetups&&setups.find(z=>z.i===i);const tx=(W<520?'':tLabel(c.t)+'  ')+(W<520?`C ${fmt(c.c)}`:`O ${fmt(c.o)}  H ${fmt(c.h)}  L ${fmt(c.l)}  C ${fmt(c.c)}`)+(su?`  ·  ${su.side==='BUY'?'Buy':'Sell'}: ${su.kind} ${fmt(su.level)}${su.targets?' · '+window.EAISetups.trackOutcome(su,candles,true).status:''}`:'');cc.font='12px Inter,sans-serif';cc.textAlign='left';const tw=cc.measureText(tx).width+16;cc.fillStyle='rgba(12,15,23,.92)';cc.fillRect(8,H-TH-vh-34,tw,24);cc.fillStyle='#eef0f5';cc.fillText(tx,16,H-TH-vh-18)}}
+    const su=showSetups&&setups.find(z=>z.i===i);const tx=(W<520?'':tLabel(c.t)+'  ')+(W<520?`C ${fmt(c.c)}`:`O ${fmt(c.o)}  H ${fmt(c.h)}  L ${fmt(c.l)}  C ${fmt(c.c)}`)+(su?`  ·  ${su.side==='BUY'?'Buy':'Sell'}${su.grade==='plus'?'+ (with trend)':''}: ${su.kind} ${fmt(su.level)}${su.targets?' · '+window.EAISetups.trackOutcome(su,candles,true).status:''}`:'');cc.font='12px Inter,sans-serif';cc.textAlign='left';const tw=cc.measureText(tx).width+16;cc.fillStyle='rgba(12,15,23,.92)';cc.fillRect(8,H-TH-vh-34,tw,24);cc.fillStyle='#eef0f5';cc.fillText(tx,16,H-TH-vh-18)}}
   $('zLive').hidden=follow;
 }
 (function loop(){drawChart();requestAnimationFrame(loop)})();
@@ -500,7 +506,7 @@ async function pollScanner(){
   $('scGrid').innerHTML='<span></span>'+TF3.map(tf=>`<span class="h">${TFL[tf]}</span>`).join('')+rows.map(({p})=>`<span class="p">${p}</span>`+TF3.map(tf=>{const b=map.get(p+'|'+tf),z=b&&b.setup;
     if(!z)return `<button type="button" data-pair="${p}" data-tf="${tf}" aria-label="${p} ${TFL[tf]}: no live setup">—</button>`;
     const B=z.side==='BUY',st=z.tp_hits?'TP'+z.tp_hits+' ✓':'open';
-    return `<button type="button" class="on ${B?'B':'S'}" data-pair="${p}" data-tf="${tf}" aria-label="${p} ${TFL[tf]}: ${B?'buy':'sell'} setup, ${esc(z.kind)}, ${st}"><span class="pin">${B?'B':'S'}</span><span class="st">${st}</span></button>`}).join('')).join('');
+    return `<button type="button" class="on ${B?'B':'S'}" data-pair="${p}" data-tf="${tf}" aria-label="${p} ${TFL[tf]}: ${B?'buy':'sell'}${z.grade==='plus'?' plus':''} setup, ${esc(z.kind)}, ${st}"><span class="pin">${B?'B':'S'}${z.grade==='plus'?'+':''}</span><span class="st">${st}</span></button>`}).join('')).join('');
 }
 /* ---------- boot ---------- */
 pollScanner();setInterval(pollScanner,60000);

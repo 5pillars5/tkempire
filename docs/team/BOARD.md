@@ -16,6 +16,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**EAI setups: B+/S+ grades (PR, for Colby to merge).** The step-3 filter chosen in-sample (higher-timeframe trend: 1H←4H EMA50, 4H←1D EMA50, 1D←own EMA200) now grades setups as `plus` or `standard` instead of removing any. Shared `makeGrader` in `assets/js/eai-setups.js` (research.js imports the same EMA/HTF code; a test proves grade == research filter). Grades shown on chart pins (gold ring), scanner cells, phone preview and Telegram (BUY+/SELL+ with the trend line); the scorecard reports `by_grade` for backtest and live separately. The live record decides whether the + edge is real; no claims until then.
+
+
+## 2026-12-09 — Claude
 **EAI setups step 3, trend-filter research (PR, for Colby to merge):** `ops/eai-setup-alerts-v1/research.js` tests trend filters (EMA200, EMA50/200 stack, EMA200+ADX≥20, higher-timeframe EMA50 trend, HTF+EMA200) with a 60/40 time split per series: the filter is chosen on in-sample only and judged out-of-sample; 200-candle warm-up for all; `sells_only` reported as a control for market-direction bias. Causality tested (indicators, HTF trend, OOS changes can't move the choice). Results go into the daily scorecard report under `research`. Research only: nothing live changes until Colby approves applying a filter.
 
 
