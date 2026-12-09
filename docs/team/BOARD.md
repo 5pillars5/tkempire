@@ -16,6 +16,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**EAI Live Deck (PR, for Colby to merge):** chart timeframes 1m/5m/15m/1H/4H/1D. `api/eai-candles` takes a whitelisted `interval` (default 5m, 60 candles). Support/resistance merge and touch tolerances now scale with the timeframe's average candle range; the live price rolls into a new candle when the period ends; right-axis labels size to fit on phones.
+
+
+## 2026-12-09 — Claude
 **Fix (PR, for Colby to merge):** the homepage app (`experience/index.html`) has its own hard-coded "More" menu, so the EAI Live Deck link added to `site-tabs.js` never showed there. Added the link, plus `tests/menu-sync.test.js`, which fails if any page in the shared site map is missing from the homepage menu.
 
 
