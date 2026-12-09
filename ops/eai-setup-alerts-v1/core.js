@@ -1,0 +1,94 @@
+'use strict';
+/* EAI setup scanner and alert planner (pure functions, no I/O).
+ * Uses the same walk-forward chart-setup logic as the EAI Live Deck (assets/js/eai-setups.js).
+ * Only CLOSED candles count for alerts: the newest (forming) candle is never used.
+ * Chart study for research: not a Genesis signal, not advice, no execution. */
+const S=require('../../assets/js/eai-setups.js');
+const {EAI_UNIVERSE}=require('../../lib/eai-market-core.js');
+const TFS=Object.freeze({'1h':3600000,'4h':14400000,'1d':86400000});
+const TFL=Object.freeze({'1h':'1H','4h':'4H','1d':'1D'});
+const RECENT_CANDLES=20;      // events are only derived from setups this recent
+const ACTIVE_CANDLES=12;      // a setup older than this no longer shows as live on the board
+
+function round(v){if(!Number.isFinite(v))return null;const a=Math.abs(v);const d=a>=1000?2:a>=1?4:a>=.01?6:8;return Number(v.toFixed(d));}
+
+// One pair/timeframe: latest setup for the board, plus every alertable event.
+function analyse(pair,tf,candles,now){
+  const step=TFS[tf];
+  if(!Array.isArray(candles)||candles.length<30)return {entry:null,events:[]};
+  // Drop the forming candle if present, then treat the series as fully closed.
+  const closed=candles.filter(k=>k.t+step<=now);
+  if(closed.length<30)return {entry:null,events:[]};
+  const series=closed.concat([{...closed.at(-1),t:closed.at(-1).t+step}]); // sentinel "live" candle, never used
+  const setups=S.computeSetups(series).map(z=>S.withTargets(z,series));
+  const lastIdx=closed.length-1,events=[];
+  let latest=null;
+  for(const z of setups){
+    if(z.i<lastIdx-RECENT_CANDLES)continue;
+    const o=S.trackOutcome(z,series,false);
+    const base=pair+'|'+tf+'|'+z.t;
+    const setupAt=closed[z.i].t+step;
+    events.push({id:base+'|setup',type:'setup',at:setupAt,pair,tf,side:z.side,kind:z.kind,level:round(z.level),touches:z.touches,
+      entry:round(z.entry),stop:round(z.stop),targets:z.targets.map(round)});
+    for(const h of o.hits)events.push({id:base+'|tp'+h.n,type:'tp',n:h.n,at:closed[h.i].t+step,pair,tf,side:z.side,entry:round(z.entry),price:round(z.targets[h.n-1])});
+    if(o.stopped)events.push({id:base+'|stop',type:'stop',at:closed[o.stopped.i].t+step,pair,tf,side:z.side,entry:round(z.entry),price:round(z.stop),after_tp:o.hits.length});
+    latest={side:z.side,kind:z.kind,level:round(z.level),touches:z.touches,entry:round(z.entry),stop:round(z.stop),
+      targets:z.targets.map(round),confirmed_at:new Date(setupAt).toISOString(),age_candles:lastIdx-z.i,
+      status:o.status,tp_hits:o.hits.length,stopped:!!o.stopped};
+  }
+  const active=!!latest&&!latest.stopped&&latest.tp_hits<3&&latest.age_candles<=ACTIVE_CANDLES;
+  return {entry:{pair,tf,last_close:round(closed.at(-1).c),closed_at:new Date(closed.at(-1).t+step).toISOString(),
+    setup:active?latest:null},events};
+}
+
+// sets: {BTC:{'1h':[candles],...},...}. Missing/failed series are simply absent.
+function scan(sets,now){
+  const board=[],events=[],coverage=[];
+  for(const pair of EAI_UNIVERSE)for(const tf of Object.keys(TFS)){
+    const c=sets?.[pair]?.[tf];
+    if(!Array.isArray(c)){coverage.push({pair,tf,status:'unavailable'});continue;}
+    const r=analyse(pair,tf,c,now);
+    if(!r.entry){coverage.push({pair,tf,status:'insufficient'});continue;}
+    coverage.push({pair,tf,status:'ok'});board.push(r.entry);events.push(...r.events);
+  }
+  events.sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id));
+  return {board,events,coverage};
+}
+
+function initialLedger(nowIso){return {schema_version:1,initialized_at:nowIso,acknowledged:{}};}
+function validLedger(l){return l&&l.schema_version===1&&l.acknowledged&&typeof l.acknowledged==='object'&&!Array.isArray(l.acknowledged);}
+// New, unacknowledged events that are still fresh enough to be worth sending.
+function planDelivery(events,ledger,now,{maxAgeMs=3*3600000,limit=10}={}){
+  if(!validLedger(ledger))throw Error('INVALID_DELIVERY_LEDGER');
+  const fresh=events.filter(e=>!Object.hasOwn(ledger.acknowledged,e.id)&&e.at<=now&&now-e.at<=maxAgeMs);
+  return fresh.slice(0,limit);
+}
+// Acknowledge ids; also silently acknowledge anything too old to send, and prune after 45 days.
+function acknowledge(ledger,ids,now){
+  const out={schema_version:1,initialized_at:ledger.initialized_at,acknowledged:{}};
+  const cutoff=now-45*86400000;
+  for(const [k,v] of Object.entries(ledger.acknowledged))if(Date.parse(v)>=cutoff)out.acknowledged[k]=v;
+  const at=new Date(now).toISOString();for(const id of ids)out.acknowledged[id]=at;
+  return out;
+}
+function staleIds(events,ledger,now,maxAgeMs=3*3600000){return events.filter(e=>!Object.hasOwn(ledger.acknowledged,e.id)&&now-e.at>maxAgeMs).map(e=>e.id);}
+
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function fmt(v){if(!Number.isFinite(v))return '—';const a=Math.abs(v);return a>=1000?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):a>=1?v.toFixed(3):v.toFixed(a<.1?5:4);}
+function describe(e){
+  const tag='<b>'+esc(e.pair)+' · '+TFL[e.tf]+'</b>';
+  if(e.type==='setup'){
+    const B=e.side==='BUY';
+    return (B?'🟢 <b>BUY SETUP</b> ':'🔴 <b>SELL SETUP</b> ')+tag+'\n'+
+      esc(e.kind.charAt(0).toUpperCase()+e.kind.slice(1))+' at '+fmt(e.level)+' ('+e.touches+' touches)\n'+
+      'Entry '+fmt(e.entry)+' · Stop '+fmt(e.stop)+'\n'+
+      'TP1 '+fmt(e.targets[0])+' · TP2 '+fmt(e.targets[1])+' · TP3 '+fmt(e.targets[2]);
+  }
+  if(e.type==='tp')return '✅ <b>TP'+e.n+' HIT</b> '+tag+'\n'+(e.side==='BUY'?'Buy':'Sell')+' from '+fmt(e.entry)+' → '+fmt(e.price);
+  return '🛑 <b>STOP HIT</b> '+tag+'\n'+(e.side==='BUY'?'Buy':'Sell')+' from '+fmt(e.entry)+' stopped at '+fmt(e.price)+(e.after_tp?' (after TP'+e.after_tp+')':'');
+}
+function telegramDigest(events,siteUrl='https://www.tkempire.io/eai-live.html'){
+  const body=events.map(describe).join('\n\n');
+  return '👑 <b>EAI Setup Scanner</b>\n\n'+body+'\n\n<i>Chart study from closed candles. Not a Genesis signal, not advice. Paper research only.</i>\n'+esc(siteUrl);
+}
+module.exports={TFS,TFL,analyse,scan,initialLedger,planDelivery,acknowledge,staleIds,telegramDigest,describe,round};

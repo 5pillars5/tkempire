@@ -16,6 +16,12 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**EAI setup scanner + Telegram alerts (PR, for Colby to merge):** `ops/eai-setup-alerts-v1/` scans EAI's 15 pairs on 1H/4H/1D every ~10 min (GitHub Actions, main only) with the same walk-forward setup logic as the Live Deck, closed candles only. Writes `data/eai-setups-v1/LATEST.json` (read-back verified, rewritten only on change or ~50 min), served by `/api/eai-scanner` and shown as a scanner board on `eai-live.html` (tap a cell to open that chart).
+- Telegram follows the Wallet Watch pattern: **off until `EAI_SETUP_ALERTS_ENABLED=true`** plus secrets `EAI_SETUP_TELEGRAM_BOT_TOKEN` / `EAI_SETUP_TELEGRAM_CHAT_ID`. First enabled run is a silent baseline; then one digest per run (new setups, TP1–TP3, stops; max 10, ≤3h old); acknowledged with read-back in `DELIVERY.json` (no chat IDs stored). Send-only: never polls updates, so it can't interfere with the bot process on the VPS.
+- Candle fetching moved into `lib/eai-market-core.js` (`fetchCandles`), shared by `/api/eai-candles` and the scanner. Tests: `tests/eai-setup-alerts.test.js` (incl. a full disabled → baseline → send-once run against fake GitHub/Telegram).
+
+
+## 2026-12-09 — Claude
 **EAI Live Deck (PR, for Colby to merge):** take-profit levels for B/S chart setups on 1H/4H/1D. Stop = half an ATR(14) beyond the level, risk clamped to 0.5–2 ATR; TP1/TP2/TP3 = 1R/2R/3R. All fixed at the confirming candle (walk-forward, tested). Shown as a position-style overlay (shaded reward/risk zones, axis price tags) for the latest or tapped setup; TP and stop hits tracked live with sparks and alert-preview messages. Conservative: a candle touching stop and target counts as the stop. Per-setup status only; no aggregated win rate or P&L. `eai-setups.js?v=2`.
 
 

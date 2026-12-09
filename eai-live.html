@@ -110,6 +110,13 @@ body.noscroll{overflow:hidden}body.noscroll .empire-global-nav,body.noscroll hea
 .typing{display:flex;gap:4px;padding:10px;background:#161b27;border-radius:14px;width:52px}
 .typing i{width:6px;height:6px;border-radius:50%;background:var(--mut);animation:bl 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes bl{50%{opacity:.2}}
+.scg{display:grid;grid-template-columns:4.4em repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
+.scg .h{font:600 12px Sora,sans-serif;color:var(--mut);text-align:center;padding:4px 0}.scg .p{font:700 14px Sora,sans-serif;display:flex;align-items:center}
+.scg button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--mut);font:600 12px Inter,sans-serif;cursor:pointer;padding:4px}
+.scg button:hover{border-color:var(--gold)}.scg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.scg button.on.B{background:rgba(34,224,161,.12);border-color:rgba(34,224,161,.5);color:var(--ink)}.scg button.on.S{background:rgba(255,82,116,.12);border-color:rgba(255,82,116,.5);color:var(--ink)}
+.scg .pin{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font:800 11px Sora,sans-serif;color:#05060a;flex:none}.scg .B .pin{background:var(--up)}.scg .S .pin{background:var(--dn)}
+@media(max-width:420px){.scg button .st{display:none}}
 .dials{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .dial{text-align:center}.dial svg{width:100%;max-width:200px;height:auto;display:block;margin:0 auto}
 .dial .v{font:700 22px Sora,sans-serif;font-variant-numeric:tabular-nums;margin-top:-6px}.dial .l{font-size:13px;color:var(--mut)}
@@ -152,6 +159,9 @@ footer{border-top:1px solid var(--ln);text-align:center;padding:36px 16px;color:
   <div class="card s4"><div class="hd"><h2>@tkempirebot</h2><span class="small">Alert preview</span></div>
     <div class="phoneWrap"><div class="phone"><div class="screen"><div class="tgH"><i></i><div><b>EAI Signals</b><span>preview of this page's events</span></div></div><div class="msgs" id="msgs"></div></div></div></div></div>
 
+  <div class="card s12" id="scanner"><div class="hd"><div><h2>Setup scanner</h2><span class="small" id="scMeta">Loading the scanner…</span></div><span class="small">Tap a cell to open its chart</span></div>
+    <div class="scg" id="scGrid" role="grid" aria-label="Live setups by pair and timeframe"></div>
+    <p class="small" style="margin:10px 0 0">All 15 pairs on 1H, 4H and 1D, rescanned about every 10 minutes from closed candles. New setups, TP hits and stops are what the Telegram alerts announce. Chart study, not Genesis signals and not advice.</p></div>
   <div class="card s12"><div class="hd"><h2>Market pulse</h2><span class="small">From live Hyperliquid context</span></div><div class="dials" id="dials"></div></div>
 
   <div class="card s4" id="signals"><div class="hd"><h2>Genesis signals</h2><span class="paper">PAPER</span></div>
@@ -475,7 +485,22 @@ function drawChart(){
 }
 (function loop(){drawChart();requestAnimationFrame(loop)})();
 
+/* ---------- setup scanner board ---------- */
+function openChart(pair,tf){chartPair=pair;chartTF=tf;document.querySelectorAll('#chTabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===pair));document.querySelectorAll('#tfTabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tf===tf));resetChart();$('chartCard').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}
+$('scGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-pair]');if(b)openChart(b.dataset.pair,b.dataset.tf)});
+async function pollScanner(){
+  let d=null,code=0;try{const r=await fetch('/api/eai-scanner',{cache:'no-store',headers:{Accept:'application/json'}});code=r.status;d=await r.json().catch(()=>null)}catch(e){}
+  if(!d||d.schema_version!==1||d.status!=='ok'||!Array.isArray(d.board)){$('scMeta').textContent=code===503?'The scanner starts after its first scheduled run.':'Scanner unavailable right now.';return}
+  const at=new Date(d.scanned_at);$('scMeta').textContent=(d.stale?'Last scan ':'Scanned ')+at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+(d.stale?' · waiting for the next scan':'');
+  const key=b=>b.pair+'|'+b.tf,map=new Map(d.board.map(b=>[key(b),b])),TF3=['1h','4h','1d'];
+  const rows=UNIVERSE.map(p=>({p,n:TF3.filter(tf=>map.get(p+'|'+tf)?.setup).length})).sort((a,b)=>b.n-a.n||UNIVERSE.indexOf(a.p)-UNIVERSE.indexOf(b.p));
+  $('scGrid').innerHTML='<span></span>'+TF3.map(tf=>`<span class="h">${TFL[tf]}</span>`).join('')+rows.map(({p})=>`<span class="p">${p}</span>`+TF3.map(tf=>{const b=map.get(p+'|'+tf),z=b&&b.setup;
+    if(!z)return `<button type="button" data-pair="${p}" data-tf="${tf}" aria-label="${p} ${TFL[tf]}: no live setup">—</button>`;
+    const B=z.side==='BUY',st=z.tp_hits?'TP'+z.tp_hits+' ✓':'open';
+    return `<button type="button" class="on ${B?'B':'S'}" data-pair="${p}" data-tf="${tf}" aria-label="${p} ${TFL[tf]}: ${B?'buy':'sell'} setup, ${esc(z.kind)}, ${st}"><span class="pin">${B?'B':'S'}</span><span class="st">${st}</span></button>`}).join('')).join('');
+}
 /* ---------- boot ---------- */
+pollScanner();setInterval(pollScanner,60000);
 pollMarket();setInterval(pollMarket,4000);
 loadCandles();setInterval(loadCandles,60000);setInterval(()=>{if(candles.length)calcLevels()},2000);
 pollSignals();setInterval(pollSignals,30000);
