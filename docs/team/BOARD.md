@@ -16,6 +16,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**EAI Live Deck (PR, for Colby to merge):** EUR/USD (`xyz:EUR`) and USD/JPY (`xyz:JPY`) trade[XYZ] FX perps on the chart and tape, chart-only like GOLD (not in the 15-pair universe, stats, scanner or alerts). FX weekend (Fri 17:00 – Sun 17:00 New York, DST-aware `fxClosed` in `eai-setups.js`) is shaded on the chart and left out of support/resistance and setup logic; setups are mapped back onto the full chart. Prices from 1 to 10 now show 4 decimals.
+
+
+## 2026-12-09 — Claude
 **EAI setups: B+/S+ grades (PR, for Colby to merge).** The step-3 filter chosen in-sample (higher-timeframe trend: 1H←4H EMA50, 4H←1D EMA50, 1D←own EMA200) now grades setups as `plus` or `standard` instead of removing any. Shared `makeGrader` in `assets/js/eai-setups.js` (research.js imports the same EMA/HTF code; a test proves grade == research filter). Grades shown on chart pins (gold ring), scanner cells, phone preview and Telegram (BUY+/SELL+ with the trend line); the scorecard reports `by_grade` for backtest and live separately. The live record decides whether the + edge is real; no claims until then.
 
 

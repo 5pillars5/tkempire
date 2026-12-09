@@ -102,7 +102,16 @@
       return (z.side === 'BUY' ? tr > 0 : tr < 0) ? 'plus' : 'standard';
     };
   }
-  var api = { computeSetups: computeSetups, withTargets: withTargets, trackOutcome: trackOutcome, atrAt: atrAt, ema: ema, htfTrend: htfTrend, makeGrader: makeGrader };
+  // FX weekend: the underlying market is closed from Friday 17:00 to Sunday 17:00 New York time.
+  // Perps keep trading 24/7, but those candles mostly drift on a stale reference price.
+  var NY = null;
+  function fxClosed(ms) {
+    try { NY = NY || new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', hourCycle: 'h23' }); } catch (e) { return false; }
+    var parts = NY.formatToParts(new Date(ms)), wd = '', hr = 0;
+    for (var i = 0; i < parts.length; i++) { if (parts[i].type === 'weekday') wd = parts[i].value; else if (parts[i].type === 'hour') hr = +parts[i].value; }
+    return (wd === 'Fri' && hr >= 17) || wd === 'Sat' || (wd === 'Sun' && hr < 17);
+  }
+  var api = { fxClosed: fxClosed, computeSetups: computeSetups, withTargets: withTargets, trackOutcome: trackOutcome, atrAt: atrAt, ema: ema, htfTrend: htfTrend, makeGrader: makeGrader };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EAISetups = api;
 })(typeof window !== 'undefined' ? window : globalThis);

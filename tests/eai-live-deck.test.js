@@ -125,7 +125,7 @@ test('chart setups are walk-forward: later candles never change earlier markers'
 
 test('setup markers are labelled as a chart study, not Genesis signals or advice',()=>{
   const html=read('eai-live.html');
-  assert.match(html,/src="\/assets\/js\/eai-setups\.js\?v=3"/);
+  assert.match(html,/src="\/assets\/js\/eai-setups\.js\?v=4"/);
   assert.match(html,/not Genesis signals and not advice/);
   assert.match(html,/chart study, not a Genesis signal/);
   assert.doesNotThrow(()=>new vm.Script(read('assets/js/eai-setups.js')));
@@ -185,6 +185,34 @@ test('gold futures: chart-only market served from the trade[XYZ] gold perp, kept
   assert.equal(m.statusCode,200);assert.equal(Object.hasOwn(m.body.assets,'GOLD'),false);assert.ok(m.body.unavailable.includes('GOLD'));assert.equal(m.body.assets.BTC.mark,50000);
   // page: GOLD tab, labelled source, excluded from the 15-pair stats
   const html=read('eai-live.html');
-  assert.match(html,/\['BTC','ETH','SOL','XRP','GOLD'\]/);assert.match(html,/gold perp \(trade\[XYZ\]\), tracks gold futures/);
+  assert.match(html,/\['BTC','ETH','SOL','XRP','GOLD','EUR','JPY'\]/);assert.match(html,/gold perp \(trade\[XYZ\]\), tracks gold futures/);
   assert.match(html,/function paintTile\(x\)\{if\(x\.extra\)return;/);
+});
+
+test('FX: EUR/USD and USD/JPY perps are chart-only, mapped to trade[XYZ], and weekends are handled',async()=>{
+  const {EXTRA_MARKETS,EAI_UNIVERSE:U}=require('../lib/eai-market-core.js');
+  const S=require('../assets/js/eai-setups.js');
+  assert.equal(EXTRA_MARKETS.EUR.hl,'xyz:EUR');assert.equal(EXTRA_MARKETS.JPY.hl,'xyz:JPY');
+  assert.equal(U.includes('EUR')||U.includes('JPY'),false);
+  const now=Date.now(),rows=[];
+  for(let i=20;i>0;i--)rows.push({t:Math.floor((now-i*3600000)/3600000)*3600000,o:'1.1420',h:'1.1430',l:'1.1410',c:'1.1425',v:'3'});
+  global.fetch=upstream(rows);
+  for(const [q,hl] of [['eur','xyz:EUR'],['JPY','xyz:JPY']]){
+    const r=await call(candles,'/api/eai-candles?coin='+q+'&interval=1h');
+    assert.equal(r.statusCode,200);assert.equal(JSON.parse(upstream.last.opts.body).req.coin,hl);
+  }
+  const main=[{universe:[{name:'BTC'}]},[{markPx:'50000',prevDayPx:'49000',dayNtlVlm:'1',funding:'0',openInterest:'1'}]];
+  const xyz=[{universe:[{name:'xyz:GOLD'},{name:'xyz:EUR'},{name:'xyz:JPY'}]},[{markPx:'4073',prevDayPx:'4010',dayNtlVlm:'1',funding:'0',openInterest:'1'},{markPx:'1.1425',prevDayPx:'1.1410',dayNtlVlm:'960500',funding:'0.0000019',openInterest:'9000000'},{markPx:'162.51',prevDayPx:'162.30',dayNtlVlm:'500000',funding:'0',openInterest:'50000'}]];
+  global.fetch=async(url,opts)=>{const b=JSON.parse(opts.body);return {ok:true,headers:{get:()=>null},text:async()=>JSON.stringify(b.dex==='xyz'?xyz:main)};};
+  const m=await call(market,'/api/eai-market');
+  assert.equal(m.body.assets.EUR.mark,1.1425);assert.equal(m.body.assets.JPY.mark,162.51);assert.equal(m.body.assets.GOLD.mark,4073);
+  // New York close Friday 17:00 to Sunday 17:00, daylight saving aware
+  const c=t=>S.fxClosed(Date.parse(t));
+  assert.equal(c('2026-12-11T21:59:00Z'),false);assert.equal(c('2026-12-11T22:00:00Z'),true);   // winter: 17:00 EST = 22:00 UTC
+  assert.equal(c('2026-12-12T12:00:00Z'),true);assert.equal(c('2026-12-13T22:00:00Z'),false);
+  assert.equal(c('2026-07-10T20:59:00Z'),false);assert.equal(c('2026-07-10T21:00:00Z'),true);   // summer: 17:00 EDT = 21:00 UTC
+  assert.equal(c('2026-12-09T15:00:00Z'),false);
+  const html=read('eai-live.html');
+  assert.match(html,/NAME=\{EUR:'EUR\/USD',JPY:'USD\/JPY'\}/);
+  assert.match(html,/FX closed/);assert.match(html,/computeSetups\(src\)/);
 });
