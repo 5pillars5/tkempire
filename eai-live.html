@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="/assets/js/site-tabs.js?v=11" defer></script>
-<script src="/assets/js/eai-setups.js?v=3"></script>
+<script src="/assets/js/eai-setups.js?v=4"></script>
 <style>
 /* EAI Live Deck: obsidian + champagne gold, emerald up, rose down. Every number on this page
    comes from a live public source or the repo's EAI state file; nothing is simulated. */
@@ -193,12 +193,15 @@ const UNIVERSE=['BTC','ETH','SOL','XRP','DOGE','ADA','AVAX','LINK','DOT','BNB','
 const P=UNIVERSE.map(s=>({s,p:null,o:null,vol:0,fund:null,oi:null,hist:[],score:50,dir:0}));
 const by=Object.fromEntries(P.map(x=>[x.s,x]));
 // Gold: chart-only market (trade[XYZ] gold perp on Hyperliquid). Kept out of the 15-pair stats, scanner and alerts.
-const GOLD={s:'GOLD',p:null,o:null,vol:0,fund:null,oi:null,hist:[],score:50,dir:0,extra:true};by.GOLD=GOLD;
-const SRC_NOTE={GOLD:' · gold perp (trade[XYZ]), tracks gold futures'};
+const mkExtra=s=>({s,p:null,o:null,vol:0,fund:null,oi:null,hist:[],score:50,dir:0,extra:true});
+const GOLD=mkExtra('GOLD'),EUR=mkExtra('EUR'),JPY=mkExtra('JPY'),EXTRAS=[GOLD,EUR,JPY];for(const x of EXTRAS)by[x.s]=x;
+// Chart-only markets: gold and FX perps from trade[XYZ] on Hyperliquid. Kept out of the 15-pair stats, scanner and alerts.
+const SRC_NOTE={GOLD:' · gold perp (trade[XYZ]), tracks gold futures',EUR:' · EUR/USD perp (trade[XYZ]) · FX weekend shaded',JPY:' · USD/JPY perp (trade[XYZ]) · FX weekend shaded'};
+const NAME={EUR:'EUR/USD',JPY:'USD/JPY'},FX={EUR:1,JPY:1};const label=s=>NAME[s]||s;
 let candles=[],chartPair='BTC',chartTF='5m',markers=[],marketOk=false;
 const TF={'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'4h':14400000,'1d':86400000},TFL={'1m':'1m','5m':'5m','15m':'15m','1h':'1H','4h':'4H','1d':'1D'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=v=>v==null||!isFinite(v)?'—':v>=1000?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):v>=1?v.toFixed(3):v.toFixed(v<.1?5:4);
+const fmt=v=>v==null||!isFinite(v)?'—':v>=1000?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):v>=10?v.toFixed(3):v>=1?v.toFixed(4):v.toFixed(v<.1?5:4);
 const big=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v.toFixed(0);
 const chg=x=>x.p&&x.o?(x.p-x.o)/x.o:0;
 const pct=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%';
@@ -214,7 +217,7 @@ async function pollMarket(){
   if(!d||!fresh||d.source!=='HYPERLIQUID_PERP_CONTEXT'){marketOk=false;setSrc(false,'Market data unavailable');return}
   if(!marketOk&&!$('msgs').children.length)phone('<b>Live market connected</b><br>Watching EAI\'s 15 pairs',true);
   marketOk=true;setSrc(true,'Live · Hyperliquid');
-  for(const x of [...P,GOLD]){const a=d.assets[x.s];if(!a||!(a.mark>0)||!(a.prev_day>0))continue;
+  for(const x of [...P,...EXTRAS]){const a=d.assets[x.s];if(!a||!(a.mark>0)||!(a.prev_day>0))continue;
     x.dir=x.p==null?0:a.mark>x.p?1:a.mark<x.p?-1:0;x.p=a.mark;x.o=a.prev_day;x.vol=a.day_volume_usd||0;x.fund=a.funding_hourly;x.oi=a.open_interest_usd;
     x.hist.push(a.mark);if(x.hist.length>90)x.hist.shift();
     if(x.s===chartPair&&candles.length){let c=candles.at(-1);const st=TF[chartTF];if(Date.now()>=c.t+st){const nt=c.t+Math.floor((Date.now()-c.t)/st)*st;candles.push({t:nt,o:c.c,h:c.c,l:c.c,c:c.c,v:0});if(candles.length>300)candles.shift();if(!follow)vStart-=1;c=candles.at(-1)}c.c=a.mark;c.h=Math.max(c.h,a.mark);c.l=Math.min(c.l,a.mark);checkLevels(a.mark)}
@@ -251,7 +254,7 @@ function spark(svg,h,col,fill){
   const pts=h.map((v,i)=>[i/Math.max(1,h.length-1)*(W-6),H-4-(v-mn)/r*(H-8)]);const d='M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L');const id='sg'+(gid++);
   svg.innerHTML=(fill?`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${d}L${W-6},${H}L0,${H}Z" fill="url(#${id})"/>`:'')+`<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>`+(fill?`<circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4" fill="${col}"><animate attributeName="r" values="4;7;4" dur="1.4s" repeatCount="indefinite"/></circle>`:'');
 }
-const tapeHTML=[GOLD,...P].map(x=>`<span><i>${x.s}</i><b data-t="${x.s}">—</b></span>`).join('');$('tape').innerHTML=tapeHTML+tapeHTML;
+const tapeHTML=[...EXTRAS,...P].map(x=>`<span><i>${label(x.s)}</i><b data-t="${x.s}">—</b></span>`).join('');$('tape').innerHTML=tapeHTML+tapeHTML;
 
 /* ---------- globe (decorative routes; score = page-computed momentum) ---------- */
 const gc=$('globe'),gx=gc.getContext('2d');let GW=0,GH=0;
@@ -391,13 +394,14 @@ $('zIn').addEventListener('click',()=>zoomBy(.75));$('zOut').addEventListener('c
 function setExpanded(on){const c=$('chartCard');c.classList.toggle('expanded',on);document.body.classList.toggle('noscroll',on);$('zExp').setAttribute('aria-pressed',on);$('zExp').textContent=on?'Close':'Expand';if(on)ch.focus()}
 $('zExp').addEventListener('click',()=>setExpanded(!$('chartCard').classList.contains('expanded')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('chartCard').classList.contains('expanded'))setExpanded(false)});
-$('chTabs').innerHTML=['BTC','ETH','SOL','XRP','GOLD'].map(s=>`<button type="button" aria-pressed="${s==='BTC'}" data-p="${s}">${s}</button>`).join('');
-function resetChart(){vCount=60;follow=true;setups=[];setupKey='';setupSeen=null;selT=null;tpSeen={};markers=[];candles=[];levels=[];lastPx=null;$('chTitle').textContent=chartPair+' · '+TFL[chartTF];$('chSrc').textContent='Loading candles…';loadCandles()}
+$('chTabs').innerHTML=['BTC','ETH','SOL','XRP','GOLD','EUR','JPY'].map(s=>`<button type="button" aria-pressed="${s==='BTC'}" data-p="${s}">${label(s)}</button>`).join('');
+function resetChart(){vCount=60;follow=true;setups=[];setupKey='';setupSeen=null;selT=null;tpSeen={};markers=[];candles=[];levels=[];lastPx=null;$('chTitle').textContent=label(chartPair)+' · '+TFL[chartTF];$('chSrc').textContent='Loading candles…';loadCandles()}
 $('chTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.p===chartPair)return;chartPair=b.dataset.p;document.querySelectorAll('#chTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));resetChart()});
 $('tfTabs').innerHTML=Object.keys(TF).map(k=>`<button type="button" aria-pressed="${k==='5m'}" data-tf="${k}">${TFL[k]}</button>`).join('');
 $('tfTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.tf===chartTF)return;chartTF=b.dataset.tf;document.querySelectorAll('#tfTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));resetChart()});
+const fxOpen=k=>!(FX[chartPair]&&window.EAISetups&&window.EAISetups.fxClosed(k.t));
 function calcLevels(){
-  const c=candles.slice(0,-1),n=c.length,piv=[];if(n<10){levels=[];return}
+  const c=candles.slice(0,-1).filter(fxOpen),n=c.length,piv=[];if(n<10){levels=[];return}
   for(let i=3;i<n-3;i++){let ph=true,pl=true;for(let k=i-3;k<=i+3;k++){if(c[k].h>c[i].h)ph=false;if(c[k].l<c[i].l)pl=false}if(ph)piv.push(c[i].h);if(pl)piv.push(c[i].l)}
   const rp=c.slice(-20).reduce((s,k)=>s+(k.h-k.l)/k.c,0)/Math.min(20,n);lvTol=Math.max(.0015,rp*.35);
   const cl=[];piv.sort((a,b)=>a-b).forEach(v=>{const g=cl.find(q=>Math.abs(q.v-v)/v<lvTol*1.4);if(g){g.v=(g.v*g.n+v)/(g.n+1);g.n++}else cl.push({v,n:1})});
@@ -422,9 +426,12 @@ function boom(kind,price,labelOverride){
 }
 function updateSetups(){
   const n=candles.length,k=n>1?chartPair+chartTF+n+'|'+candles[n-2].t+'|'+candles[n-2].c:'';if(k===setupKey||!window.EAISetups)return;setupKey=k;
-  setups=window.EAISetups.computeSetups(candles);
-  if(LONG_TF[chartTF]){const h=GRADE_HTF[chartTF],g=h?(htfCandles?window.EAISetups.makeGrader(candles,TF[chartTF],htfCandles,TF[h]):()=>'standard'):window.EAISetups.makeGrader(candles,TF[chartTF]);
-    setups=setups.map(z=>({...window.EAISetups.withTargets(z,candles),grade:g(z)}))}
+  // FX: weekend candles are left out of the setup logic, then setups are mapped back onto the full chart.
+  const src=FX[chartPair]?candles.filter((k,i)=>i===candles.length-1||fxOpen(k)):candles;
+  setups=window.EAISetups.computeSetups(src);
+  if(LONG_TF[chartTF]){const h=GRADE_HTF[chartTF],g=h?(htfCandles?window.EAISetups.makeGrader(src,TF[chartTF],htfCandles,TF[h]):()=>'standard'):window.EAISetups.makeGrader(src,TF[chartTF]);
+    setups=setups.map(z=>({...window.EAISetups.withTargets(z,src),grade:g(z)}))}
+  if(src!==candles){const at=new Map(candles.map((k,i)=>[k.t,i]));setups=setups.map(z=>({...z,i:at.get(src[z.i].t)})).filter(z=>z.i!=null)}
   if(setupSeen===null){setupSeen=setups.length?setups.at(-1).t:-1;for(const z of setups)if(z.targets){const o=window.EAISetups.trackOutcome(z,candles,true);tpSeen[z.t]=o.hits.length+(o.stopped?10:0)}return}
   for(const st of setups){if(st.t<=setupSeen)continue;setupSeen=st.t;
     if(st.i<n-3)continue;const B=st.side==='BUY';
@@ -447,6 +454,8 @@ function drawChart(){
   const stepC=Math.max(1,Math.ceil(vCount/Math.max(2,Math.floor(PW/90))));cc.textAlign='center';cc.fillStyle='#8a90a2';
   for(let i=Math.ceil(i0/stepC)*stepC;i<i1;i+=stepC){const x=xi(i);if(x<20||x>PW-20)continue;cc.strokeStyle='rgba(255,255,255,.04)';cc.beginPath();cc.moveTo(x,0);cc.lineTo(x,H-TH);cc.stroke();cc.fillText(tLabel(candles[i].t),x,H-4)}
   cc.save();cc.beginPath();cc.rect(0,0,PW,H-TH);cc.clip();
+  if(FX[chartPair]&&window.EAISetups){let run=null;const flush=e=>{if(run===null)return;const x0=xi(run)-cw/2,x1=xi(e)+cw/2;cc.fillStyle='rgba(138,144,162,.10)';cc.fillRect(x0,0,x1-x0,H-TH);if(x1-x0>70){cc.fillStyle='rgba(138,144,162,.7)';cc.font='600 11px Inter,sans-serif';cc.textAlign='center';cc.fillText('FX closed',(x0+x1)/2,H-TH-vh-12)}run=null};
+    for(let i=Math.max(0,i0);i<i1;i++){if(window.EAISetups.fxClosed(candles[i].t)){if(run===null)run=i}else flush(i-1)}flush(i1-1)}
   for(const L of levels){const yy=y(L.v);if(yy<0||yy>cH)continue;const col=L.t==='R'?'255,82,116':'34,224,161',prox=Math.max(0,1-Math.abs(last.c-L.v)/L.v/(lvTol*2)),pul=prox*(.5+.5*Math.sin(t/160));
     cc.fillStyle=`rgba(${col},${.05+pul*.12})`;cc.fillRect(0,yy-5,PW,10);cc.strokeStyle=`rgba(${col},${.45+pul*.5})`;cc.lineWidth=1+Math.min(L.n,3)*.5;cc.shadowColor=`rgba(${col},.8)`;cc.shadowBlur=6+pul*14;cc.beginPath();cc.moveTo(0,yy);cc.lineTo(PW,yy);cc.stroke();cc.shadowBlur=0}
   const vm=Math.max(...vis.map(c=>c.v))||1,em=[];let ema=candles[0].c;
