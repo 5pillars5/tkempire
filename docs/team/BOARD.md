@@ -16,6 +16,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**Menu polish (PR, for Colby to merge):** the EAI Live Deck link sparkles in both menus (shared `site-tabs` and the homepage's own `experience/index.html` menu): shimmering gold text, a twinkling ✦ before it and a ✧ glint. CSS only; motion is switched off for reduced-motion users. Test added in `tests/menu-sync.test.js`.
+
+
+## 2026-12-09 — Claude
 **Fix (PR, for Colby to merge):** false "support/resistance touch" sparks on FX. The chart's level tolerance had a 0.15% minimum (sized for crypto), wider than whole FX candles (e.g. ~0.24 yen on USD/JPY), so price far from a level counted as touching. FX now uses a 0.005% floor, so tolerance follows its own candle ranges; `computeSetups` gets an optional `minTol` (default 0.15%, so scanner and scorecard results are unchanged). Crypto touch sensitivity unchanged.
 
 

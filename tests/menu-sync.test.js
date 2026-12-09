@@ -13,3 +13,12 @@ test('homepage app menu links every page in the shared site map',()=>{
   assert.ok(routes.length>=19,'site map parsed');
   for(const r of routes)assert.ok(home.includes('href="'+r+'"'),'homepage menu is missing '+r);
 });
+
+test('EAI Live Deck link sparkles in both menus, and stays still for reduced-motion users',()=>{
+  const js=read('assets/js/site-tabs.js'),css=read('assets/css/site-tabs.css'),home=read('experience/index.html');
+  assert.match(js,/if \(href === '\/eai-live\.html'\) link\.classList\.add\('is-sparkle'\);/);
+  assert.match(css,/\.empire-global-nav__link\.is-sparkle\{/);assert.match(css,/@keyframes tkShimmer/);
+  assert.match(css,/prefers-reduced-motion:reduce\)\{\.empire-global-nav__link\.is-sparkle,/);
+  assert.match(home,/<a class="tk-sparkle" href="\/eai-live\.html">EAI Live Deck<\/a>/);
+  assert.match(home,/a\.tk-sparkle\{/);assert.match(home,/prefers-reduced-motion:reduce\)\{a\.tk-sparkle,/);
+});

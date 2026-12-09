@@ -78,6 +78,7 @@
         const link = el('a','empire-global-nav__link',label);
         link.href = href;
         if (file(href) === current) { link.classList.add('is-active'); link.setAttribute('aria-current','page'); }
+        if (href === '/eai-live.html') link.classList.add('is-sparkle');
         group.appendChild(link);
       });
       links.appendChild(group);
