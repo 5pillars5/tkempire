@@ -192,6 +192,9 @@ const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const UNIVERSE=['BTC','ETH','SOL','XRP','DOGE','ADA','AVAX','LINK','DOT','BNB','APT','ARB','OP','INJ','TIA'];
 const P=UNIVERSE.map(s=>({s,p:null,o:null,vol:0,fund:null,oi:null,hist:[],score:50,dir:0}));
 const by=Object.fromEntries(P.map(x=>[x.s,x]));
+// Gold: chart-only market (trade[XYZ] gold perp on Hyperliquid). Kept out of the 15-pair stats, scanner and alerts.
+const GOLD={s:'GOLD',p:null,o:null,vol:0,fund:null,oi:null,hist:[],score:50,dir:0,extra:true};by.GOLD=GOLD;
+const SRC_NOTE={GOLD:' · gold perp (trade[XYZ]), tracks gold futures'};
 let candles=[],chartPair='BTC',chartTF='5m',markers=[],marketOk=false;
 const TF={'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'4h':14400000,'1d':86400000},TFL={'1m':'1m','5m':'5m','15m':'15m','1h':'1H','4h':'4H','1d':'1D'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -211,7 +214,7 @@ async function pollMarket(){
   if(!d||!fresh||d.source!=='HYPERLIQUID_PERP_CONTEXT'){marketOk=false;setSrc(false,'Market data unavailable');return}
   if(!marketOk&&!$('msgs').children.length)phone('<b>Live market connected</b><br>Watching EAI\'s 15 pairs',true);
   marketOk=true;setSrc(true,'Live · Hyperliquid');
-  for(const x of P){const a=d.assets[x.s];if(!a||!(a.mark>0)||!(a.prev_day>0))continue;
+  for(const x of [...P,GOLD]){const a=d.assets[x.s];if(!a||!(a.mark>0)||!(a.prev_day>0))continue;
     x.dir=x.p==null?0:a.mark>x.p?1:a.mark<x.p?-1:0;x.p=a.mark;x.o=a.prev_day;x.vol=a.day_volume_usd||0;x.fund=a.funding_hourly;x.oi=a.open_interest_usd;
     x.hist.push(a.mark);if(x.hist.length>90)x.hist.shift();
     if(x.s===chartPair&&candles.length){let c=candles.at(-1);const st=TF[chartTF];if(Date.now()>=c.t+st){const nt=c.t+Math.floor((Date.now()-c.t)/st)*st;candles.push({t:nt,o:c.c,h:c.c,l:c.c,c:c.c,v:0});if(candles.length>300)candles.shift();if(!follow)vStart-=1;c=candles.at(-1)}c.c=a.mark;c.h=Math.max(c.h,a.mark);c.l=Math.min(c.l,a.mark);checkLevels(a.mark)}
@@ -225,7 +228,7 @@ async function loadCandles(){
   const keep=candles.length&&candles.at(-1).t===d.candles.at(-1).t?candles.at(-1):null;
   candles=d.candles.map(k=>({t:k.t,o:k.o,h:k.h,l:k.l,c:k.c,v:k.v*k.c}));
   if(keep){const c=candles.at(-1);c.c=keep.c;c.h=Math.max(c.h,keep.h);c.l=Math.min(c.l,keep.l)}
-  $('chSrc').textContent='Live '+TFL[tf]+' candles · Hyperliquid';calcLevels();
+  $('chSrc').textContent='Live '+TFL[tf]+' candles · Hyperliquid'+(SRC_NOTE[pair]||'');calcLevels();
 }
 
 /* ---------- counter, prices, tape ---------- */
@@ -243,7 +246,7 @@ function spark(svg,h,col,fill){
   const pts=h.map((v,i)=>[i/Math.max(1,h.length-1)*(W-6),H-4-(v-mn)/r*(H-8)]);const d='M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L');const id='sg'+(gid++);
   svg.innerHTML=(fill?`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${d}L${W-6},${H}L0,${H}Z" fill="url(#${id})"/>`:'')+`<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>`+(fill?`<circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4" fill="${col}"><animate attributeName="r" values="4;7;4" dur="1.4s" repeatCount="indefinite"/></circle>`:'');
 }
-const tapeHTML=P.map(x=>`<span><i>${x.s}</i><b data-t="${x.s}">—</b></span>`).join('');$('tape').innerHTML=tapeHTML+tapeHTML;
+const tapeHTML=[GOLD,...P].map(x=>`<span><i>${x.s}</i><b data-t="${x.s}">—</b></span>`).join('');$('tape').innerHTML=tapeHTML+tapeHTML;
 
 /* ---------- globe (decorative routes; score = page-computed momentum) ---------- */
 const gc=$('globe'),gx=gc.getContext('2d');let GW=0,GH=0;
@@ -345,7 +348,7 @@ async function loadWeights(){
 
 /* ---------- heatmap + open interest ---------- */
 $('heat').innerHTML=P.map(x=>`<div class="tile" id="tile-${x.s}"><b>${x.s}</b><span class="px">—</span><span class="ch"></span><span class="fu"></span><svg preserveAspectRatio="none" aria-hidden="true"></svg></div>`).join('');
-function paintTile(x){const t=$('tile-'+x.s);if(!t||!x.p)return;const c=chg(x),a=Math.min(.55,Math.abs(c)*12+.08);t.style.background=`linear-gradient(160deg,rgba(${c>=0?'34,224,161':'255,82,116'},${a}),rgba(12,15,23,.92))`;
+function paintTile(x){if(x.extra)return;const t=$('tile-'+x.s);if(!t||!x.p)return;const c=chg(x),a=Math.min(.55,Math.abs(c)*12+.08);t.style.background=`linear-gradient(160deg,rgba(${c>=0?'34,224,161':'255,82,116'},${a}),rgba(12,15,23,.92))`;
   t.querySelector('.px').textContent='$'+fmt(x.p);const e=t.querySelector('.ch');e.textContent=pct(c);e.className='ch '+(c<0?'dn':'up');
   t.querySelector('.fu').textContent=x.fund!=null?'funding '+(x.fund*100).toFixed(4)+'%':'';
   if(x.hist.length>1)spark(t.querySelector('svg'),x.hist,c>=0?'rgba(34,224,161,.9)':'rgba(255,82,116,.9)',false)}
@@ -383,7 +386,7 @@ $('zIn').addEventListener('click',()=>zoomBy(.75));$('zOut').addEventListener('c
 function setExpanded(on){const c=$('chartCard');c.classList.toggle('expanded',on);document.body.classList.toggle('noscroll',on);$('zExp').setAttribute('aria-pressed',on);$('zExp').textContent=on?'Close':'Expand';if(on)ch.focus()}
 $('zExp').addEventListener('click',()=>setExpanded(!$('chartCard').classList.contains('expanded')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('chartCard').classList.contains('expanded'))setExpanded(false)});
-$('chTabs').innerHTML=['BTC','ETH','SOL','XRP'].map(s=>`<button type="button" aria-pressed="${s==='BTC'}" data-p="${s}">${s}</button>`).join('');
+$('chTabs').innerHTML=['BTC','ETH','SOL','XRP','GOLD'].map(s=>`<button type="button" aria-pressed="${s==='BTC'}" data-p="${s}">${s}</button>`).join('');
 function resetChart(){vCount=60;follow=true;setups=[];setupKey='';setupSeen=null;selT=null;tpSeen={};markers=[];candles=[];levels=[];lastPx=null;$('chTitle').textContent=chartPair+' · '+TFL[chartTF];$('chSrc').textContent='Loading candles…';loadCandles()}
 $('chTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.p===chartPair)return;chartPair=b.dataset.p;document.querySelectorAll('#chTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));resetChart()});
 $('tfTabs').innerHTML=Object.keys(TF).map(k=>`<button type="button" aria-pressed="${k==='5m'}" data-tf="${k}">${TFL[k]}</button>`).join('');

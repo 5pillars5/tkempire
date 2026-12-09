@@ -163,3 +163,28 @@ test('targets are walk-forward too: later candles never move an earlier stop or 
     assert.deepEqual(part,full.filter(z=>z.i<=m-2));
   }
 });
+
+test('gold futures: chart-only market served from the trade[XYZ] gold perp, kept out of the EAI universe',async()=>{
+  const {EXTRA_MARKETS,EAI_UNIVERSE:U}=require('../lib/eai-market-core.js');
+  assert.equal(EXTRA_MARKETS.GOLD.hl,'xyz:GOLD');assert.equal(U.includes('GOLD'),false);
+  // candles: GOLD maps to xyz:GOLD upstream
+  const now=Date.now(),rows=[];
+  for(let i=20;i>0;i--)rows.push({t:Math.floor((now-i*3600000)/3600000)*3600000,o:'4070',h:'4080',l:'4060',c:'4075',v:'3'});
+  global.fetch=upstream(rows);
+  const r=await call(candles,'/api/eai-candles?coin=gold&interval=1h');
+  assert.equal(r.statusCode,200);assert.equal(r.body.coin,'GOLD');
+  assert.equal(JSON.parse(upstream.last.opts.body).req.coin,'xyz:GOLD');
+  // market: GOLD comes only from the xyz dex response; a failing xyz dex never breaks crypto
+  const main=[{universe:[{name:'BTC'},{name:'GOLD'}]},[{markPx:'50000',prevDayPx:'49000',dayNtlVlm:'1',funding:'0',openInterest:'1'},{markPx:'1',prevDayPx:'1',dayNtlVlm:'1',funding:'0',openInterest:'1'}]];
+  const xyz=[{universe:[{name:'xyz:SP500'},{name:'xyz:GOLD'}]},[{markPx:'6000',prevDayPx:'5990',dayNtlVlm:'5',funding:'0',openInterest:'1'},{markPx:'4073.5',prevDayPx:'4010',dayNtlVlm:'52460000',funding:'0.000006',openInterest:'34000'}]];
+  global.fetch=async(url,opts)=>{const b=JSON.parse(opts.body);return {ok:true,headers:{get:()=>null},text:async()=>JSON.stringify(b.dex==='xyz'?xyz:main)};};
+  let m=await call(market,'/api/eai-market');
+  assert.equal(m.statusCode,200);assert.equal(m.body.assets.GOLD.mark,4073.5);assert.equal(m.body.assets.GOLD.prev_day,4010);assert.equal(m.body.assets.BTC.mark,50000);
+  global.fetch=async(url,opts)=>{const b=JSON.parse(opts.body);if(b.dex==='xyz')throw new Error('down');return {ok:true,headers:{get:()=>null},text:async()=>JSON.stringify(main)};};
+  m=await call(market,'/api/eai-market');
+  assert.equal(m.statusCode,200);assert.equal(Object.hasOwn(m.body.assets,'GOLD'),false);assert.ok(m.body.unavailable.includes('GOLD'));assert.equal(m.body.assets.BTC.mark,50000);
+  // page: GOLD tab, labelled source, excluded from the 15-pair stats
+  const html=read('eai-live.html');
+  assert.match(html,/\['BTC','ETH','SOL','XRP','GOLD'\]/);assert.match(html,/gold perp \(trade\[XYZ\]\), tracks gold futures/);
+  assert.match(html,/function paintTile\(x\)\{if\(x\.extra\)return;/);
+});
