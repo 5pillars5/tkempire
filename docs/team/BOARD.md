@@ -15,6 +15,14 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 
 ---
 
+## 2026-12-09 · Coinbase live trader — real money, spot, B+ only (Claude)
+- **Approval:** Colby explicitly approved live trading on his Coinbase spot account (2026-12-09, in chat): S+/B+ setups, **$50 per trade, 1x**. Spot can't short, so only **B+ buys** trade. Ships **off**; he switches it on.
+- **How:** inside the 5-min heartbeat. A fresh B+ (confirmed within 15 min, price not already halfway to TP1) triggers a $50 market buy on `{COIN}-USD`. Then three Coinbase-native bracket sells (⅓ each at TP1/TP2/TP3, all with the setup stop) are placed, so exits work even if GitHub is down. Remaining size is sold at the 60-candle time limit.
+- **Bug guards:** `LIVE_TRADING_ENABLED` must be `true` (off = no new entries, open trades still managed). Code caps each trade at $100, max 5 open, max 6 entries per day, one trade per coin, and never re-enters a setup. Intent is saved before any order.
+- **Privacy:** the ledger of real trades is stored **encrypted** (AES-256-GCM, key derived from the Coinbase secret), because the repo is public. No Telegram posts of live trades.
+- **Colby sets:** secrets `COINBASE_API_KEY_NAME`, `COINBASE_API_PRIVATE_KEY` (trade permission, no withdrawals). Variables: `LIVE_TRADING_ENABLED=true`, optional `LIVE_TRADE_USD`.
+
+
 ## 2026-12-09 · Smart Money: watch the winners, paper-copy them (Claude)
 - **Ask (Colby):** find who's winning on Hyperliquid and duplicate their success. Approved scope: steps 1–3, paper only; Genesis stays out until the paper record proves it.
 - **Watchlist:** daily, the public Hyperliquid leaderboard is filtered to wallets that are profitable this month **and** all-time, have $250K+ accounts, aren't down 15%+ this week, and aren't market-making bots (turnover cap). Top 30 by a consistency score → `data/smart-money-v1/WATCHLIST.json`.
