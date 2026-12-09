@@ -230,14 +230,14 @@ function markDirty(x){dirty.add(x);if(!paintQueued){paintQueued=true;requestAnim
 function applyPrice(x,v,fromStream){
   const now=Date.now();x.dir=x.p==null?0:v>x.p?1:v<x.p?-1:0;x.p=v;if(fromStream)x.wsAt=now;
   if(!x.histAt||now-x.histAt>=2000){x.hist.push(v);x.histAt=now;if(x.hist.length>90)x.hist.shift()}
-  if(x.s===chartPair&&candles.length){let c=candles.at(-1);const st=TF[chartTF];if(now>=c.t+st){const nt=c.t+Math.floor((now-c.t)/st)*st;candles.push({t:nt,o:c.c,h:c.c,l:c.c,c:c.c,v:0});if(candles.length>300)candles.shift();if(!follow)vStart-=1;c=candles.at(-1)}c.c=v;c.h=Math.max(c.h,v);c.l=Math.min(c.l,v);checkLevels(v)}
+  if(x.s===chartPair&&candles.length){let c=candles.at(-1);const st=TF[chartTF];if(now>=c.t+st){const nt=c.t+Math.floor((now-c.t)/st)*st;candles.push({t:nt,o:c.c,h:c.c,l:c.c,c:c.c,v:0});if(candles.length>300)candles.shift();if(!follow)vStart-=1;c=candles.at(-1)}if(now-candleAt<15000){c.c=Math.min(c.h,Math.max(c.l,v))}else{c.c=v;c.h=Math.max(c.h,v);c.l=Math.min(c.l,v);checkLevels(v)}}
   markDirty(x);
 }
 /* ---------- live stream (Hyperliquid WebSocket), polling stays as fallback ---------- */
-const HL={GOLD:'xyz:GOLD',EUR:'xyz:EUR',JPY:'xyz:JPY'};let wsLast=0;const streamFresh=()=>Date.now()-wsLast<10000;
+const HL={GOLD:'xyz:GOLD',EUR:'xyz:EUR',JPY:'xyz:JPY'};let wsLast=0,candleAt=0;const streamFresh=()=>Date.now()-wsLast<10000;
 const stream=window.EAIStream&&window.WebSocket?window.EAIStream.Stream({dexes:['xyz'],
   onMids:m=>{wsLast=Date.now();for(const x of [...P,...EXTRAS]){const v=m[HL[x.s]||x.s];if(v)applyPrice(x,v,true)}if(marketOk&&$('srcTxt').textContent!=='Live · Hyperliquid stream')setSrc(true,'Live · Hyperliquid stream')},
-  onCandle:k=>{if(!candles.length)return;const r=window.EAIStream.mergeCandle(candles,k,300);if(r==='new'&&!follow)vStart-=1;if(r==='update'||r==='new')checkLevels(k.c)},
+  onCandle:k=>{if(!candles.length)return;candleAt=Date.now();const r=window.EAIStream.mergeCandle(candles,k,300);if(r==='new'&&!follow)vStart-=1;if(r==='update'||r==='new')checkLevels(k.c)},
   onState:st=>{if(st!=='open'&&marketOk)setSrc(true,'Live · Hyperliquid')}}):null;
 const GRADE_HTF={'1h':'4h','4h':'1d'};let htfCandles=null,htfKey='';
 async function loadHtf(pair,tf){const h=GRADE_HTF[tf];if(!h){htfCandles=null;htfKey='';return}
@@ -410,7 +410,7 @@ function setExpanded(on){const c=$('chartCard');c.classList.toggle('expanded',on
 $('zExp').addEventListener('click',()=>setExpanded(!$('chartCard').classList.contains('expanded')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('chartCard').classList.contains('expanded'))setExpanded(false)});
 $('chTabs').innerHTML=['BTC','ETH','SOL','XRP','GOLD','EUR','JPY'].map(s=>`<button type="button" aria-pressed="${s==='BTC'}" data-p="${s}">${label(s)}</button>`).join('');
-function resetChart(){if(stream)stream.setCandle(HL[chartPair]||chartPair,chartTF);vCount=60;follow=true;setups=[];setupKey='';setupSeen=null;selT=null;tpSeen={};markers=[];candles=[];levels=[];lastPx=null;$('chTitle').textContent=label(chartPair)+' · '+TFL[chartTF];$('chSrc').textContent='Loading candles…';loadCandles()}
+function resetChart(){candleAt=0;if(stream)stream.setCandle(HL[chartPair]||chartPair,chartTF);vCount=60;follow=true;setups=[];setupKey='';setupSeen=null;selT=null;tpSeen={};markers=[];candles=[];levels=[];lastPx=null;$('chTitle').textContent=label(chartPair)+' · '+TFL[chartTF];$('chSrc').textContent='Loading candles…';loadCandles()}
 $('chTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.p===chartPair)return;chartPair=b.dataset.p;document.querySelectorAll('#chTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));resetChart()});
 $('tfTabs').innerHTML=Object.keys(TF).map(k=>`<button type="button" aria-pressed="${k==='5m'}" data-tf="${k}">${TFL[k]}</button>`).join('');
 $('tfTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.tf===chartTF)return;chartTF=b.dataset.tf;document.querySelectorAll('#tfTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));resetChart()});
@@ -464,7 +464,7 @@ function drawChart(){
   const PW=W-padR,TH=18,vh=(H-TH)*.16,cH=H-TH-vh-8,cw=PW/vCount,t=performance.now(),y=v=>8+(mx-v)/rg*(cH-16),xi=i=>(i-vStart)*cw+cw/2;
   geo={cw,PW};G={y,xLast:Math.min(xi(n-1),PW-6)};
   cc.font='11px Inter,sans-serif';cc.textAlign='left';
-  const lyT=y(last.c);for(let i=0;i<=4;i++){const v=mn+rg*i/4,yy=y(v);cc.strokeStyle='rgba(255,255,255,.05)';cc.lineWidth=1;cc.beginPath();cc.moveTo(0,yy);cc.lineTo(PW,yy);cc.stroke();if(Math.abs(yy-lyT)>16){cc.fillStyle='#8a90a2';cc.fillText(fmt(v),PW+5,yy+4)}}
+  const gridLabels=[];for(let i=0;i<=4;i++){const v=mn+rg*i/4,yy=y(v);cc.strokeStyle='rgba(255,255,255,.05)';cc.lineWidth=1;cc.beginPath();cc.moveTo(0,yy);cc.lineTo(PW,yy);cc.stroke();gridLabels.push([v,yy])}
   // time axis
   const stepC=Math.max(1,Math.ceil(vCount/Math.max(2,Math.floor(PW/90))));cc.textAlign='center';cc.fillStyle='#8a90a2';
   for(let i=Math.ceil(i0/stepC)*stepC;i<i1;i+=stepC){const x=xi(i);if(x<20||x>PW-20)continue;cc.strokeStyle='rgba(255,255,255,.04)';cc.beginPath();cc.moveTo(x,0);cc.lineTo(x,H-TH);cc.stroke();cc.fillText(tLabel(candles[i].t),x,H-4)}
@@ -493,7 +493,7 @@ function drawChart(){
       for(const [v,col,dash,,done] of L){const yy=y(v);cc.setLineDash(dash);cc.strokeStyle=col;cc.lineWidth=done?2:1.3;cc.beginPath();cc.moveTo(x0,yy);cc.lineTo(PW,yy);cc.stroke();cc.setLineDash([])}
       for(const h of o.hits){if(h.i<i0||h.i>=i1)continue;const hx=xi(h.i),hy=y(tg.targets[h.n-1]);cc.fillStyle='#e8c37a';cc.beginPath();cc.arc(hx,hy,4.5,0,7);cc.fill()}
       cc.font='700 11px Sora,sans-serif';cc.textAlign='left';
-      for(const [v,col,,lab,done] of L){const yy=y(v),tx=lab+(done?' ✓':''),tw=cc.measureText(tx).width+12,lx=x0>tw+30?x0-tw-6:Math.min(PW-tw-4,x0+16);
+      for(const [v,col,,lab,done] of L){const yy=y(v),tx=lab+(done?' ✓':''),tw=cc.measureText(tx).width+12,lx=x0>tw+42?x0-tw-18:Math.min(PW-tw-4,x0+22);
         cc.fillStyle='rgba(12,15,23,.9)';cc.fillRect(lx,yy-9,tw,18);cc.strokeStyle=col;cc.lineWidth=1;cc.strokeRect(lx+.5,yy-8.5,tw-1,17);cc.fillStyle=col;cc.fillText(tx,lx+6,yy+4)}
       tgAxis=L.map(([v,col])=>[v,col])}}
   pinHits=[];
@@ -510,6 +510,8 @@ function drawChart(){
   cc.globalCompositeOperation='source-over';
   floats=floats.filter(f=>{f.life-=.008;f.y-=.4;if(f.life<=0)return false;cc.font='700 13px Sora,sans-serif';cc.textAlign='right';cc.fillStyle=`rgba(${f.c},${Math.min(1,f.life*1.6)})`;cc.fillText(f.txt,Math.min(f.x,PW-8),f.y);return true});
   cc.restore();
+  const pillYs=[y(last.c),...tgAxis.map(([v])=>y(v))];cc.font='11px Inter,sans-serif';cc.textAlign='left';cc.fillStyle='#8a90a2';
+  for(const [v,yy] of gridLabels)if(pillYs.every(py=>Math.abs(py-yy)>15))cc.fillText(fmt(v),PW+5,yy+4);
   for(const [v,col] of tgAxis){const yy=y(v);if(yy<0||yy>H-TH)continue;cc.fillStyle=col;cc.fillRect(PW+1,yy-9,padR-1,18);cc.fillStyle='#05060a';cc.font='600 11px Sora,sans-serif';cc.textAlign='left';cc.fillText(fmt(v),PW+5,yy+4)}
   cc.fillStyle=up?'#22e0a1':'#ff5274';cc.fillRect(PW+1,ly-10,padR-1,20);cc.fillStyle='#05060a';cc.font='600 11px Sora,sans-serif';cc.textAlign='left';cc.fillText(fmt(last.c),PW+5,ly+4);
   if(hover&&hover.x<PW&&!ptrs.size){const i=Math.round(idxAt(hover.x));if(i>=0&&i<n){const c=candles[i],x=xi(i);cc.strokeStyle='rgba(255,255,255,.25)';cc.lineWidth=1;cc.beginPath();cc.moveTo(x,0);cc.lineTo(x,H-TH);cc.stroke();

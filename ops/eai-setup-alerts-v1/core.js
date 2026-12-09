@@ -105,23 +105,24 @@ function mergeDay(existing,day,events,now){
 }
 
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-function fmt(v){if(!Number.isFinite(v))return '—';const a=Math.abs(v);return a>=1000?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):a>=1?v.toFixed(3):v.toFixed(a<.1?5:4);}
+function fmt(v){if(!Number.isFinite(v))return '—';const a=Math.abs(v);return a>=1000?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):a>=1?v.toFixed(4):v.toFixed(a<.1?6:5);}
+function pctFrom(entry,v){if(!Number.isFinite(entry)||!Number.isFinite(v)||!entry)return '';const d=(v-entry)/entry*100;return (d>=0?'+':'')+d.toFixed(1)+'%';}
+const KIND={'support bounce':'Support bounce','breakout':'Breakout','resistance rejection':'Resistance rejection','breakdown':'Breakdown'};
+const FOOT='⚠️ Chart study, not a Genesis signal · Paper research only · Not advice\n👑 TK Empire — Built for Legacy';
+// One Telegram message per event, in the TK Empire signal style.
 function describe(e){
-  const tag='<b>'+esc(e.pair)+' · '+TFL[e.tf]+'</b>';
+  const pair=esc(e.pair)+' · '+TFL[e.tf],B=e.side==='BUY';
   if(e.type==='setup'){
-    const B=e.side==='BUY';
-    const P=e.grade==='plus',with_=HTF[e.tf]?TFL[HTF[e.tf]]+' trend':'1D trend (EMA200)';
-    return (B?'🟢 <b>BUY'+(P?'+':'')+' SETUP</b> ':'🔴 <b>SELL'+(P?'+':'')+' SETUP</b> ')+tag+'\n'+
-      (P?'With the '+with_+'\n':'Against or without the '+with_+' (standard grade)\n')+
-      esc(e.kind.charAt(0).toUpperCase()+e.kind.slice(1))+' at '+fmt(e.level)+' ('+e.touches+' touches)\n'+
-      'Entry '+fmt(e.entry)+' · Stop '+fmt(e.stop)+'\n'+
-      'TP1 '+fmt(e.targets[0])+' · TP2 '+fmt(e.targets[1])+' · TP3 '+fmt(e.targets[2]);
+    const P=e.grade==='plus',trend=HTF[e.tf]?TFL[HTF[e.tf]]+' trend':'1D trend (EMA200)';
+    return '⚡ <b>TK EMPIRE SETUP</b> ⚡\n'+
+      (B?'🟢 <b>BUY':'🔴 <b>SELL')+(P?'+':'')+'</b> — '+pair+'  |  '+(P?(B?'📈':'📉')+' with the '+trend:'➖ standard grade')+'\n\n'+
+      '💰 Entry:   <b>$'+fmt(e.entry)+'</b>\n'+
+      e.targets.map((t,i)=>'🎯 TP'+(i+1)+' (⅓): $'+fmt(t)+'  ('+pctFrom(e.entry,t)+')').join('\n')+'\n'+
+      '🛡 Stop:    $'+fmt(e.stop)+'  ('+pctFrom(e.entry,e.stop)+')\n'+
+      '🔍 Edge:    '+esc(KIND[e.kind]||e.kind)+' at $'+fmt(e.level)+' · '+e.touches+' touches'+(P?' · with the '+trend:'')+'\n\n'+FOOT;
   }
-  if(e.type==='tp')return '✅ <b>TP'+e.n+' HIT</b> '+tag+'\n'+(e.side==='BUY'?'Buy':'Sell')+' from '+fmt(e.entry)+' → '+fmt(e.price);
-  return '🛑 <b>STOP HIT</b> '+tag+'\n'+(e.side==='BUY'?'Buy':'Sell')+' from '+fmt(e.entry)+' stopped at '+fmt(e.price)+(e.after_tp?' (after TP'+e.after_tp+')':'');
+  if(e.type==='tp')return '✅ <b>TP'+e.n+' HIT</b> — '+pair+'\n'+(B?'Buy':'Sell')+' from $'+fmt(e.entry)+' → $'+fmt(e.price)+'  ('+pctFrom(e.entry,e.price)+')'+(e.n===1?'\n💡 Rule: the rest stays open toward TP2/TP3':'')+'\n\n'+FOOT;
+  return '🛑 <b>STOP HIT</b> — '+pair+'\n'+(B?'Buy':'Sell')+' from $'+fmt(e.entry)+' stopped at $'+fmt(e.price)+'  ('+pctFrom(e.entry,e.price)+')'+(e.after_tp?'  · after TP'+e.after_tp:'')+'\n\n'+FOOT;
 }
-function telegramDigest(events,siteUrl='https://www.tkempire.io/eai-live.html'){
-  const body=events.map(describe).join('\n\n');
-  return '👑 <b>EAI Setup Scanner</b>\n\n'+body+'\n\n<i>Chart study from closed candles. Not a Genesis signal, not advice. Paper research only.</i>\n'+esc(siteUrl);
-}
+function telegramDigest(events){return events.map(describe).join('\n\n────────\n\n');}
 module.exports={TFS,TFL,HTF,grader,ARCHIVE_START,archiveGroups,mergeDay,dayOf,analyse,scan,initialLedger,planDelivery,acknowledge,staleIds,telegramDigest,describe,round};

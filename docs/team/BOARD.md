@@ -15,6 +15,15 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 
 ---
 
+## 2026-12-09 · Scanner reliability, bot-style alerts, chart polish (Claude)
+- **Why:** GitHub's cron ran the scanner zero times on schedule, so the board said "waiting for the next scan" for hours.
+- `/api/eai-scanner` now computes the board **live on request** (45 pair×timeframe series, 60 s CDN cache) and falls back to the saved board only if live data is thin.
+- Alerts + permanent history: the workflow now loops (scan every 5 min for ~50 min) and dispatches its own next run; cron stays as a backup restart.
+- Telegram alerts restyled to the TK Empire signal format, one message per event, acknowledged per message. Still **off** until `EAI_SETUP_ALERTS_ENABLED=true`.
+- Chart: no phantom wicks from mark prices when the candle stream is live; axis labels no longer overlap the target pills; TP tags clear the setup pin.
+- Paper/research only. No engine, VPS, keys or execution touched.
+
+
 ## 2026-12-09 — Claude
 **EAI Live Deck (PR, for Colby to merge):** live prices and candles via Hyperliquid's public WebSocket (`assets/js/eai-stream.js`): allMids for the main dex and the `xyz` dex (GOLD, EUR, JPY), plus one candle feed for the chart's pair/timeframe. Polling `/api/eai-market` stays as automatic fallback (per coin: the stream owns a price while it updated within 10 s) and slows to every 30 s while the stream is healthy; 24h context (change, volume, funding, OI) still comes from polling. Reconnects with backoff and resubscribes. Read-only; nothing changes in scanner, alerts or scorecard. New PR-only probe workflow checks real Hyperliquid stream messages parse as expected.
 
