@@ -16,6 +16,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 ---
 
 ## 2026-12-09 — Claude
+**EAI Live Deck (PR, for Colby to merge):** live prices and candles via Hyperliquid's public WebSocket (`assets/js/eai-stream.js`): allMids for the main dex and the `xyz` dex (GOLD, EUR, JPY), plus one candle feed for the chart's pair/timeframe. Polling `/api/eai-market` stays as automatic fallback (per coin: the stream owns a price while it updated within 10 s) and slows to every 30 s while the stream is healthy; 24h context (change, volume, funding, OI) still comes from polling. Reconnects with backoff and resubscribes. Read-only; nothing changes in scanner, alerts or scorecard. New PR-only probe workflow checks real Hyperliquid stream messages parse as expected.
+
+
+## 2026-12-09 — Claude
 **Menu polish (PR, for Colby to merge):** the EAI Live Deck link sparkles in both menus (shared `site-tabs` and the homepage's own `experience/index.html` menu): shimmering gold text, a twinkling ✦ before it and a ✧ glint. CSS only; motion is switched off for reduced-motion users. Test added in `tests/menu-sync.test.js`.
 
 
