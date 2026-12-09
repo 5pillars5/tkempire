@@ -7,7 +7,14 @@
 const {run}=require('./scan.js');
 const smart=require('../smart-money-v1/watch.js');
 // Scanner first; Smart Money is independent, so its failures are logged but never stop the scanner.
-async function both({env}){await run({env});try{await smart.run({env});}catch(e){console.error('SMART_MONEY=FAIL '+String(e.message||e).replace(/https?:\/\/\S+/g,'[URL]').slice(0,190));}}
+const live=require('../coinbase-live-v1/index.js');
+const clean=e=>String(e.message||e).replace(/https?:\/\/\S+/g,'[URL]').slice(0,190);
+async function both({env}){
+  const r=await run({env});
+  try{await smart.run({env});}catch(e){console.error('SMART_MONEY=FAIL '+clean(e));}
+  // Live Coinbase spot trader (real money, B+ only). Off unless LIVE_TRADING_ENABLED=true; open trades are managed regardless.
+  try{await live.run({env,board:r?.latest?.board});}catch(e){console.error('LIVE_TRADER=FAIL '+clean(e));}
+}
 const ROUNDS=10,GAP_MS=5*60000;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function dispatchNext(env,fetchImpl=fetch){
