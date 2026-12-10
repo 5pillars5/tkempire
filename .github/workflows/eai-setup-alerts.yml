@@ -15,6 +15,8 @@ on:
       - 'tests/smart-money.test.js'
       - 'tests/coinbase-live.test.js'
       - 'tests/radar.test.js'
+      - 'tests/radar-watch.test.js'
+      - 'tests/radar-outcome-integrity.test.js'
       - 'api/radar.js'
       - '.github/workflows/eai-setup-alerts.yml'
   push:
@@ -51,8 +53,12 @@ jobs:
           node --check ops/smart-money-v1/watch.js
           node --check ops/coinbase-live-v1/index.js
           node --check ops/radar-v1/watch.js
+          node --check ops/radar-v1/outcome-integrity.js
           node --check api/eai-scanner.js
-          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js tests/smart-money.test.js tests/coinbase-live.test.js tests/radar.test.js
+          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js tests/smart-money.test.js tests/coinbase-live.test.js tests/radar.test.js tests/radar-watch.test.js tests/radar-outcome-integrity.test.js
+      - name: Full offline Node regression suite (Radar review only)
+        if: github.event_name == 'pull_request' && github.head_ref == 'radar-outcome-integrity-review-20261210'
+        run: node --test tests/*.test.js tests/*.test.cjs
   scan:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

@@ -125,12 +125,12 @@ test('recorder: archives each lead once, scores it 24h later, snapshots odds hou
   assert.equal(files['snapshots/2026-12-10.json'].snapshots.length,1);
   await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+10*60000,io});
   assert.equal(files['history/2026-12-10.json'].alerts.length,1);assert.equal(files['snapshots/2026-12-10.json'].snapshots.length,1);
-  // a day later the market has dropped out of the scan, so the follow-up asks Gamma directly
+  // A scan outage fails closed. A subsequent scan inside the 24–25h window can score the retained lead.
   const io2={...io,get:async u=>u.includes('/events?')?[]:fg.get(u)};
-  await assert.rejects(watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+25*3600e3,io:io2}),/RADAR_SCAN_EMPTY/);
-  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+25*3600e3,io});
+  await assert.rejects(watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+24.5*3600e3,io:io2}),/RADAR_SCAN_EMPTY/);
+  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+24.5*3600e3,io});
   const a=files['history/2026-12-10.json'].alerts[0];
-  assert.equal(a.after24h.right_way,false);assert.equal(a.after24h.yes,0.3);
+  assert.equal(a.after24h.status,'verified_24h');assert.equal(a.after24h.right_way,false);assert.equal(a.after24h.yes,0.3);
   const msg=watch.describe({...a,flags:['NEW','THIN'],event:'Fed decision in January?',yes_now:.3,outcomes:['Yes','No'],wallet_profile:{age_days:1,trades:3,pnl:0}},['BTC','Gold']);
   assert.match(msg,/📡 <b>TK EMPIRE RADAR<\/b> 📡\n🆕 NEW WALLET · <b>\$24.0K<\/b> on <b>YES<\/b>/);assert.match(msg,/🎯 Possible link \(unmeasured\): BTC · Gold/);
   assert.match(watch.describe({...a,flags:['THIN'],yes_now:.3,outcomes:['Yes','No'],wallet_profile:null},[]),/🌱 FEW-TRADES WALLET/);assert.match(msg,/Built for Legacy$/);
