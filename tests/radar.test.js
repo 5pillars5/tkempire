@@ -19,16 +19,76 @@ test('markets: only money-moving topics, no coin-flip markets, top 3 per multi-o
   assert.equal(m[0].token_yes,'yf2');
 });
 
-test('bets and wallets: direction, fresh / sharp / whale flags',()=>{
+test('bets and wallets: direction, new / thin / sharp / whale flags',()=>{
   const m={id:'f1',outcomes:['Yes','No']};
   const t=(o)=>({proxy_wallet:W(1),side:'BUY',size:20000,price:0.5,timestamp:NOW/1000-60,outcome:'Yes',transaction_hash:'0xa',pseudonym:'Quiet-Fox',...o});
-  assert.equal(R.bet(t(),m).toward_yes,true);assert.equal(R.bet(t({outcome:'No'}),m).toward_yes,false);assert.equal(R.bet(t({side:'SELL',outcome:'No'}),m).toward_yes,true);
-  assert.equal(R.bet(t(),m).usd,10000);assert.equal(R.bet(t({proxy_wallet:'nope'}),m),null);
-  const fresh=R.profile({data:{trades:4,join_date:NOW/1000-2*86400,all_time_pnl:{realized_pnl:-10}}},NOW);
-  assert.deepEqual([fresh.fresh,fresh.sharp,fresh.age_days],[true,false,2]);
+  const b=o=>R.bet(t(o),m,NOW);
+  assert.equal(b().toward_yes,true);assert.equal(b({outcome:'No'}).toward_yes,false);assert.equal(b({side:'SELL',outcome:'No'}).toward_yes,true);
+  assert.equal(b().usd,10000);assert.equal(b({proxy_wallet:'nope'}),null);
+  const nw=R.profile({data:{trades:4,join_date:NOW/1000-2*86400,all_time_pnl:{realized_pnl:-10}}},NOW);
+  assert.deepEqual([nw.new_wallet,nw.thin,nw.sharp,nw.age_days],[true,true,false,2]);   // NEW and THIN together
   const sharp=R.profile({data:{trades:900,join_date:NOW/1000-400*86400,all_time_pnl:{realized_pnl:250000}}},NOW);
-  assert.deepEqual([sharp.fresh,sharp.sharp],[false,true]);
-  assert.deepEqual(R.flags({usd:60000},sharp),['SHARP','WHALE']);assert.deepEqual(R.flags({usd:6000},{fresh:false,sharp:false}),[]);
+  assert.deepEqual([sharp.new_wallet,sharp.thin,sharp.sharp],[false,false,true]);
+  assert.deepEqual(R.flags({usd:60000},sharp),['SHARP','WHALE']);assert.deepEqual(R.flags({usd:6000},{new_wallet:false,thin:false,sharp:false}),[]);
+  assert.deepEqual(R.flags({usd:6000},nw),['NEW','THIN']);
+});
+
+test('24h window: by trade time, exact boundary included, skew and bad timestamps handled',()=>{
+  const m={id:'f1',outcomes:['Yes','No']},S=NOW/1000;
+  const t=ts=>({proxy_wallet:W(1),side:'BUY',size:20000,price:0.5,timestamp:ts,outcome:'Yes',transaction_hash:'0xa'});
+  const b=ts=>R.bet(t(ts),m,NOW);
+  assert.equal(b(S-86400).at,new Date(NOW-86400000).toISOString());   // exactly 24h old: included
+  assert.equal(b(S-86401),null);                                      // 24h + 1s: excluded
+  assert.equal(b(S-49*86400),null);                                   // the 49-day-old bet Clu saw: excluded
+  assert.equal(b(S+300).at,new Date(NOW+300000).toISOString());       // 5 min ahead: skew, original time kept
+  assert.equal(b(S+301),null);                                        // > 5 min ahead: excluded
+  for(const bad of [undefined,null,'',0,-5,'abc',NaN,Infinity,true])assert.equal(b(bad),null,String(bad));
+  assert.equal(b(String(S-60)).at,new Date(NOW-60000).toISOString()); // numeric string is fine
+  assert.equal(R.inWindow(new Date(NOW-86400000).toISOString(),NOW),true);assert.equal(R.inWindow(new Date(NOW-86400001).toISOString(),NOW),false);
+  assert.equal(R.inWindow('garbage',NOW),false);
+});
+
+test('wallets: unknown age is never NEW; old wallet with few trades is THIN only',()=>{
+  const p=d=>R.profile({data:d},NOW);
+  const unknown=p({trades:500,all_time_pnl:{realized_pnl:0}});
+  assert.deepEqual([unknown.age_days,unknown.new_wallet,unknown.thin],[null,false,false]);
+  const unknownThin=p({trades:3});assert.deepEqual([unknownThin.new_wallet,unknownThin.thin],[false,true]);
+  const oldThin=p({trades:8,join_date:NOW/1000-300*86400});assert.deepEqual([oldThin.new_wallet,oldThin.thin],[false,true]);
+  assert.equal(p({trades:900,join_date:NOW/1000-14*86400}).new_wallet,true);    // exactly 14 days: NEW
+  assert.equal(p({trades:900,join_date:NOW/1000-15*86400}).new_wallet,false);
+  assert.equal(p({trades:900,join_date:NOW/1000+3*86400}).new_wallet,false);    // future join date: not NEW
+  assert.equal(p({trades:16,join_date:NOW/1000-300*86400}).thin,false);
+});
+
+test('assemble: stale bets never reach the feed or any 24h total; alerts carry seen_at and the hypothesis label',()=>{
+  const mk={id:'f1',cat:'fed',outcomes:['Yes','No'],yes:.3,question:'q'};
+  const bet=(tx,at,usd)=>({tx,wallet:W(1),market:'f1',usd,toward_yes:true,at});
+  const r=R.assemble({markets:[mk],sparks:{},now:NOW,profiles:{[W(1)]:{new_wallet:false,thin:true,sharp:false,age_days:300,trades:8}},
+    bets:[bet('0xin',new Date(NOW-3600e3).toISOString(),10000),bet('0xold',new Date(NOW-49*86400e3).toISOString(),90000),bet('0xbad','nope',90000)]});
+  assert.deepEqual(r.alerts.map(a=>a.tx),['0xin']);
+  assert.deepEqual(r.alerts[0].flags,['THIN']);assert.equal(r.alerts[0].seen_at,new Date(NOW).toISOString());
+  assert.equal(r.alerts[0].score,10);   // THIN gets no boost
+  const m=r.markets[0];assert.deepEqual([m.bets_24h,m.flow_yes,m.alerts],[1,10000,1]);
+  assert.equal(r.cats.find(c=>c.id==='fed').alerts,1);assert.equal(r.window_hours,24);
+  for(const c of r.cats){assert.equal(c.moves_basis,'hypothesis');assert.equal(c.moves_note,'Possible link · unmeasured');}
+});
+
+test('unknown values stay unknown: null / blank / boolean trade counts are not THIN, null timestamps are dropped',()=>{
+  for(const v of [null,undefined,'','  ',true,false,'abc',-1]){
+    const p=R.profile({data:{trades:v,join_date:NOW/1000-300*86400}},NOW);
+    assert.equal(p.trades,null,String(v));assert.equal(p.thin,false,String(v));assert.equal(p.new_wallet,false,String(v));
+  }
+  const p0=R.profile({data:{trades:0,join_date:null}},NOW);assert.deepEqual([p0.trades,p0.thin,p0.age_days,p0.new_wallet],[0,true,null,false]);
+  assert.equal(R.profile({data:{trades:'7'}},NOW).thin,true);
+});
+
+test('more than 60 leads: feed list capped for display, but leads, totals and sector counts cover all 61',()=>{
+  const mk={id:'f1',cat:'fed',outcomes:['Yes','No'],yes:.3,question:'q'},n=61;
+  const bets=Array.from({length:n},(_,i)=>({tx:'0x'+i,wallet:W(1),market:'f1',usd:6000,toward_yes:true,at:new Date(NOW-(i+1)*60e3).toISOString()}));
+  const {feed,leads}=R.build({markets:[mk],sparks:{},now:NOW,bets,profiles:{[W(1)]:{new_wallet:true,thin:true,sharp:false}}});
+  assert.equal(leads.length,n);assert.equal(feed.alerts.length,60);assert.equal(feed.lead_count,n);assert.equal(feed.new_wallet_bets,n);
+  assert.equal(feed.markets[0].alerts,n);assert.equal(feed.cats.find(c=>c.id==='fed').alerts,n);assert.equal(feed.markets[0].flow_yes,n*6000);
+  assert.equal(feed.alerts[0].tx,'0x0');   // newest first
 });
 
 function fakeGet(over={}){
@@ -38,17 +98,18 @@ function fakeGet(over={}){
     if(url.includes('/trades?'))return url.includes('condition=f1')?{data:[
       {proxy_wallet:W(1),side:'BUY',size:80000,price:0.3,timestamp:NOW/1000-600,outcome:'Yes',transaction_hash:'0xfresh',pseudonym:'Quiet-Fox'},
       {proxy_wallet:W(2),side:'BUY',size:30000,price:0.3,timestamp:NOW/1000-900,outcome:'No',transaction_hash:'0xsmall'},
-      {proxy_wallet:W(3),side:'BUY',size:100,price:0.3,timestamp:NOW/1000-900,outcome:'No',transaction_hash:'0xtiny'}]}:{data:[]};
+      {proxy_wallet:W(3),side:'BUY',size:100,price:0.3,timestamp:NOW/1000-900,outcome:'No',transaction_hash:'0xtiny'},
+      {proxy_wallet:W(1),side:'BUY',size:300000,price:0.3,timestamp:NOW/1000-49*86400,outcome:'Yes',transaction_hash:'0xstale'}]}:{data:[]};
     if(url.includes('/user-stats?'))return url.includes(W(1))?{data:{trades:3,join_date:NOW/1000-86400,all_time_pnl:{realized_pnl:0}}}:{data:{trades:500,join_date:NOW/1000-500*86400,all_time_pnl:{realized_pnl:100}}};
     if(url.includes('/prices-history?'))return {data:[.2,.22,.25,.3].map((p,i)=>({timestamp:i,price:p}))};
     if(url.includes('/markets?condition_ids='))return over.gamma||null;
     return null;};
   return {get,calls};
 }
-test('scan: flags the fresh wallet\'s $24K YES bet, tallies flow, adds sparklines and categories',async()=>{
+test('scan: flags the new wallet\'s $24K YES bet, drops the 49-day-old one, tallies flow, adds sparklines and categories',async()=>{
   const {get}=fakeGet();const r=await R.scan(get,NOW);
   assert.equal(r.alerts.length,1);const a=r.alerts[0];
-  assert.deepEqual([a.tx,a.flags,a.usd,a.toward_yes,a.cat],['0xfresh',['FRESH'],24000,true,'fed']);
+  assert.deepEqual([a.tx,a.flags,a.usd,a.toward_yes,a.cat,a.seen_at],['0xfresh',['NEW','THIN'],24000,true,'fed',new Date(NOW).toISOString()]);
   const f1=r.markets.find(m=>m.id==='f1');assert.deepEqual([f1.bets_24h,f1.flow_yes,f1.flow_no,f1.alerts],[2,24000,9000,1]);
   assert.deepEqual(f1.spark,[.2,.22,.25,.3]);
   assert.equal(r.cats.find(c=>c.id==='fed').alerts,1);assert.equal(r.cats.length,6);
@@ -70,8 +131,9 @@ test('recorder: archives each lead once, scores it 24h later, snapshots odds hou
   await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+25*3600e3,io});
   const a=files['history/2026-12-10.json'].alerts[0];
   assert.equal(a.after24h.right_way,false);assert.equal(a.after24h.yes,0.3);
-  const msg=watch.describe({...a,flags:['FRESH'],event:'Fed decision in January?',yes_now:.3,outcomes:['Yes','No'],wallet_profile:{age_days:1,trades:3,pnl:0}},['BTC','Gold']);
-  assert.match(msg,/📡 <b>TK EMPIRE RADAR<\/b> 📡\n🆕 FRESH WALLET · <b>\$24.0K<\/b> on <b>YES<\/b>/);assert.match(msg,/🎯 Could move: BTC · Gold/);assert.match(msg,/Built for Legacy$/);
+  const msg=watch.describe({...a,flags:['NEW','THIN'],event:'Fed decision in January?',yes_now:.3,outcomes:['Yes','No'],wallet_profile:{age_days:1,trades:3,pnl:0}},['BTC','Gold']);
+  assert.match(msg,/📡 <b>TK EMPIRE RADAR<\/b> 📡\n🆕 NEW WALLET · <b>\$24.0K<\/b> on <b>YES<\/b>/);assert.match(msg,/🎯 Possible link \(unmeasured\): BTC · Gold/);
+  assert.match(watch.describe({...a,flags:['THIN'],yes_now:.3,outcomes:['Yes','No'],wallet_profile:null},[]),/🌱 FEW-TRADES WALLET/);assert.match(msg,/Built for Legacy$/);
   await assert.rejects(watch.run({env:{GITHUB_TOKEN:'x',GITHUB_EVENT_NAME:'pull_request'},io}),/PR_WRITE_DISABLED/);
 });
 
