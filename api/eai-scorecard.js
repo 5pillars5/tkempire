@@ -12,7 +12,30 @@ function valid(d,sel){
   if(!d||d.schema_version!==1||d.source!==SOURCE||!Number.isFinite(Date.parse(d.generated_at))||!d.backtest?.display?.scopes?.all||!d.live?.display?.scopes?.all)return false;
   if(sel.preview){if(d.publication!=='preview_only'||!sel.sha||d.preview_head!==sel.sha)return false;}
   else if(d.publication==='preview_only')return false;
-  return [d.backtest,d.live].every(g=>Object.values(g.display.scopes).every(m=>Number.isInteger(m.closed)&&m.closed>=0&&m.wins+m.losses+m.scratches===m.closed&&[m.wins,m.losses,m.scratches].every(n=>Number.isInteger(n)&&n>=0)&&[m.win_rate_pct,m.tp1_pct,m.tp2_pct,m.tp3_pct].every(n=>n===null||(Number.isFinite(n)&&n>=0&&n<=100))));
+  const count=n=>Number.isInteger(n)&&n>=0;
+  const pct=n=>Number.isFinite(n)&&n>=0&&n<=100;
+  const finiteOrNull=n=>n===null||Number.isFinite(n);
+  function metric(m,live){
+    if(!m||![m.closed,m.wins,m.losses,m.scratches].every(count)||m.wins+m.losses+m.scratches!==m.closed)return false;
+    const decided=m.wins+m.losses,w=decided?Number((m.wins*100/decided).toFixed(1)):null;
+    if(m.win_rate_pct!==w)return false;
+    const h=[m.tp1_pct,m.tp2_pct,m.tp3_pct];
+    if(m.closed?(!h.every(pct)||h[0]<h[1]||h[1]<h[2]):h.some(n=>n!==null))return false;
+    if(![m.total_r,m.expectancy_r,m.profit_factor].every(finiteOrNull)||m.profit_factor<0)return false;
+    if(m.closed?(!Number.isFinite(m.total_r)||!Number.isFinite(m.expectancy_r)||Math.abs(m.total_r/m.closed-m.expectancy_r)>.00015):(m.total_r!==null||m.expectancy_r!==null))return false;
+    return !live||(count(m.observed)&&count(m.awaiting_scored_close)&&m.closed+m.awaiting_scored_close===m.observed);
+  }
+  return [d.backtest,d.live].every((g,i)=>{
+    const scopes=g.display.scopes,all=scopes.all,live=i===1;
+    if(!Object.values(scopes).every(m=>metric(m,live)))return false;
+    if(g.overall&&g.overall.trades!==all.closed)return false;
+    for(const prefix of ['asset:','tf:','grade:','chart:']){
+      const group=Object.entries(scopes).filter(([k])=>k.startsWith(prefix)).map(([,v])=>v);
+      for(const k of ['closed','wins','losses','scratches',...(live?['observed','awaiting_scored_close']:[])])
+        if(group.reduce((a,m)=>a+m[k],0)!==all[k])return false;
+    }
+    return true;
+  });
 }
 async function handler(req,res){
   if(req.method!=='GET'){res.setHeader('Allow','GET');return send(res,405,{status:'method_not_allowed',source:SOURCE});}

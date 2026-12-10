@@ -38,7 +38,12 @@ jobs:
       - name: Backtest preview (dry run, no writes)
         env:
           EAI_PREVIEW_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node ops/eai-setup-alerts-v1/scorecard.js --dry-run --preview-report
+        shell: bash
+        run: node ops/eai-setup-alerts-v1/scorecard.js --dry-run --preview-report | tee "$RUNNER_TEMP/eai-preview.log"
+      - name: Install pinned browser client
+        run: npm install --no-save --ignore-scripts playwright-core@1.56.1
+      - name: Verify populated scorecard desktop and mobile (offline browser)
+        run: node tests/eai-scorecard-browser.cjs "$RUNNER_TEMP/eai-preview.log"
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     concurrency:

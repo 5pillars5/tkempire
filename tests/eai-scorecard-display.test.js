@@ -25,3 +25,15 @@ test('preview data cannot leak into production or another preview commit',()=>{
   assert.equal(api.valid(d,api.selection({VERCEL_ENV:'production'})),false);
   delete d.publication;assert.equal(api.valid(d,api.selection({VERCEL_ENV:'production'})),true);
 });
+
+test('API rejects inconsistent rates, target ordering, counts and scope totals',()=>{
+  const d={schema_version:1,source:'EAI_SETUP_SCORECARD',generated_at:'2026-12-10T00:00:00Z',backtest:{display:P.display([row(1,'TP3'),row(-1,'STOPPED')])},live:{display:P.display([],{setups:[],archive_through:null})}};
+  const sel=api.selection({VERCEL_ENV:'production'});
+  assert.equal(api.valid(d,sel),true);
+  const bad=mut=>{const v=JSON.parse(JSON.stringify(d));mut(v);assert.equal(api.valid(v,sel),false)};
+  bad(v=>v.backtest.display.scopes.all.win_rate_pct=99);
+  bad(v=>v.backtest.display.scopes.all.tp3_pct=100);
+  bad(v=>v.live.display.scopes.all.awaiting_scored_close=1);
+  bad(v=>delete v.backtest.display.scopes['asset:BTC']);
+  bad(v=>v.backtest.display.scopes.all.total_r=30);
+});

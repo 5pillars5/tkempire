@@ -124,7 +124,7 @@ if(require.main===module)(async()=>{
   for(const [k,v] of Object.entries(rs.baseline_by_side_and_regime))console.log('  REGIME '+k+' '+JSON.stringify([v.n,v.expectancy_r,v.ci95_r]));
   if(dry){
     if(process.argv.includes('--preview-report')){
-      const preview={schema_version:report.schema_version,source:report.source,generated_at:report.generated_at,publication:'preview_only',preview_head:process.env.EAI_PREVIEW_HEAD||null,method:report.method,backtest:{series:report.backtest.series,overall:report.backtest.overall,display:report.backtest.display},live:{overall:report.live.overall||null,display:report.live.display}};
+      const preview={schema_version:report.schema_version,source:report.source,generated_at:report.generated_at,publication:'preview_only',preview_head:process.env.EAI_PREVIEW_HEAD||null,preview_checkout:process.env.GITHUB_SHA||null,method:report.method,backtest:{series:report.backtest.series,overall:report.backtest.overall,display:report.backtest.display},live:{overall:report.live.overall||null,display:report.live.display}};
       console.log('EAI_PREVIEW_REPORT='+JSON.stringify(preview));
     }
     console.log('DRY_RUN=NO_WRITE');return;
