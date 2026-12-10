@@ -11,7 +11,8 @@ test('entire checked-out archive dry run preserves originals and is repeatable',
   const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
   const dir=path.join(__dirname,'../data/radar-v1/history'),names=fs.readdirSync(dir).filter(n=>/^\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
   assert.ok(names.length>0);const ids=new Set(),original=[],proposed=[];let changed=0,observations=0;
-  const asOf=Date.parse('2026-12-10T12:25:13.320Z');
+  // Freeze one evaluation timestamp for this read-only CI archive snapshot, not the earlier audit date.
+  const asOf=Date.now();
   for(const name of names){
     const filename=path.join(dir,name),raw=fs.readFileSync(filename),data=JSON.parse(raw),before=crypto.createHash('sha256').update(raw).digest('hex');
     assert.ok(Array.isArray(data.alerts));
@@ -27,5 +28,5 @@ test('entire checked-out archive dry run preserves originals and is repeatable',
   }
   assert.equal(original.length,proposed.length);
   assert.equal(O.summary(original).verified,O.summary(proposed).verified);
-  console.log('RADAR_ARCHIVE_DRY_RUN='+JSON.stringify({days:names.length,records:original.length,changed,observations,preserved:true,idempotent:true,before:O.summary(original),after:O.summary(proposed),as_of:new Date(asOf).toISOString()}));
+  console.log('RADAR_ARCHIVE_DRY_RUN='+JSON.stringify({days:names.length,records:original.length,changed,observations,preserved:true,idempotent:true,before:O.summary(original),after:O.summary(proposed),as_of:new Date(asOf).toISOString(),checkout:process.env.GITHUB_SHA||null}));
 });

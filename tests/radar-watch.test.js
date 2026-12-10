@@ -90,3 +90,39 @@ let fallback=0;const get=world(()=>[]);io.get=async u=>{if(u.includes('/markets?
 await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+26*H,io});
 const a=io.files['history/2026-12-09.json'].alerts[0];assert.deepEqual(a.after24h,{status:'unavailable',reason:'missed_24h_window'});assert.equal(fallback,0);assert.deepEqual(io.files['pending.json'].days,[]);
 });
+
+test('fallback sample is verified only if it finishes within the observation window',async()=>{
+  for(const crosses of [false,true]){
+    const io=store(),T=NOW/1000-2*3600;
+    io.get=world(()=>[trade('0xfallback'+crosses,T)]);
+    await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW,io});
+    const file='history/2026-12-09.json';
+    const row=io.files[file].alerts[0];row.market='missing-market';
+    const start=NOW+25*H-100;let wall=start,calls=0;io.clock=()=>wall;
+    const get=world(()=>[]);
+    io.get=async u=>{
+      if(u.includes('/markets?condition_ids=')){
+        calls++;wall=start+(crosses?101:100);
+        return [{conditionId:'missing-market',outcomePrices:'["0.8","0.2"]'}];
+      }
+      return get(u);
+    };
+    await watch.run({env:{GITHUB_TOKEN:'x'},now:start,io});
+    assert.equal(calls,1);
+    const outcome=io.files[file].alerts[0].after24h;
+    if(crosses)assert.deepEqual(outcome,{status:'unavailable',reason:'missed_24h_window'});
+    else {assert.equal(outcome.status,'verified_24h');assert.equal(outcome.yes,0.8);assert.equal(outcome.checked_at,new Date(NOW+25*H).toISOString());}
+  }
+});
+test('existing historical observation payload stays unchanged through a recorder round',async()=>{
+  const io=store(),T=NOW/1000-2*3600;
+  io.get=world(()=>[trade('0xhistory',T)]);
+  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW,io});
+  const file='history/2026-12-09.json';
+  const row=io.files[file].alerts[0];delete row.seen_at;
+  row.after24h={checked_at:new Date(NOW+60*H).toISOString(),yes:.8,edge_points:30,right_way:true};
+  const before=JSON.parse(JSON.stringify(row));
+  io.get=world(()=>[]);
+  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+80*H,io});
+  assert.deepEqual(io.files[file].alerts[0],before);
+});
