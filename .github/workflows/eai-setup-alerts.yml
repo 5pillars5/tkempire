@@ -17,6 +17,7 @@ on:
       - 'tests/radar.test.js'
       - 'tests/radar-watch.test.js'
       - 'tests/radar-outcome-integrity.test.js'
+      - 'tests/radar-phase3-invocation.test.cjs'
       - 'api/radar.js'
       - '.github/workflows/eai-setup-alerts.yml'
   push:
@@ -54,10 +55,11 @@ jobs:
           node --check ops/coinbase-live-v1/index.js
           node --check ops/radar-v1/watch.js
           node --check ops/radar-v1/outcome-integrity.js
+          node --check ops/radar-v1/phase3-migration.cjs
           node --check api/eai-scanner.js
-          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js tests/smart-money.test.js tests/coinbase-live.test.js tests/radar.test.js tests/radar-watch.test.js tests/radar-outcome-integrity.test.js
+          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js tests/smart-money.test.js tests/coinbase-live.test.js tests/radar.test.js tests/radar-watch.test.js tests/radar-outcome-integrity.test.js tests/radar-phase3-invocation.test.cjs
       - name: Full offline Node regression suite (Radar review only)
-        if: github.event_name == 'pull_request' && github.head_ref == 'radar-outcome-integrity-review-20261210'
+        if: github.event_name == 'pull_request' && (github.head_ref == 'radar-outcome-integrity-review-20261210' || github.head_ref == 'radar-phase3-single-writer-review-20261210')
         run: node --test tests/*.test.js tests/*.test.cjs
   scan:
     needs: verify
@@ -90,3 +92,12 @@ jobs:
           EAI_SETUP_TELEGRAM_BOT_TOKEN: ${{ secrets.EAI_SETUP_TELEGRAM_BOT_TOKEN }}
           EAI_SETUP_TELEGRAM_CHAT_ID: ${{ secrets.EAI_SETUP_TELEGRAM_CHAT_ID }}
         run: node ops/eai-setup-alerts-v1/loop.js
+      # Existing locked job only, after normal loop and successor dispatch.
+      # Set only by separate approval of an exact naturally scheduled run ID.
+      - name: Radar Phase 3 authorized one-time archive migration
+        if: success() && github.run_attempt == 1 && vars.RADAR_PHASE3_APPROVED_RUN_ID == format('{0}', github.run_id)
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RADAR_PHASE3_APPROVED_RUN_ID: ${{ vars.RADAR_PHASE3_APPROVED_RUN_ID }}
+        run: node ops/radar-v1/phase3-migration.cjs --apply
