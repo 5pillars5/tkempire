@@ -59,3 +59,27 @@ test('legacy FRESH records (no seen_at) are kept as-is and still followed up by 
   assert.equal(after24h.right_way,true);             // only the pending follow-up was filled
   assert.equal(r.seen_at,undefined);
 });
+
+test('late-discovered lead with no odds stays reachable until marked unavailable, even after a heartbeat outage',async()=>{
+  const io=store(),T=NOW/1000-23.9*3600;   // traded ~24h before discovery, so its file is the previous trade day
+  io.get=world(()=>[trade('0xlate2',T)]);
+  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW,io});
+  const file='history/'+new Date(T*1000).toISOString().slice(0,10)+'.json';
+  assert.equal(io.files[file].alerts.length,1);assert.deepEqual(io.files['pending.json'].days,[file.slice(8,18)]);
+  // the market vanishes from the scan and Gamma has no odds; the heartbeat is down for 9 days
+  io.files[file].alerts[0].market='0xgone';   // simulate the market dropping out of every scan
+  const blind=world(()=>[]);io.get=async u=>u.includes('/markets?condition_ids=')?null:blind(u);
+  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+2*86400e3,io});
+  assert.equal(io.files[file].alerts[0].after24h,null);                 // not yet timed out: still pending
+  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+10*86400e3,io});      // trade day now 11 days back, outside the lookback
+  assert.deepEqual(io.files[file].alerts[0].after24h,{status:'unavailable'});
+  assert.deepEqual(io.files['pending.json'].days,[]);
+});
+
+test('more than 60 leads: all archived, counts cover all, display list capped at 60',async()=>{
+  const io=store(),n=61;
+  io.get=world(()=>Array.from({length:n},(_,i)=>trade('0xm'+i,NOW/1000-60-i)));
+  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW,io});
+  const all=Object.entries(io.files).filter(([k])=>k.startsWith('history/')).flatMap(([,f])=>f.alerts);
+  assert.equal(all.length,n);assert.equal(new Set(all.map(a=>a.tx)).size,n);
+});

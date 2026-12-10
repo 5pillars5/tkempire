@@ -184,8 +184,8 @@ const FLAG={NEW:'🆕 NEW WALLET',THIN:'🌱 FEW TRADES',SHARP:'🎯 PROVEN WINN
 const HYP='<div class="hyp">Possible link · unmeasured</div>';
 const catOf=id=>D.cats.find(c=>c.id===id);
 function count(el,to,fmt){const from=Number(el.dataset.v||0);el.dataset.v=to;if(RM||from===to){el.textContent=fmt(to);return}const t0=performance.now();(function s(t){const k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(s)})(t0)}
-function renderStats(){const fresh=D.alerts.filter(a=>a.flags.includes('NEW')).length,flow=D.markets.reduce((s,m)=>s+m.flow_yes+m.flow_no,0);
-  count($('sMk'),D.markets.length,v=>Math.round(v));count($('sLd'),D.alerts.length,v=>Math.round(v));count($('sFr'),fresh,v=>Math.round(v));count($('sFl'),flow,usd)}
+function renderStats(){const fresh=D.new_wallet_bets??D.alerts.filter(a=>a.flags.includes('NEW')).length,flow=D.markets.reduce((s,m)=>s+m.flow_yes+m.flow_no,0);
+  count($('sMk'),D.markets.length,v=>Math.round(v));count($('sLd'),D.lead_count??D.alerts.length,v=>Math.round(v));count($('sFr'),fresh,v=>Math.round(v));count($('sFl'),flow,usd)}
 function renderLeads(){
   const ids=D.alerts.map(a=>a.tx),fresh=seen?ids.filter(i=>!seen.has(i)):[];seen=new Set(ids);
   if(!D.alerts.length){$('leads').innerHTML='<div class="empty">No new-wallet, few-trades, proven-winner or whale bets on the watched markets in the last 24 hours. The radar keeps listening.</div>';return}
@@ -196,6 +196,7 @@ function renderLeads(){
       <div class="q">${esc(c.icon||'')} ${esc(a.label?a.label+' · ':'')}${esc(a.question)}</div>
       <div class="meta">Odds now <b class="gold">${Math.round(a.yes_now*100)}%</b> ${esc(a.outcomes?.[0]||'')} · ${esc(a.who||a.wallet.slice(0,8))}${who?' · '+esc(who):''} · ${ago(a.at)}</div>
       <div class="chips">${(c.moves||[]).map(x=>`<span class="chip">${esc(x)}?</span>`).join('')}</div>${c.moves?.length?HYP:''}</div></article>`}).join('');
+  if((D.lead_count||0)>D.alerts.length)$('leads').insertAdjacentHTML('beforeend',`<div class="small" style="margin-top:6px">Showing the latest ${D.alerts.length} of ${D.lead_count} leads. Every lead is archived.</div>`);
   if(fresh.length&&!RM)for(const b of blips)if(D.alerts.some(a=>fresh.includes(a.tx)&&a.market===b.m.id))b.glow=1;
 }
 function renderSectors(){const mx=Math.max(1,...D.cats.map(c=>c.heat));

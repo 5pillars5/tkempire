@@ -73,6 +73,24 @@ test('assemble: stale bets never reach the feed or any 24h total; alerts carry s
   for(const c of r.cats){assert.equal(c.moves_basis,'hypothesis');assert.equal(c.moves_note,'Possible link · unmeasured');}
 });
 
+test('unknown values stay unknown: null / blank / boolean trade counts are not THIN, null timestamps are dropped',()=>{
+  for(const v of [null,undefined,'','  ',true,false,'abc',-1]){
+    const p=R.profile({data:{trades:v,join_date:NOW/1000-300*86400}},NOW);
+    assert.equal(p.trades,null,String(v));assert.equal(p.thin,false,String(v));assert.equal(p.new_wallet,false,String(v));
+  }
+  const p0=R.profile({data:{trades:0,join_date:null}},NOW);assert.deepEqual([p0.trades,p0.thin,p0.age_days,p0.new_wallet],[0,true,null,false]);
+  assert.equal(R.profile({data:{trades:'7'}},NOW).thin,true);
+});
+
+test('more than 60 leads: feed list capped for display, but leads, totals and sector counts cover all 61',()=>{
+  const mk={id:'f1',cat:'fed',outcomes:['Yes','No'],yes:.3,question:'q'},n=61;
+  const bets=Array.from({length:n},(_,i)=>({tx:'0x'+i,wallet:W(1),market:'f1',usd:6000,toward_yes:true,at:new Date(NOW-(i+1)*60e3).toISOString()}));
+  const {feed,leads}=R.build({markets:[mk],sparks:{},now:NOW,bets,profiles:{[W(1)]:{new_wallet:true,thin:true,sharp:false}}});
+  assert.equal(leads.length,n);assert.equal(feed.alerts.length,60);assert.equal(feed.lead_count,n);assert.equal(feed.new_wallet_bets,n);
+  assert.equal(feed.markets[0].alerts,n);assert.equal(feed.cats.find(c=>c.id==='fed').alerts,n);assert.equal(feed.markets[0].flow_yes,n*6000);
+  assert.equal(feed.alerts[0].tx,'0x0');   // newest first
+});
+
 function fakeGet(over={}){
   const calls=[];
   const get=async url=>{calls.push(url);

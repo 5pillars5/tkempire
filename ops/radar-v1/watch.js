@@ -7,7 +7,12 @@
 const radar=require('../../lib/radar-core.js');
 const {notifyTelegram,_store:{assertContext,readJson,storeJson}}=require('../eai-setup-alerts-v1/scan.js');
 const PREFIX='data/radar-v1/';
-const DAY_MS=86400000,PING_USD=25000,MAX_PINGS=5;
+const DAY_MS=86400000,PING_USD=25000,MAX_PINGS=5,TIMEOUT_MS=3*DAY_MS;
+// History files are partitioned by TRADE day, but follow-ups are timed from seen_at (up to ~24h later).
+// So look back far enough to reach the timeout, and also keep an index of days that still hold pending
+// follow-ups (pending.json), so a record stays reachable until it is scored or marked unavailable,
+// even if the heartbeat stops for days.
+const LOOKBACK_DAYS=Math.ceil((radar.RULES.windowMs+radar.RULES.skewMs+TIMEOUT_MS)/DAY_MS)+1;
 const day=ms=>new Date(ms).toISOString().slice(0,10);
 const pct=v=>Math.round(v*100)+'%';
 const usd=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(1)+'K':'$'+Math.round(v);
@@ -30,27 +35,34 @@ async function run({env=process.env,now=Date.now(),io={}}={}){
   const token=env.GITHUB_TOKEN;
   const read=io.read||(p=>readJson(PREFIX+p,token)),store=io.store||((p,o,m)=>storeJson(PREFIX+p,o,token,m));
   const get=io.get||radar.getter();
-  const r=await radar.scan(get,now);if(!r)throw Error('RADAR_SCAN_EMPTY');
+  const full=await radar.scanAll(get,now);if(!full)throw Error('RADAR_SCAN_EMPTY');
+  const r=full.feed;
   const yesNow=new Map(r.markets.map(m=>[m.id,m.yes]));
   // 1) archive new flagged bets in their own day's file; 2) fill 24h follow-ups in the last 3 days
   const days=new Map();const load=async d=>{if(!days.has(d))days.set(d,{file:(await read('history/'+d+'.json'))||{schema_version:1,source:'TK_EMPIRE_RADAR',day:d,alerts:[],sent:[]},dirty:false});return days.get(d);};
   const fresh=[];
-  for(const a of r.alerts){if(!a.tx)continue;const D=await load(day(Date.parse(a.at)));
+  for(const a of full.leads){if(!a.tx)continue;const D=await load(day(Date.parse(a.at)));
     if(D.file.alerts.some(x=>x.tx===a.tx))continue;D.file.alerts.push(record(a));D.dirty=true;fresh.push(a);}
   let filled=0;
-  for(let k=0;k<=3;k++){const D=await load(day(now-k*DAY_MS));
+  const pend=(await read('pending.json'))||{schema_version:1,days:[]};
+  const want=new Set(Array.isArray(pend.days)?pend.days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)):[]);
+  for(let k=0;k<=LOOKBACK_DAYS;k++)want.add(day(now-k*DAY_MS));
+  for(const [d] of days)want.add(d);
+  for(const d of [...want].sort()){const D=await load(d);
     for(const a of D.file.alerts){
       const t0=Date.parse(a.seen_at||a.at);   // odds were captured at discovery, so score 24h after that
       if(a.after24h||now-t0<DAY_MS)continue;
       let y=yesNow.get(a.market);
       if(y===undefined){const g=await get('https://gamma-api.polymarket.com/markets?condition_ids='+a.market).catch(()=>null);
         const m=Array.isArray(g)?g[0]:null;const ps=m?JSON.parse(m.outcomePrices||'[]').map(Number):[];if(ps.length===2&&ps[0]>=0&&ps[0]<=1)y=ps[0];}
-      if(y===undefined){if(now-t0>3*DAY_MS){a.after24h={status:'unavailable'};D.dirty=true;}continue;}
+      if(y===undefined){if(now-t0>TIMEOUT_MS){a.after24h={status:'unavailable'};D.dirty=true;}continue;}
       const move=(y-a.yes_at_scan)*(a.toward_yes?1:-1);
       a.after24h={checked_at:new Date(now).toISOString(),yes:y,edge_points:+(move*100).toFixed(1),right_way:move>0};D.dirty=true;filled++;
     }}
   for(const [d,D] of days)if(D.dirty){D.file.updated_at=new Date(now).toISOString();await store('history/'+d+'.json',D.file,'Radar: archive '+d);
     const back=await read('history/'+d+'.json');if(!back||back.alerts.length!==D.file.alerts.length)throw Error('RADAR_HISTORY_READBACK_FAIL');}
+  const stillPending=[...days].filter(([,D])=>D.file.alerts.some(a=>!a.after24h)).map(([d])=>d).sort();
+  if(JSON.stringify(stillPending)!==JSON.stringify(pend.days||[]))await store('pending.json',{schema_version:1,source:'TK_EMPIRE_RADAR',updated_at:new Date(now).toISOString(),days:stillPending},'Radar: pending follow-ups');
   // 3) hourly odds snapshot
   const snapDay=day(now),snap=(await read('snapshots/'+snapDay+'.json'))||{schema_version:1,source:'TK_EMPIRE_RADAR',day:snapDay,snapshots:[]};
   const last=snap.snapshots.at(-1);let snapped=false;
@@ -58,7 +70,7 @@ async function run({env=process.env,now=Date.now(),io={}}={}){
     snap.snapshots.push({at:new Date(now).toISOString(),markets:r.markets.map(m=>({id:m.id,q:(m.label?m.label+' · ':'')+m.question,cat:m.cat,yes:m.yes,vol24h:Math.round(m.vol24h)}))});
     await store('snapshots/'+snapDay+'.json',snap,'Radar: odds snapshot '+snapDay);snapped=true;
   }
-  console.log('RADAR=PASS '+JSON.stringify({markets:r.markets.length,alerts:r.alerts.length,new:fresh.length,followups:filled,snapshot:snapped}));
+  console.log('RADAR=PASS '+JSON.stringify({markets:r.markets.length,alerts:full.leads.length,new:fresh.length,followups:filled,snapshot:snapped}));
   // 4) optional pings for the strongest leads
   if(env.RADAR_ALERTS_ENABLED!=='true')return {new:fresh.length,filled,telegram:'disabled'};
   const moves=Object.fromEntries(radar.CATS.map(c=>[c.id,c.moves]));
