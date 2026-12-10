@@ -12,16 +12,18 @@ const day=ms=>new Date(ms).toISOString().slice(0,10);
 const pct=v=>Math.round(v*100)+'%';
 const usd=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(1)+'K':'$'+Math.round(v);
 const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-function record(a){return {tx:a.tx,at:a.at,wallet:a.wallet,who:a.who,flags:a.flags,usd:a.usd,side:a.side,outcome:a.outcome,toward_yes:a.toward_yes,price:a.price,
+// at = trade time; seen_at = when the radar first found it (set once, never overwritten: known tx are skipped).
+// Records archived before this change have no seen_at and may carry the old FRESH flag; they are legacy and left as-is.
+function record(a){return {tx:a.tx,at:a.at,seen_at:a.seen_at||null,wallet:a.wallet,who:a.who,flags:a.flags,usd:a.usd,side:a.side,outcome:a.outcome,toward_yes:a.toward_yes,price:a.price,
   market:a.market,question:a.question,label:a.label,cat:a.cat,yes_at_scan:a.yes_now,wallet_profile:a.wallet_profile,after24h:null};}
 function describe(a,moves){
-  const f=a.flags.includes('FRESH')?'🆕 FRESH WALLET':a.flags.includes('SHARP')?'🎯 PROVEN WINNER':'🐋 WHALE';
+  const f=a.flags.includes('NEW')?'🆕 NEW WALLET':a.flags.includes('SHARP')?'🎯 PROVEN WINNER':a.flags.includes('THIN')?'🌱 FEW-TRADES WALLET':'🐋 WHALE';
   const p=a.wallet_profile,side=a.toward_yes?(a.outcomes?.[0]||'YES'):(a.outcomes?.[1]||'NO');
   return '📡 <b>TK EMPIRE RADAR</b> 📡\n'+f+' · <b>'+usd(a.usd)+'</b> on <b>'+esc(String(side).toUpperCase())+'</b>\n\n'+
     '❓ '+esc(a.event||a.question)+(a.label?' — '+esc(a.label):'')+'\n'+
     '📊 Odds now '+pct(a.yes_now)+' YES\n'+
     '👤 '+esc(a.who||a.wallet.slice(0,8))+(p?' · '+(p.age_days!==null?'joined '+Math.max(0,Math.round(p.age_days))+'d ago · ':'')+(p.trades!==null?p.trades+' trades':'')+(p.pnl!==null?' · P&L '+(p.pnl<0?'-':'')+usd(Math.abs(p.pnl)):''):'')+'\n'+
-    '🎯 Could move: '+moves.join(' · ')+'\n\n⚠️ Public prediction-market data · A lead, not a signal · Not advice\n👑 TK Empire — Built for Legacy';
+    '🎯 Possible link (unmeasured): '+moves.join(' · ')+'\n\n⚠️ Public prediction-market data · A lead, not a signal · Not advice\n👑 TK Empire — Built for Legacy';
 }
 async function run({env=process.env,now=Date.now(),io={}}={}){
   assertContext(env);
@@ -38,11 +40,12 @@ async function run({env=process.env,now=Date.now(),io={}}={}){
   let filled=0;
   for(let k=0;k<=3;k++){const D=await load(day(now-k*DAY_MS));
     for(const a of D.file.alerts){
-      if(a.after24h||now-Date.parse(a.at)<DAY_MS)continue;
+      const t0=Date.parse(a.seen_at||a.at);   // odds were captured at discovery, so score 24h after that
+      if(a.after24h||now-t0<DAY_MS)continue;
       let y=yesNow.get(a.market);
       if(y===undefined){const g=await get('https://gamma-api.polymarket.com/markets?condition_ids='+a.market).catch(()=>null);
         const m=Array.isArray(g)?g[0]:null;const ps=m?JSON.parse(m.outcomePrices||'[]').map(Number):[];if(ps.length===2&&ps[0]>=0&&ps[0]<=1)y=ps[0];}
-      if(y===undefined){if(now-Date.parse(a.at)>3*DAY_MS){a.after24h={status:'unavailable'};D.dirty=true;}continue;}
+      if(y===undefined){if(now-t0>3*DAY_MS){a.after24h={status:'unavailable'};D.dirty=true;}continue;}
       const move=(y-a.yes_at_scan)*(a.toward_yes?1:-1);
       a.after24h={checked_at:new Date(now).toISOString(),yes:y,edge_points:+(move*100).toFixed(1),right_way:move>0};D.dirty=true;filled++;
     }}
@@ -59,7 +62,7 @@ async function run({env=process.env,now=Date.now(),io={}}={}){
   // 4) optional pings for the strongest leads
   if(env.RADAR_ALERTS_ENABLED!=='true')return {new:fresh.length,filled,telegram:'disabled'};
   const moves=Object.fromEntries(radar.CATS.map(c=>[c.id,c.moves]));
-  const ping=fresh.filter(a=>a.usd>=PING_USD&&(a.flags.includes('FRESH')||a.flags.includes('SHARP'))).sort((a,b)=>b.score-a.score).slice(0,MAX_PINGS);
+  const ping=fresh.filter(a=>a.usd>=PING_USD&&(a.flags.includes('NEW')||a.flags.includes('SHARP'))).sort((a,b)=>b.score-a.score).slice(0,MAX_PINGS);
   let sent=0;
   for(const a of ping){const D=await load(day(Date.parse(a.at)));if(D.file.sent.includes(a.tx))continue;
     try{await (io.notify||notifyTelegram)(describe(a,moves[a.cat]||[]),env);D.file.sent.push(a.tx);D.dirty=true;sent++;}catch(e){console.error('RADAR_PING=FAIL '+String(e.message||e).slice(0,120));break;}}
