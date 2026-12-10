@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Empire Radar · Prediction-market intelligence | TK Empire</title>
+<meta name="description" content="Empire Radar listens to prediction markets for the events that move money: Fed, economy, tariffs, war and oil, crypto and weather. Big bets, fresh wallets and sudden odds moves, live.">
+<link rel="canonical" href="https://www.tkempire.io/radar.html">
+<meta name="theme-color" content="#05060a">
+<link rel="icon" href="/assets/img/favicon-32.png">
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="/assets/js/site-tabs.js?v=12" defer></script>
+<style>
+/* Empire Radar: obsidian + champagne gold. Every number is live public Polymarket data. */
+:root{color-scheme:dark;--bg:#05060a;--p:#0c0f17;--p2:#111521;--ln:#1d2232;--ink:#eef0f5;--mut:#8a90a2;--gold:#e8c37a;--gold2:#b58a3c;--up:#22e0a1;--dn:#ff5274;--cy:#5ad8ff;--vi:#a78bfa;--r:20px}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+body{background:radial-gradient(1200px 600px at 80% -10%,rgba(232,195,122,.10),transparent 60%),radial-gradient(900px 500px at -10% 20%,rgba(90,216,255,.06),transparent 60%),var(--bg)}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;margin:0}a{color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:0 18px}
+.gold{background:linear-gradient(100deg,#c9a14e,#fff3d6 30%,#e8c37a 55%,#c9a14e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.small{font-size:13px;color:var(--mut)}
+.card{background:linear-gradient(180deg,var(--p2),var(--p));border:1px solid var(--ln);border-radius:var(--r);padding:18px;position:relative;overflow:hidden}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid var(--ln);border-radius:999px;font-size:12px;color:var(--mut);background:rgba(255,255,255,.02)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}.dot.on{background:var(--up);animation:ping 1.8s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(34,224,161,.6)}70%{box-shadow:0 0 0 9px rgba(0,0,0,0)}}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;font:700 11px Sora,sans-serif;letter-spacing:.04em;border:1px solid rgba(232,195,122,.4);color:var(--gold)}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center;padding:34px 0 18px}
+@media(max-width:920px){.hero{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(38px,6vw,66px);line-height:1.02;letter-spacing:-.02em;margin:14px 0 10px}
+.hero p.intro{font-size:17px;color:#c9ccd6;max-width:34em;margin:0 0 18px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{padding:12px 14px;border:1px solid var(--ln);border-radius:16px;background:rgba(255,255,255,.02)}
+.stat b{display:block;font:800 24px Sora,sans-serif;letter-spacing:-.01em}.stat span{font-size:12px;color:var(--mut)}
+.scopeWrap{position:relative;aspect-ratio:1;width:100%;max-width:560px;justify-self:center}
+#scope{width:100%;height:100%;display:block;cursor:crosshair}
+.tip{position:absolute;pointer-events:none;max-width:260px;padding:10px 12px;border-radius:12px;background:rgba(12,15,23,.96);border:1px solid var(--gold2);font-size:13px;box-shadow:0 12px 40px rgba(0,0,0,.5);opacity:0;transition:opacity .15s;z-index:5}
+.tip.on{opacity:1}.tip b{font-family:Sora,sans-serif}
+/* sections */
+section{margin:22px 0}.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.hd h2{font-size:22px}.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}@media(max-width:980px){.grid2{grid-template-columns:1fr}}
+/* leads */
+.leads{display:flex;flex-direction:column;gap:10px;max-height:640px;overflow:auto;padding-right:4px}
+.lead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:14px;border:1px solid var(--ln);border-radius:16px;background:rgba(5,6,10,.55)}
+.lead.new{animation:pop .6s cubic-bezier(.2,.8,.2,1),glow 2.4s 1;border-color:var(--gold)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}@keyframes glow{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 1px var(--gold),0 0 36px rgba(232,195,122,.35)}}
+.amt{min-width:92px;text-align:center;padding:8px 6px;border-radius:12px;background:rgba(232,195,122,.08);border:1px solid rgba(232,195,122,.25)}
+.amt b{display:block;font:800 20px Sora,sans-serif}.amt span{font:700 11px Sora,sans-serif;letter-spacing:.05em}
+.flags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.fl{padding:2px 8px;border-radius:999px;font:700 10.5px Sora,sans-serif;letter-spacing:.05em}
+.fl.FRESH{background:rgba(167,139,250,.16);color:var(--vi);border:1px solid rgba(167,139,250,.45)}
+.fl.SHARP{background:rgba(34,224,161,.12);color:var(--up);border:1px solid rgba(34,224,161,.4)}
+.fl.WHALE{background:rgba(90,216,255,.12);color:var(--cy);border:1px solid rgba(90,216,255,.4)}
+.lead .q{font-weight:600;line-height:1.35}.lead .meta{font-size:12.5px;color:var(--mut);margin-top:4px}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.chip{padding:2px 8px;border-radius:8px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,.05);border:1px solid var(--ln);color:#d6d9e2}
+.empty{padding:26px;text-align:center;color:var(--mut);border:1px dashed var(--ln);border-radius:16px}
+/* sectors */
+.sectors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sec{text-align:left;padding:14px;border:1px solid var(--ln);border-radius:16px;background:rgba(5,6,10,.5);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .2s,transform .2s}
+.sec:hover,.sec[aria-pressed="true"]{border-color:var(--gold);transform:translateY(-2px)}
+.sec .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.sec .ic{font-size:22px}
+.sec h3{font-size:14px;margin:4px 0 6px}.sec .hq{font-size:12.5px;color:#c9ccd6;line-height:1.35;min-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meter{height:6px;border-radius:4px;background:var(--ln);overflow:hidden;margin:8px 0 6px}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold),#fff3d6);transition:width .8s}
+/* markets */
+.filters{display:flex;gap:6px;flex-wrap:wrap}.filters button{padding:6px 12px;border-radius:999px;border:1px solid var(--ln);background:transparent;color:var(--mut);font:600 12.5px Inter,sans-serif;cursor:pointer}
+.filters button[aria-pressed="true"]{color:#05060a;background:var(--gold);border-color:var(--gold)}
+.mkts{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:12px}
+.mk{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--ln);border-radius:18px;background:linear-gradient(180deg,var(--p2),var(--p));transition:border-color .25s,box-shadow .25s}
+.mk.focus{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 40px rgba(232,195,122,.25)}
+.mk .row{display:flex;gap:12px;align-items:center}
+.ring{flex:none;width:76px;height:76px;position:relative}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 18px Sora,sans-serif}
+.mk .ev{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.mk .qq{font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mk svg.sp{width:100%;height:46px;display:block}
+.chg{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px}.chg span{padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--ln)}
+.flow{display:flex;height:8px;border-radius:5px;overflow:hidden;background:var(--ln)}.flow i{display:block;height:100%}
+.flow .y{background:var(--up)}.flow .n{background:var(--dn)}
+.mk .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+.mk .foot a{color:var(--gold);text-decoration:none;font-weight:600}.mk .foot a:hover{text-decoration:underline}
+.vault{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.vault .big{font-size:42px}
+footer{padding:26px 0 60px;color:var(--mut);font-size:12.5px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <span class="tag">EMPIRE RADAR</span> <span class="badge"><span class="dot" id="dot"></span><span id="live">Connecting…</span></span>
+      <h1>Hear the <span class="gold">money move</span> before it moves.</h1>
+      <p class="intro">Live ears on the prediction markets that move real markets: the Fed, the economy, tariffs, war and oil, crypto and weather. Big bets, brand-new wallets betting big, proven winners, and sudden odds swings, each tagged with what it could move.</p>
+      <div class="stats">
+        <div class="stat"><b id="sMk">—</b><span>events watched</span></div>
+        <div class="stat"><b id="sLd">—</b><span>leads in 24h</span></div>
+        <div class="stat"><b id="sFr" style="color:var(--vi)">—</b><span>fresh-wallet bets</span></div>
+        <div class="stat"><b id="sFl" class="gold">—</b><span>big-bet money, 24h</span></div>
+      </div>
+    </div>
+    <div class="scopeWrap"><canvas id="scope" role="img" aria-label="Radar: each blip is a watched market. Closer to the center means hotter. Pulsing rings mark markets with fresh or proven-winner bets."></canvas><div class="tip" id="tip"></div></div>
+  </div>
+
+  <section class="grid2">
+    <div class="card"><div class="hd"><div><h2>⚡ Live leads</h2><span class="small">Bets of $5K+ from fresh wallets 🆕, proven winners 🎯 and whales 🐋 in the last 24 hours</span></div></div>
+      <div class="leads" id="leads"><div class="empty">Listening…</div></div></div>
+    <div class="card"><div class="hd"><div><h2>🛰️ Sectors</h2><span class="small">Tap to filter the board</span></div></div>
+      <div class="sectors" id="sectors"></div></div>
+  </section>
+
+  <section>
+    <div class="hd"><div><h2>📡 The board</h2><span class="small" id="boardMeta">Hottest first: odds moves, big-bet flow and volume</span></div><div class="filters" id="filters"></div></div>
+    <div class="mkts" id="mkts"></div>
+  </section>
+
+  <section class="card vault">
+    <div class="big">🏛️</div>
+    <div><h2 style="font-size:18px">Building the TK Empire dataset</h2>
+      <p class="small" style="margin:6px 0 0">Every lead is archived permanently, then checked again 24 hours later: did the odds move the way the bettor bet? Hourly odds snapshots of every watched market are saved too. Over time this shows which kinds of bets really see the future, and which markets each one moved.</p></div>
+  </section>
+
+  <footer>Public Polymarket data via its open APIs. A "fresh wallet" is under 14 days old or has 15 trades or fewer; a "proven winner" has $50K+ realized profit; a "whale" bet is $50K+. Unusual bets are leads to look into, not proof of inside knowledge and not trading signals. Not advice.</footer>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=v=>{if(v==null||!isFinite(v))return '—';const a=Math.abs(v);return (v<0?'-':'')+'$'+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e3?(a/1e3).toFixed(a>=1e5?0:1)+'K':a.toFixed(0))};
+const pts=v=>v==null||!isFinite(v)?'—':(v>=0?'+':'')+(v*100).toFixed(1)+' pts';
+const ago=t=>{const s=(Date.now()-Date.parse(t))/1000;return s<90?'just now':s<3600?Math.round(s/60)+'m ago':s<86400?Math.round(s/3600)+'h ago':Math.round(s/86400)+'d ago'};
+let D=null,filter='all',seen=null,focusId=null;
+const CATC={fed:'#e8c37a',econ:'#5ad8ff',trade:'#a78bfa',war:'#ff8a4c',crypto:'#f7931a',weather:'#22e0a1'};
+
+/* ---------- radar scope ---------- */
+const cv=$('scope'),cx=cv.getContext('2d');let S=0,blips=[],sweep=0,hover=null;
+function size(){const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);S=r.width;cv.width=S*dpr;cv.height=S*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',()=>{size();layout()});
+function layout(){
+  if(!D||!S)return;const cats=D.cats.map(c=>c.id),R=S/2*0.86,mx=Math.max(1,...D.markets.map(m=>m.heat));
+  const old=new Map(blips.map(b=>[b.m.id,b]));
+  blips=D.markets.map(m=>{const ci=cats.indexOf(m.cat),same=D.markets.filter(x=>x.cat===m.cat),k=same.indexOf(m);
+    const a0=ci/cats.length*Math.PI*2-Math.PI/2,span=Math.PI*2/cats.length;
+    const ang=a0+span*(0.18+0.64*(same.length>1?k/(same.length-1):.5));
+    const r=R*(0.16+0.80*(1-Math.min(1,m.heat/mx)));
+    const o=old.get(m.id);return {m,ang,r,x:S/2+Math.cos(ang)*r,y:S/2+Math.sin(ang)*r,sz:3+Math.min(9,Math.log10(1+m.vol24h)*1.3),glow:o?o.glow:0,born:o?o.born:performance.now()}});
+}
+function draw(t){
+  if(!S){size();layout()}
+  const c=S/2,R=S/2*0.86;cx.clearRect(0,0,S,S);
+  const g=cx.createRadialGradient(c,c,0,c,c,R);g.addColorStop(0,'rgba(232,195,122,.10)');g.addColorStop(1,'rgba(5,6,10,0)');cx.fillStyle=g;cx.beginPath();cx.arc(c,c,R,0,7);cx.fill();
+  cx.strokeStyle='rgba(232,195,122,.16)';cx.lineWidth=1;for(let i=1;i<=4;i++){cx.beginPath();cx.arc(c,c,R*i/4,0,7);cx.stroke()}
+  if(D){const n=D.cats.length;D.cats.forEach((k,i)=>{const a=i/n*Math.PI*2-Math.PI/2;cx.strokeStyle='rgba(232,195,122,.10)';cx.beginPath();cx.moveTo(c,c);cx.lineTo(c+Math.cos(a)*R,c+Math.sin(a)*R);cx.stroke();
+    const am=a+Math.PI/n,lr=R+S*0.055;cx.font=(S<420?'15px':'18px')+' Inter,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(k.icon,c+Math.cos(am)*lr,c+Math.sin(am)*lr)})}
+  // sweep
+  if(!RM)sweep=(t/1000*0.9)%(Math.PI*2);
+  const tr=Math.PI*0.55;for(let i=0;i<24;i++){const a=sweep-tr*i/24;cx.fillStyle=`rgba(232,195,122,${0.11*(1-i/24)})`;cx.beginPath();cx.moveTo(c,c);cx.arc(c,c,R,a-tr/24,a);cx.closePath();cx.fill()}
+  cx.strokeStyle='rgba(255,243,214,.85)';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(c,c);cx.lineTo(c+Math.cos(sweep)*R,c+Math.sin(sweep)*R);cx.stroke();
+  for(const b of blips){
+    const da=((sweep-b.ang)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);if(da<0.08)b.glow=1;b.glow*=RM?1:0.985;
+    const col=CATC[b.m.cat]||'#e8c37a',rise=(b.m.d24h||0)>=0,lit=RM?.85:.35+.65*b.glow;
+    const intro=Math.min(1,(t-b.born)/700);const sz=b.sz*(0.4+0.6*intro);
+    if(b.m.alerts){const ph=RM?0:(t/1000)%1.6/1.6;cx.strokeStyle=`rgba(167,139,250,${0.75*(1-ph)})`;cx.lineWidth=2;cx.beginPath();cx.arc(b.x,b.y,sz+4+ph*16,0,7);cx.stroke()}
+    cx.shadowColor=col;cx.shadowBlur=14*lit;cx.fillStyle=col;cx.globalAlpha=lit;cx.beginPath();cx.arc(b.x,b.y,sz,0,7);cx.fill();cx.globalAlpha=1;cx.shadowBlur=0;
+    cx.strokeStyle=rise?'rgba(34,224,161,.9)':'rgba(255,82,116,.9)';cx.lineWidth=1.5;cx.beginPath();cx.arc(b.x,b.y,sz+1.5,0,7);cx.stroke();
+    if(hover===b||focusId===b.m.id){cx.strokeStyle='#fff3d6';cx.lineWidth=2;cx.beginPath();cx.arc(b.x,b.y,sz+7,0,7);cx.stroke()}
+  }
+  cx.fillStyle='#fff3d6';cx.beginPath();cx.arc(c,c,3.5,0,7);cx.fill();
+  requestAnimationFrame(draw);
+}
+function blipAt(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=22;for(const b of blips){const d=Math.hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b}}return best}
+cv.addEventListener('pointermove',e=>{hover=blipAt(e);const tip=$('tip');if(!hover){tip.classList.remove('on');return}
+  const m=hover.m;tip.innerHTML=`<b>${esc(m.label?m.label+' · ':'')}${esc(m.question)}</b><br><span class="gold" style="font-weight:800">${Math.round(m.yes*100)}% ${esc(m.outcomes[0])}</span> · <span class="${(m.d24h||0)>=0?'up':'dn'}">${pts(m.d24h)} 24h</span>${m.alerts?`<br>⚡ ${m.alerts} flagged bet${m.alerts>1?'s':''}`:''}`;
+  const r=cv.getBoundingClientRect();tip.style.left=Math.min(r.width-270,Math.max(0,hover.x+14))+'px';tip.style.top=Math.max(0,hover.y-10)+'px';tip.classList.add('on')});
+cv.addEventListener('pointerleave',()=>{hover=null;$('tip').classList.remove('on')});
+cv.addEventListener('click',e=>{const b=blipAt(e);if(b)focusMarket(b.m.id)});
+function focusMarket(id){filter='all';renderFilters();renderMarkets();focusId=id;const el=document.querySelector(`.mk[data-id="${CSS.escape(id)}"]`);if(el){el.classList.add('focus');el.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});setTimeout(()=>{el.classList.remove('focus');focusId=null},2600)}}
+
+/* ---------- panels ---------- */
+const catOf=id=>D.cats.find(c=>c.id===id);
+function count(el,to,fmt){const from=Number(el.dataset.v||0);el.dataset.v=to;if(RM||from===to){el.textContent=fmt(to);return}const t0=performance.now();(function s(t){const k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(s)})(t0)}
+function renderStats(){const fresh=D.alerts.filter(a=>a.flags.includes('FRESH')).length,flow=D.markets.reduce((s,m)=>s+m.flow_yes+m.flow_no,0);
+  count($('sMk'),D.markets.length,v=>Math.round(v));count($('sLd'),D.alerts.length,v=>Math.round(v));count($('sFr'),fresh,v=>Math.round(v));count($('sFl'),flow,usd)}
+function renderLeads(){
+  const ids=D.alerts.map(a=>a.tx),fresh=seen?ids.filter(i=>!seen.has(i)):[];seen=new Set(ids);
+  if(!D.alerts.length){$('leads').innerHTML='<div class="empty">No fresh-wallet, proven-winner or whale bets on the watched markets in the last 24 hours. The radar keeps listening.</div>';return}
+  $('leads').innerHTML=D.alerts.map(a=>{const c=catOf(a.cat)||{},p=a.wallet_profile||{},side=a.toward_yes?(a.outcomes?.[0]||'Yes'):(a.outcomes?.[1]||'No');
+    const who=[p.age_days!=null?'wallet '+(p.age_days<1?'<1':Math.round(p.age_days))+' days old':null,p.trades!=null?p.trades+' trades':null,p.pnl!=null?'P&L '+usd(p.pnl):null].filter(Boolean).join(' · ');
+    return `<article class="lead${fresh.includes(a.tx)?' new':''}"><div class="amt"><b>${usd(a.usd)}</b><span class="${a.toward_yes?'up':'dn'}">ON ${esc(String(side).toUpperCase())}</span></div><div>
+      <div class="flags">${a.flags.map(f=>`<span class="fl ${f}">${f==='FRESH'?'🆕 FRESH WALLET':f==='SHARP'?'🎯 PROVEN WINNER':'🐋 WHALE'}</span>`).join('')}</div>
+      <div class="q">${esc(c.icon||'')} ${esc(a.label?a.label+' · ':'')}${esc(a.question)}</div>
+      <div class="meta">Odds now <b class="gold">${Math.round(a.yes_now*100)}%</b> ${esc(a.outcomes?.[0]||'')} · ${esc(a.who||a.wallet.slice(0,8))}${who?' · '+esc(who):''} · ${ago(a.at)}</div>
+      <div class="chips">${(c.moves||[]).map(x=>`<span class="chip">🎯 ${esc(x)}</span>`).join('')}</div></div></article>`}).join('');
+  if(fresh.length&&!RM)for(const b of blips)if(D.alerts.some(a=>fresh.includes(a.tx)&&a.market===b.m.id))b.glow=1;
+}
+function renderSectors(){const mx=Math.max(1,...D.cats.map(c=>c.heat));
+  $('sectors').innerHTML=D.cats.map(c=>{const h=D.markets.find(m=>m.id===c.hottest);
+    return `<button type="button" class="sec" data-cat="${c.id}" aria-pressed="${filter===c.id}"><div class="top"><span class="ic">${c.icon}</span>${c.alerts?`<span class="fl FRESH">⚡ ${c.alerts}</span>`:''}</div>
+      <h3>${esc(c.label)}</h3><div class="meter"><i style="width:${Math.round(c.heat/mx*100)}%"></i></div>
+      <div class="hq">${h?`<b class="gold">${Math.round(h.yes*100)}%</b> ${esc(h.label?h.label+' · ':'')}${esc(h.question)}`:'<span class="mut">Quiet right now</span>'}</div>
+      <div class="chips">${c.moves.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div></button>`}).join('')}
+$('sectors').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;filter=filter===b.dataset.cat?'all':b.dataset.cat;renderSectors();renderFilters();renderMarkets();$('mkts').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})});
+function renderFilters(){$('filters').innerHTML=[['all','All']].concat(D.cats.map(c=>[c.id,c.icon+' '+c.label])).map(([id,l])=>`<button type="button" data-f="${id}" aria-pressed="${filter===id}">${esc(l)}</button>`).join('')}
+$('filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;renderFilters();renderSectors();renderMarkets()});
+function spark(p,up){if(!p||p.length<3)return '<div class="small" style="height:46px;display:grid;place-items:center">24h chart loads for the busiest markets</div>';
+  const mn=Math.min(...p),mx=Math.max(...p),rg=Math.max(.01,mx-mn),W=300,H=46,xs=i=>i/(p.length-1)*W,ys=v=>H-4-(v-mn)/rg*(H-8);
+  const d=p.map((v,i)=>(i?'L':'M')+xs(i).toFixed(1)+' '+ys(v).toFixed(1)).join(' '),col=up?'#22e0a1':'#ff5274',id='g'+Math.random().toString(36).slice(2,8);
+  return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${d} L${W} ${H} L0 ${H}Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
+function ring(v,col){const C=2*Math.PI*32;return `<div class="ring"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="32" fill="none" stroke="#1d2232" stroke-width="7"/><circle cx="38" cy="38" r="32" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C*v).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${Math.round(v*100)}%</b></div>`}
+function renderMarkets(){
+  const list=D.markets.filter(m=>filter==='all'||m.cat===filter);
+  $('boardMeta').textContent=list.length+' markets · hottest first · updated '+new Date(D.updated_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+(D.stale?' (refreshing)':'');
+  $('mkts').innerHTML=list.map(m=>{const c=catOf(m.cat)||{},up=(m.d24h||0)>=0,fl=m.flow_yes+m.flow_no;
+    return `<article class="mk" data-id="${esc(m.id)}"><div class="ev">${esc(c.icon||'')} ${esc(c.label||'')} · ${esc(m.event)}</div>
+      <div class="row">${ring(m.yes,CATC[m.cat]||'#e8c37a')}<div class="qq">${esc(m.label?m.label+' — ':'')}${esc(m.question)}</div></div>
+      ${spark(m.spark,up)}
+      <div class="chg"><span class="${(m.d1h||0)>=0?'up':'dn'}">1h ${pts(m.d1h)}</span><span class="${up?'up':'dn'}">24h ${pts(m.d24h)}</span><span>Vol ${usd(m.vol24h)}</span>${m.alerts?`<span style="color:var(--vi)">⚡ ${m.alerts} lead${m.alerts>1?'s':''}</span>`:''}</div>
+      ${fl?`<div><div class="flow"><i class="y" style="width:${(m.flow_yes/fl*100).toFixed(1)}%"></i><i class="n" style="width:${(m.flow_no/fl*100).toFixed(1)}%"></i></div><div class="small" style="margin-top:4px">Big bets 24h: <span class="up">${usd(m.flow_yes)} ${esc(m.outcomes[0])}</span> · <span class="dn">${usd(m.flow_no)} ${esc(m.outcomes[1])}</span></div></div>`:''}
+      <div class="foot"><span>Moves: ${c.moves?c.moves.map(esc).join(' · '):'—'}</span>${m.event_slug?`<a href="https://polymarket.com/event/${encodeURIComponent(m.event_slug)}" target="_blank" rel="noopener">Open ↗</a>`:''}</div></article>`}).join('')||'<div class="empty">Nothing on the board in this sector right now.</div>';
+}
+async function poll(){
+  let d=null;try{const r=await fetch('/api/radar',{cache:'no-store',headers:{Accept:'application/json'}});d=await r.json().catch(()=>null)}catch(e){}
+  if(!d||d.schema_version!==1||d.status!=='ok'||!Array.isArray(d.markets)){$('dot').className='dot';$('live').textContent='Radar offline, retrying…';return}
+  D=d;$('dot').className='dot on';$('live').textContent='Live · '+new Date(d.updated_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  layout();renderStats();renderLeads();renderSectors();renderFilters();renderMarkets();
+}
+size();requestAnimationFrame(draw);poll();setInterval(poll,60000);
+</script>
+</body>
+</html>
