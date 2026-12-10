@@ -19,7 +19,7 @@ const LOOP = 'ops/eai-setup-alerts-v1/loop.js';
 const PINS = {
   'ops/radar-v1/outcome-integrity.js': 'a9123d6e780185b08a54f4a9de21cfb68a357cef',
   'ops/radar-v1/watch.js': '854a2903692f9e4662160e333057a450a48a921e',
-  [WORKFLOW]: 'bacf696e875c9680ed6e0b63b69856d420cc175c',
+  [WORKFLOW]: '3ac9e5988b099a892589871da4b8d55a2d625a11',
   [LOOP]: '18d3f16c865ad977dff3b4f9ac47d120a01952d2'
 };
 const fail = m => {throw Error(m);};
@@ -196,10 +196,13 @@ function planMigration(base,current,pending,O,asOf) {
   assert.equal(before.verified_24h||0,after.verified_24h||0,'VERIFIED_COUNT_CHANGED');
   return {baseline,next,pendingNext,changes,before,after,changedRows,tags,closed,reasons,days};
 }
-function assertApproval(env) {
+function assertApproval(env, own=blob(fs.readFileSync(__filename))) {
   assert.equal(env.GITHUB_RUN_ATTEMPT,'1','NOT_FIRST_ATTEMPT');
-  assert.match(env.GITHUB_RUN_ID||'',/^\d+$/,'MISSING_RUN_ID');
-  assert.equal(env.RADAR_PHASE3_APPROVED_RUN_ID,env.GITHUB_RUN_ID,'RUN_NOT_EXPLICITLY_APPROVED');
+  assert.match(env.GITHUB_RUN_ID||'',/^[1-9]\d*$/,'MISSING_RUN_ID');
+  assert.match(env.GITHUB_RUN_NUMBER||'',/^[1-9]\d*$/,'MISSING_RUN_NUMBER');
+  assert.equal(env.RADAR_PHASE3_APPROVED_RUN_NUMBER,env.GITHUB_RUN_NUMBER,'RUN_NOT_EXPLICITLY_APPROVED');
+  assert.match(env.RADAR_PHASE3_APPROVED_RUNNER_BLOB||'',/^[a-f0-9]{40}$/,'MISSING_APPROVED_RUNNER_BLOB');
+  assert.equal(env.RADAR_PHASE3_APPROVED_RUNNER_BLOB,own,'RUNNER_NOT_EXPLICITLY_APPROVED');
 }
 async function assertWriter(entered) {
   assertApproval(process.env);
@@ -213,6 +216,7 @@ async function assertWriter(entered) {
   const run=await rest('/actions/runs/'+process.env.GITHUB_RUN_ID);
   assert.equal(String(run.id),process.env.GITHUB_RUN_ID,'RUN_ID_MISMATCH');
   assert.equal(run.run_attempt,1,'RUN_ATTEMPT_MISMATCH');
+  assert.equal(String(run.run_number),process.env.GITHUB_RUN_NUMBER,'RUN_NUMBER_MISMATCH');
   assert.equal(run.status,'in_progress','RUN_NOT_IN_PROGRESS');
   assert.equal(run.head_branch,'main','RUN_NOT_MAIN');
   assert.equal(run.head_sha,process.env.GITHUB_SHA,'RUN_HEAD_MISMATCH');
