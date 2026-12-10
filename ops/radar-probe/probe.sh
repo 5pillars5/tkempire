@@ -24,5 +24,5 @@ get clob_history "$C/prices-history?market=$TOK&interval=1d&fidelity=60"
 get v1_trades_filter "$D/trades?limit=3&filterType=CASH&filterAmount=10000&takerOnly=true"
 get leaderboard "$D/v2/leaderboard?time_period=month&limit=3"
 # trim big files so the artifact stays readable
-for f in out/*.json; do n=$(wc -c <"$f"); [ "$f" = out/openapi.json ] && continue; [ "$n" -gt 60000 ] && head -c 60000 "$f" > "$f.t" && mv "$f.t" "$f"; done
-ls -la out
+for f in out/*.json; do case "$f" in out/gamma_tags.json|out/gamma_events.json) continue;; esac; n=$(wc -c <"$f"); [ "$f" = out/openapi.json ] && continue; [ "$n" -gt 60000 ] && head -c 60000 "$f" > "$f.t" && mv "$f.t" "$f"; done
+node ops/radar-probe/summarize.js
