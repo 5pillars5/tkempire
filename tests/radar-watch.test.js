@@ -43,11 +43,11 @@ test('follow-up is timed from seen_at, so a lead found late still gets a full 24
   io.get=world(()=>[]);
   await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+6*H,io});    // 26h after trade, 6h after discovery
   assert.equal(io.files['history/2026-12-09.json'].alerts[0].after24h,null);
-  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+25*H,io});
+  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+24.5*H,io});
   assert.equal(typeof io.files['history/2026-12-09.json'].alerts[0].after24h.edge_points,'number');
 });
 
-test('legacy FRESH records (no seen_at) are kept as-is and still followed up by trade time',async()=>{
+test('legacy FRESH records preserve every trade field and cannot qualify without discovery time',async()=>{
   const legacy={tx:'0xlegacy',at:new Date(NOW-30*H).toISOString(),wallet:W(9),who:null,flags:['FRESH'],usd:9000,side:'BUY',outcome:'Yes',toward_yes:true,price:.4,
     market:'md',question:'Q d Fed cut?',label:null,cat:'fed',yes_at_scan:.1,wallet_profile:{trades:5,age_days:200,pnl:null,fresh:true,sharp:false},after24h:null};
   const io=store({'history/2026-12-08.json':{schema_version:1,source:'TK_EMPIRE_RADAR',day:'2026-12-08',alerts:[legacy],sent:[]}});
@@ -56,7 +56,7 @@ test('legacy FRESH records (no seen_at) are kept as-is and still followed up by 
   const r=io.files['history/2026-12-08.json'].alerts[0];
   const {after24h,...rest}=r;const {after24h:_,...orig}=legacy;
   assert.deepEqual(rest,orig);                       // every original field, FRESH flag included, unchanged
-  assert.equal(after24h.right_way,true);             // only the pending follow-up was filled
+  assert.deepEqual(after24h,{status:'unavailable',reason:'missing_discovery_time'});             // only the pending follow-up was filled
   assert.equal(r.seen_at,undefined);
 });
 
@@ -69,10 +69,10 @@ test('late-discovered lead with no odds stays reachable until marked unavailable
   // the market vanishes from the scan and Gamma has no odds; the heartbeat is down for 9 days
   io.files[file].alerts[0].market='0xgone';   // simulate the market dropping out of every scan
   const blind=world(()=>[]);io.get=async u=>u.includes('/markets?condition_ids=')?null:blind(u);
-  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+2*86400e3,io});
+  await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+24.5*H,io});
   assert.equal(io.files[file].alerts[0].after24h,null);                 // not yet timed out: still pending
   await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+10*86400e3,io});      // trade day now 11 days back, outside the lookback
-  assert.deepEqual(io.files[file].alerts[0].after24h,{status:'unavailable'});
+  assert.deepEqual(io.files[file].alerts[0].after24h,{status:'unavailable',reason:'missed_24h_window'});
   assert.deepEqual(io.files['pending.json'].days,[]);
 });
 
@@ -82,4 +82,11 @@ test('more than 60 leads: all archived, counts cover all, display list capped at
   await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW,io});
   const all=Object.entries(io.files).filter(([k])=>k.startsWith('history/')).flatMap(([,f])=>f.alerts);
   assert.equal(all.length,n);assert.equal(new Set(all.map(a=>a.tx)).size,n);
+});
+
+test('expired record with visible odds cannot be scored and no fallback lookup runs',async()=>{
+const io=store(),T=NOW/1000-2*3600;io.get=world(()=>[trade('0xexpire',T)]);await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW,io});
+let fallback=0;const get=world(()=>[]);io.get=async u=>{if(u.includes('/markets?condition_ids='))fallback++;return get(u)};
+await watch.run({env:{GITHUB_TOKEN:'x'},now:NOW+26*H,io});
+const a=io.files['history/2026-12-09.json'].alerts[0];assert.deepEqual(a.after24h,{status:'unavailable',reason:'missed_24h_window'});assert.equal(fallback,0);assert.deepEqual(io.files['pending.json'].days,[]);
 });

@@ -5,6 +5,7 @@
  *  - hourly odds snapshots of every watched market
  * Optional Telegram alerts when RADAR_ALERTS_ENABLED=true. Public data only; no trading. */
 const radar=require('../../lib/radar-core.js');
+const O=require('./outcome-integrity.js');
 const {notifyTelegram,_store:{assertContext,readJson,storeJson}}=require('../eai-setup-alerts-v1/scan.js');
 const PREFIX='data/radar-v1/';
 const DAY_MS=86400000,PING_USD=25000,MAX_PINGS=5,TIMEOUT_MS=3*DAY_MS;
@@ -18,7 +19,7 @@ const pct=v=>Math.round(v*100)+'%';
 const usd=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(1)+'K':'$'+Math.round(v);
 const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 // at = trade time; seen_at = when the radar first found it (set once, never overwritten: known tx are skipped).
-// Records archived before this change have no seen_at and may carry the old FRESH flag; they are legacy and left as-is.
+// Legacy trade fields remain intact; missing discovery evidence cannot qualify for a 24h outcome.
 function record(a){return {tx:a.tx,at:a.at,seen_at:a.seen_at||null,wallet:a.wallet,who:a.who,flags:a.flags,usd:a.usd,side:a.side,outcome:a.outcome,toward_yes:a.toward_yes,price:a.price,
   market:a.market,question:a.question,label:a.label,cat:a.cat,yes_at_scan:a.yes_now,wallet_profile:a.wallet_profile,after24h:null};}
 function describe(a,moves){
@@ -35,7 +36,9 @@ async function run({env=process.env,now=Date.now(),io={}}={}){
   const token=env.GITHUB_TOKEN;
   const read=io.read||(p=>readJson(PREFIX+p,token)),store=io.store||((p,o,m)=>storeJson(PREFIX+p,o,token,m));
   const get=io.get||radar.getter();
+  const startedWall=Date.now(),clock=io.clock||(()=>now+Math.max(0,Date.now()-startedWall));
   const full=await radar.scanAll(get,now);if(!full)throw Error('RADAR_SCAN_EMPTY');
+  const scanFinished=clock();
   const r=full.feed;
   const yesNow=new Map(r.markets.map(m=>[m.id,m.yes]));
   // 1) archive new flagged bets in their own day's file; 2) fill 24h follow-ups in the last 3 days
@@ -50,14 +53,29 @@ async function run({env=process.env,now=Date.now(),io={}}={}){
   for(const [d] of days)want.add(d);
   for(const d of [...want].sort()){const D=await load(d);
     for(const a of D.file.alerts){
-      const t0=Date.parse(a.seen_at||a.at);   // odds were captured at discovery, so score 24h after that
-      if(a.after24h||now-t0<DAY_MS)continue;
-      let y=yesNow.get(a.market);
-      if(y===undefined){const g=await get('https://gamma-api.polymarket.com/markets?condition_ids='+a.market).catch(()=>null);
-        const m=Array.isArray(g)?g[0]:null;const ps=m?JSON.parse(m.outcomePrices||'[]').map(Number):[];if(ps.length===2&&ps[0]>=0&&ps[0]<=1)y=ps[0];}
-      if(y===undefined){if(now-t0>TIMEOUT_MS){a.after24h={status:'unavailable'};D.dirty=true;}continue;}
-      const move=(y-a.yes_at_scan)*(a.toward_yes?1:-1);
-      a.after24h={checked_at:new Date(now).toISOString(),yes:y,edge_points:+(move*100).toFixed(1),right_way:move>0};D.dirty=true;filled++;
+      // Check the deadline BEFORE looking up any odds; never manufacture an overdue sample.
+      const first=O.decision(a,now,clock());
+      if(first.kind==='keep'||first.kind==='defer')continue;
+      if(first.kind==='close'){a.after24h=first.outcome;D.dirty=true;continue;}
+      let y=yesNow.get(a.market),started=now,finished=scanFinished;
+      if(!O.odds(y)){
+        started=clock();
+        const gate=O.decision(a,started,started);
+        if(gate.kind==='close'){a.after24h=gate.outcome;D.dirty=true;continue;}
+        if(gate.kind!=='sample')continue;
+        try{
+          const g=await get('https://gamma-api.polymarket.com/markets?condition_ids='+a.market);
+          const m=Array.isArray(g)?g.find(x=>x.conditionId===a.market):null;
+          const ps=m?JSON.parse(m.outcomePrices||'[]').map(v=>typeof v==='string'&&v.trim()!==''?Number(v):v):[];
+          if(ps.length===2&&ps.every(O.odds))y=ps[0];
+        }catch{}
+        finished=clock();
+      }
+      const result=O.observed(a,y,started,finished);
+      if(result.kind==='close'){
+        a.after24h=result.outcome;D.dirty=true;
+        if(O.classification(a)==='verified_24h')filled++;
+      }
     }}
   for(const [d,D] of days)if(D.dirty){D.file.updated_at=new Date(now).toISOString();await store('history/'+d+'.json',D.file,'Radar: archive '+d);
     const back=await read('history/'+d+'.json');if(!back||back.alerts.length!==D.file.alerts.length)throw Error('RADAR_HISTORY_READBACK_FAIL');}
