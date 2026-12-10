@@ -169,12 +169,29 @@ body.noscroll{overflow:hidden}body.noscroll .empire-global-nav,body.noscroll hea
 @media(max-width:900px){.dials{grid-template-columns:repeat(3,minmax(0,1fr))}.heat{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){#chartCard .hd>div:last-child{justify-items:start!important}.half{grid-column:span 12}.dials,.heat{grid-template-columns:repeat(2,minmax(0,1fr))}}
 footer{border-top:1px solid var(--ln);text-align:center;padding:36px 16px;color:var(--mut);font-size:13px}footer .m{font:700 22px Sora,sans-serif;color:var(--gold);display:block;margin-bottom:6px}
+
+/* EAI performance: display only, never changes chart execution. */
+#eaiPerf{margin-top:20px;padding-top:18px;border-top:1px solid var(--ln);display:grid;gap:12px;min-width:0}
+#chartCard.expanded #eaiPerf{display:none}
+#eaiPerf .ephead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#eaiPerf select{max-width:100%;font:inherit;color:var(--ink);background:#11151f;border:1px solid var(--ln);border-radius:8px;padding:7px}
+#eaiPerf .epgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#eaiPerf .epgrid[hidden]{display:none}
+#eaiPerf .epcard{padding:12px;border:1px solid var(--ln);border-radius:12px;min-width:0}
+#eaiPerf .eprate{font:700 clamp(24px,4vw,34px) Sora,sans-serif;margin:6px 0}
+#eaiPerf dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;font-size:12px;margin:8px 0 0}
+#eaiPerf dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}#eaiPerf dt{color:var(--mut)}
+@media(max-width:580px){#eaiPerf .epgrid{grid-template-columns:1fr}}
 </style>
 <section class="band" style="padding-top:clamp(20px,3vw,40px)"><div class="wrap"><div class="bento">
   <div class="card s8" id="chartCard"><div class="hd"><div><h2 id="chTitle">BTC · 5m</h2><span class="small" id="chSrc">Loading candles…</span><span class="whaleTag" id="chWhale" hidden></span></div><div style="display:grid;gap:6px;justify-items:end"><div class="tabs" id="chTabs" aria-label="Pair"></div><div class="tabs tf" id="tfTabs" aria-label="Timeframe"></div></div></div>
     <div class="ctools" role="toolbar" aria-label="Chart controls"><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zLive" hidden>Live ›</button><button type="button" id="zSet" aria-pressed="true" title="Show buy/sell setups">B/S</button><span class="small hint">Drag to scroll · pinch or wheel to zoom</span><button type="button" id="zExp" aria-pressed="false">Expand</button></div>
     <div class="fig chartFig"><canvas id="chart" tabindex="0" aria-label="Candlestick chart with support and resistance. Arrow keys scroll, plus and minus zoom, zero resets."></canvas></div>
-    <div class="lg"><span><i style="background:var(--up)"></i>Support</span><span><i style="background:var(--dn)"></i>Resistance</span><span><i style="background:var(--gold)"></i>Breakout or Genesis signal = burst</span><span><b class="up">B</b> / <b class="dn">S</b> = chart setup at a confirmed level (2+ touches), confirmed by the next closed candle</span><span>On 1H, 4H and 1D, <b class="up">B+</b> / <b class="dn">S+</b> (gold ring) means the setup agrees with the higher-timeframe trend (1H uses 4H, 4H uses 1D, 1D uses its EMA200). In testing these did better than standard setups, but the edge is not proven yet; both grades are tracked separately in the live record. Tap a pin to show its stop and take-profits: TP1–TP3 at 1R, 2R and 3R from a stop half an ATR beyond the level, fixed when the setup confirmed.</span><span>Levels and setups are computed on this page from closed candles only. They are a chart study, not Genesis signals and not advice.</span></div></div>
+    <div class="lg"><span><i style="background:var(--up)"></i>Support</span><span><i style="background:var(--dn)"></i>Resistance</span><span><i style="background:var(--gold)"></i>Breakout or Genesis signal = burst</span><span><b class="up">B</b> / <b class="dn">S</b> = chart setup at a confirmed level (2+ touches), confirmed by the next closed candle</span><span>On 1H, 4H and 1D, <b class="up">B+</b> / <b class="dn">S+</b> (gold ring) means the setup agrees with the higher-timeframe trend (1H uses 4H, 4H uses 1D, 1D uses its EMA200). In testing these did better than standard setups, but the edge is not proven yet; both grades are tracked separately in the live record. Tap a pin to show its stop and take-profits: TP1–TP3 at 1R, 2R and 3R from a stop half an ATR beyond the level, fixed when the setup confirmed.</span><span>Levels and setups are computed on this page from closed candles only. They are a chart study, not Genesis signals and not advice.</span></div>
+    <section id="eaiPerf" aria-labelledby="epTitle"><div class="ephead"><div><h2 id="epTitle">Setup performance</h2><span class="small" id="epMeta" role="status">Loading research scorecard…</span></div><label class="small">Scope <select id="epScope"><option value="all">All setups</option><option value="current">Current chart</option></select></label></div>
+      <div class="epgrid" id="epGrid" hidden><div class="epcard" id="epLive"></div><div class="epcard" id="epBack"></div></div>
+      <p class="small" id="epNote" style="margin:0">Research only · archived paper setups and historical backtests, not actual execution.</p></section>
+  </div>
   <div class="card s4"><div class="hd"><h2>@tkempirebot</h2><span class="small">Alert preview</span></div>
     <div class="phoneWrap"><div class="phone"><div class="screen"><div class="tgH"><i></i><div><b>EAI Signals</b><span>preview of this page's events</span></div></div><div class="msgs" id="msgs"></div></div></div></div></div>
 
@@ -596,5 +613,6 @@ pollSignals();setInterval(pollSignals,30000);
 loadWeights();
 }
 </script>
+<script src="/assets/js/eai-scorecard-panel.js?v=1" defer></script>
 </body>
 </html>

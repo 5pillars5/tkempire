@@ -6,6 +6,13 @@ on:
       - 'assets/js/eai-setups.js'
       - 'ops/scorecard-v1/**'
       - '.github/workflows/eai-setup-scorecard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ops/eai-setup-alerts-v1/scorecard.js'
+      - 'ops/eai-setup-alerts-v1/scorecard-display.js'
+      - 'ops/scorecard-v1/**'
+      - '.github/workflows/eai-setup-scorecard.yml'
   schedule:
     - cron: '17 5 * * *'
   workflow_dispatch:
@@ -27,9 +34,16 @@ jobs:
       - name: Tests
         run: |
           python3 -m unittest discover ops/scorecard-v1
-          node --test tests/eai-setup-alerts.test.js
+          node --test tests/eai-setup-alerts.test.js tests/eai-scorecard-display.test.js
       - name: Backtest preview (dry run, no writes)
-        run: node ops/eai-setup-alerts-v1/scorecard.js --dry-run
+        env:
+          EAI_PREVIEW_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: node ops/eai-setup-alerts-v1/scorecard.js --dry-run --preview-report | tee "$RUNNER_TEMP/eai-preview.log"
+      - name: Install pinned browser client
+        run: npm install --no-save --ignore-scripts playwright-core@1.56.1
+      - name: Verify populated scorecard desktop and mobile (offline browser)
+        run: node tests/eai-scorecard-browser.cjs "$RUNNER_TEMP/eai-preview.log"
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     concurrency:
@@ -49,7 +63,7 @@ jobs:
       - name: Tests
         run: |
           python3 -m unittest discover ops/scorecard-v1
-          node --test tests/eai-setup-alerts.test.js
+          node --test tests/eai-setup-alerts.test.js tests/eai-scorecard-display.test.js
       - name: Backtest + live record, scored by ops/scorecard-v1, published with read-back
         env:
           GITHUB_TOKEN: ${{ github.token }}

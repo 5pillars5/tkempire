@@ -12,6 +12,7 @@ const S=require('../../assets/js/eai-setups.js');
 const T=require('./trades.js');
 const core=require('./core.js');
 const R=require('./research.js');
+const P=require('./scorecard-display.js');
 const {EAI_UNIVERSE,fetchCandles}=require('../../lib/eai-market-core.js');
 const BACKTEST_CANDLES=1500;
 const SCORECARD=path.join(__dirname,'..','scorecard-v1','scorecard.py');
@@ -95,9 +96,9 @@ async function build({now=Date.now(),fetcher=fetchCandles,historyDays=[]}={}){
       statistics:'ops/scorecard-v1 (expectancy with day-clustered bootstrap 95% CI)',
       caveats:['Backtest uses Hyperliquid perp candles; it ignores funding, slippage beyond the fee and order-book depth.',
         'Paper research only. Past results do not predict future results. Not advice.']},
-    backtest:{series:coverage,...summarise(bt)},
+    backtest:{series:coverage,...summarise(bt),display:P.display(bt)},
     research,
-    live:live.length?{note:'setups observed by the scanner in real time',...summarise(live)}:{trades:0,note:'live history started 2026-12-09; no closed live trades yet'}},
+    live:{...(live.length?{note:'setups observed by the scanner in real time',...summarise(live)}:{trades:0,note:'live history started 2026-12-09; no closed live trades yet'}),display:P.display(live,P.archiveSummary(historyDays))}},
     trades:bt};
 }
 module.exports={backtestSeries,liveTrades,hitRates,runScorecard,build,BACKTEST_CANDLES};
@@ -106,6 +107,10 @@ if(require.main===module)(async()=>{
   const dry=process.argv.includes('--dry-run');
   let historyDays=[],gh=null;
   if(!dry){gh=require('./scan.js')._gh;historyDays=await gh.readHistory(process.env);}
+  else if(process.argv.includes('--preview-report')){
+    const dir=path.join(__dirname,'../../data/eai-setups-v1/history');
+    if(fs.existsSync(dir))historyDays=fs.readdirSync(dir).filter(n=>/^\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort().map(n=>JSON.parse(fs.readFileSync(path.join(dir,n),'utf8')));
+  }
   const {report,trades}=await build({historyDays});
   const o=report.backtest.overall;
   console.log('EAI_SCORECARD backtest '+JSON.stringify({trades:o.trades,expectancy_r:o.expectancy_r,ci:o.expectancy_95ci_r,days:o.independent_days,tp1:o.reached_tp1_pct,tp3:o.reached_tp3_pct,stop_first:o.stopped_before_tp1_pct}));
@@ -117,7 +122,13 @@ if(require.main===module)(async()=>{
   for(const [k,v] of Object.entries(rs.variants))console.log('  '+(v.control?'[control] ':'')+k+' kept '+v.kept_pct+'% IS '+JSON.stringify([v.in_sample.n,v.in_sample.expectancy_r,v.in_sample.ci95_r])+' OOS '+JSON.stringify([v.out_of_sample.n,v.out_of_sample.expectancy_r,v.out_of_sample.ci95_r]));
   console.log('  CHOSEN '+rs.chosen+' OOS '+JSON.stringify(rs.chosen_out_of_sample)+' EDGE_CONFIRMED='+rs.edge_confirmed_out_of_sample);
   for(const [k,v] of Object.entries(rs.baseline_by_side_and_regime))console.log('  REGIME '+k+' '+JSON.stringify([v.n,v.expectancy_r,v.ci95_r]));
-  if(dry){console.log('DRY_RUN=NO_WRITE');return;}
+  if(dry){
+    if(process.argv.includes('--preview-report')){
+      const preview={schema_version:report.schema_version,source:report.source,generated_at:report.generated_at,publication:'preview_only',preview_head:process.env.EAI_PREVIEW_HEAD||null,preview_checkout:process.env.GITHUB_SHA||null,method:report.method,backtest:{series:report.backtest.series,overall:report.backtest.overall,display:report.backtest.display},live:{overall:report.live.overall||null,display:report.live.display}};
+      console.log('EAI_PREVIEW_REPORT='+JSON.stringify(preview));
+    }
+    console.log('DRY_RUN=NO_WRITE');return;
+  }
   await gh.publish(process.env,report,zlib.gzipSync(Buffer.from(JSON.stringify(trades)),{level:9,mtime:0}));
   console.log('EAI_SCORECARD=PUBLISHED');
 })().catch(e=>{console.error('EAI_SCORECARD=FAIL '+String(e.message||e).replace(/https?:\/\/\S+/g,'[URL]').slice(0,190));process.exitCode=1;});
