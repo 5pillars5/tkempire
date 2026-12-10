@@ -15,6 +15,7 @@
     ['Flow Map','/smart-money-flow.html','smart'],
     ['Wallet Watch','/wallet-watch.html','smart'],
     ['Market Outcomes','/smart-money-market.html','smart'],
+    ['Empire Radar','/radar.html','learn'],
     ['Research','/research.html','learn'],
     ['Kalshi Predictions','/kalshi-predictions.html','learn'],
     ['Learn Trading','/learn.html','learn'],
@@ -79,6 +80,7 @@
         link.href = href;
         if (file(href) === current) { link.classList.add('is-active'); link.setAttribute('aria-current','page'); }
         if (href === '/eai-live.html') link.classList.add('is-sparkle');
+        if (href === '/radar.html') link.classList.add('is-sparkle');
         group.appendChild(link);
       });
       links.appendChild(group);

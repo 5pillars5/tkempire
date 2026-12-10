@@ -22,3 +22,11 @@ test('EAI Live Deck link sparkles in both menus, and stays still for reduced-mot
   assert.match(home,/<a class="tk-sparkle" href="\/eai-live\.html">EAI Live Deck<\/a>/);
   assert.match(home,/a\.tk-sparkle\{/);assert.match(home,/prefers-reduced-motion:reduce\)\{a\.tk-sparkle,/);
 });
+
+test('Empire Radar is in both menus and sparkles',()=>{
+  assert.match(read('assets/js/site-tabs.js'),/\['Empire Radar','\/radar\.html','learn'\]/);
+  assert.match(read('assets/js/site-tabs.js'),/if \(href === '\/radar\.html'\) link\.classList\.add\('is-sparkle'\);/);
+  assert.match(read('experience/index.html'),/<a class="tk-sparkle" href="\/radar\.html">Empire Radar<\/a>/);
+  const html=read('radar.html');assert.ok(html.includes('/api/radar'));
+  const vm=require('node:vm');for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))assert.doesNotThrow(()=>new vm.Script(m[1]));
+});

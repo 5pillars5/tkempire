@@ -1,4 +1,4 @@
-name: EAI scanner, Smart Money and Coinbase live trader
+name: EAI scanner, Smart Money, Radar and Coinbase live trader
 on:
   pull_request:
     paths:
@@ -9,9 +9,13 @@ on:
       - 'tests/eai-setup-alerts.test.js'
       - 'ops/smart-money-v1/**'
       - 'ops/coinbase-live-v1/**'
+      - 'ops/radar-v1/**'
+      - 'lib/radar-core.js'
       - 'api/smart-money.js'
       - 'tests/smart-money.test.js'
       - 'tests/coinbase-live.test.js'
+      - 'tests/radar.test.js'
+      - 'api/radar.js'
       - '.github/workflows/eai-setup-alerts.yml'
   push:
     branches: [main]
@@ -19,6 +23,8 @@ on:
       - 'ops/eai-setup-alerts-v1/**'
       - 'ops/smart-money-v1/**'
       - 'ops/coinbase-live-v1/**'
+      - 'ops/radar-v1/**'
+      - 'lib/radar-core.js'
       - 'assets/js/eai-setups.js'
       - '.github/workflows/eai-setup-alerts.yml'
   schedule:
@@ -44,8 +50,9 @@ jobs:
           node --check ops/eai-setup-alerts-v1/loop.js
           node --check ops/smart-money-v1/watch.js
           node --check ops/coinbase-live-v1/index.js
+          node --check ops/radar-v1/watch.js
           node --check api/eai-scanner.js
-          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js tests/smart-money.test.js tests/coinbase-live.test.js
+          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js tests/smart-money.test.js tests/coinbase-live.test.js tests/radar.test.js
   scan:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -69,6 +76,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           EAI_SETUP_ALERTS_ENABLED: ${{ vars.EAI_SETUP_ALERTS_ENABLED }}
           SMART_MONEY_ALERTS_ENABLED: ${{ vars.SMART_MONEY_ALERTS_ENABLED }}
+          RADAR_ALERTS_ENABLED: ${{ vars.RADAR_ALERTS_ENABLED }}
           LIVE_TRADING_ENABLED: ${{ vars.LIVE_TRADING_ENABLED }}
           LIVE_TRADE_USD: ${{ vars.LIVE_TRADE_USD }}
           COINBASE_API_KEY_NAME: ${{ secrets.COINBASE_API_KEY_NAME }}

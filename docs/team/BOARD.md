@@ -15,6 +15,15 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 
 ---
 
+## 2026-12-10 · Empire Radar: prediction-market intelligence (Claude)
+- **Ask (Colby):** "ears everywhere". See money-moving events before they move, including wallets that bet early; make it beautiful; build a dataset worth something later.
+- **`/radar.html`** (sparkling menu link). Animated radar scope: blips are markets, closer means hotter, pulsing rings mark flagged bets. Live leads feed (🆕 fresh wallet, 🎯 proven winner, 🐋 whale), six sector tiles (Fed, Economy, Tariffs, War & oil, Crypto, Weather) each with "what it moves", and a board of market cards with odds rings, 24h sparklines, 1h/24h changes and big-bet flow.
+- **`/api/radar`**: live from public Polymarket APIs (Gamma events by tag, Data API v2 trades/user-stats/prices-history), cached 2 min. Logic is in `lib/radar-core.js`. Data contract verified via `.github/workflows/radar-probe.yml`.
+- **Dataset** (`ops/radar-v1/watch.js`, heartbeat): every flagged bet is archived forever in `data/radar-v1/history/`, scored 24h later (did the odds move the bettor's way, in points), plus hourly odds snapshots in `data/radar-v1/snapshots/`.
+- **Telegram:** fresh/proven-winner bets ≥ $25K in TK style. **Off** until `RADAR_ALERTS_ENABLED=true`.
+- Leads, not signals. No trading hooks, no performance claims until the 24h follow-ups accumulate.
+
+
 ## 2026-12-09 · Coinbase live trader — real money, spot, B+ only (Claude)
 - **Approval:** Colby explicitly approved live trading on his Coinbase spot account (2026-12-09, in chat): S+/B+ setups, **$50 per trade, 1x**. Spot can't short, so only **B+ buys** trade. Ships **off**; he switches it on.
 - **How:** inside the 5-min heartbeat. A fresh B+ (confirmed within 15 min, price not already halfway to TP1) triggers a $50 market buy on `{COIN}-USD`. Then three Coinbase-native bracket sells (⅓ each at TP1/TP2/TP3, all with the setup stop) are placed, so exits work even if GitHub is down. Remaining size is sold at the 60-candle time limit.
