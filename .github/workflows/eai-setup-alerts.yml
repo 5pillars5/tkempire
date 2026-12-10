@@ -17,6 +17,7 @@ on:
       - 'tests/radar.test.js'
       - 'tests/radar-watch.test.js'
       - 'tests/radar-outcome-integrity.test.js'
+      - 'tests/radar-phase3-invocation.test.cjs'
       - 'api/radar.js'
       - '.github/workflows/eai-setup-alerts.yml'
   push:
@@ -36,15 +37,23 @@ permissions:
   contents: read
 jobs:
   verify:
+    outputs:
+      release_only: ${{ steps.handover.outputs.release_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          # Compare actual push endpoints, including squash/merge/multi-commit pushes.
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '1' }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
+      - name: Identify one-time migration-only release push
+        id: handover
+        if: github.event_name == 'push'
+        run: node ops/radar-v1/phase3-handover.cjs
       - name: Syntax and deterministic tests
         run: |
           node --check ops/eai-setup-alerts-v1/core.js
@@ -54,14 +63,16 @@ jobs:
           node --check ops/coinbase-live-v1/index.js
           node --check ops/radar-v1/watch.js
           node --check ops/radar-v1/outcome-integrity.js
+          node --check ops/radar-v1/phase3-migration.cjs
+          node --check ops/radar-v1/phase3-handover.cjs
           node --check api/eai-scanner.js
-          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js tests/smart-money.test.js tests/coinbase-live.test.js tests/radar.test.js tests/radar-watch.test.js tests/radar-outcome-integrity.test.js
+          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js tests/smart-money.test.js tests/coinbase-live.test.js tests/radar.test.js tests/radar-watch.test.js tests/radar-outcome-integrity.test.js tests/radar-phase3-invocation.test.cjs
       - name: Full offline Node regression suite (Radar review only)
-        if: github.event_name == 'pull_request' && github.head_ref == 'radar-outcome-integrity-review-20261210'
+        if: github.event_name == 'pull_request' && (github.head_ref == 'radar-outcome-integrity-review-20261210' || github.head_ref == 'radar-phase3-single-writer-review-20261210')
         run: node --test tests/*.test.js tests/*.test.cjs
   scan:
     needs: verify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.verify.outputs.release_only != 'true'
     concurrency:
       group: eai-setup-alerts-singlewriter
       cancel-in-progress: false
@@ -90,3 +101,13 @@ jobs:
           EAI_SETUP_TELEGRAM_BOT_TOKEN: ${{ secrets.EAI_SETUP_TELEGRAM_BOT_TOKEN }}
           EAI_SETUP_TELEGRAM_CHAT_ID: ${{ secrets.EAI_SETUP_TELEGRAM_CHAT_ID }}
         run: node ops/eai-setup-alerts-v1/loop.js
+      # Existing locked job only, after normal loop and successor dispatch.
+      # Separately authorize a future workflow-local run number and exact runner blob before it queues.
+      - name: Radar Phase 3 authorized one-time archive migration
+        if: success() && github.run_attempt == 1 && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.RADAR_PHASE3_APPROVED_RUN_NUMBER == format('{0}', github.run_number) && vars.RADAR_PHASE3_APPROVED_RUNNER_BLOB != ''
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RADAR_PHASE3_APPROVED_RUN_NUMBER: ${{ vars.RADAR_PHASE3_APPROVED_RUN_NUMBER }}
+          RADAR_PHASE3_APPROVED_RUNNER_BLOB: ${{ vars.RADAR_PHASE3_APPROVED_RUNNER_BLOB }}
+        run: node ops/radar-v1/phase3-migration.cjs --apply
