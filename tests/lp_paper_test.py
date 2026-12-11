@@ -1,0 +1,73 @@
+"""Offline tests for ops/lp-paper-v1/lp_paper.py (no network, no web3 needed)."""
+import math, os, sys, unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ops", "lp-paper-v1"))
+import lp_paper as lp  # noqa: E402
+
+EURC_USDC = [{"symbol": "EURC", "decimals": 6}, {"symbol": "USDC", "decimals": 6}]
+USDC_EURC = [{"symbol": "USDC", "decimals": 6}, {"symbol": "EURC", "decimals": 6}]
+
+
+def sqrt_for(p):
+    return int(math.sqrt(p) * 2 ** 96)
+
+
+def snap(ts, p, fg0=0, fg1=0, rg=0, liq=10 ** 15, sliq=10 ** 15, aero_usd=1.0):
+    return dict(ts=ts, sqrt=sqrt_for(p), fg0=fg0, fg1=fg1, rg=rg, liq=liq, sliq=sliq, aero_usd=aero_usd)
+
+
+class LPPaperTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = dict(lp.CONFIG)
+
+    def entry_value(self, tokens, p):
+        st = lp.new_state(tokens, snap(0, p), self.cfg)
+        m = st["fee"]
+        a0, a1 = lp.amounts(m["L"], p, m["pa"], m["pb"])
+        return lp.usd_value(st, a0, a1, p)
+
+    def test_entry_value_matches_capital_both_token_orders(self):
+        self.assertAlmostEqual(self.entry_value(EURC_USDC, 1.17), 1000.0, places=6)
+        self.assertAlmostEqual(self.entry_value(USDC_EURC, 1 / 1.17), 1000.0, places=6)
+
+    def test_fee_and_reward_accrual_with_dilution(self):
+        st = lp.new_state(EURC_USDC, snap(0, 1.17), self.cfg)
+        L, liq = st["fee"]["L"], 10 ** 15
+        # 5 USDC of fees and 1 AERO of rewards paid to the real pool's liquidity
+        s2 = snap(3600, 1.17, fg1=5_000_000 * lp.Q128 // liq, rg=10 ** 18 * lp.Q128 // liq)
+        lp.tick(st, s2, self.cfg)
+        expected_share = L / (liq + L)
+        self.assertAlmostEqual(st["fee"]["earned_usd"] / (5 * expected_share), 1.0, places=6)
+        self.assertAlmostEqual(st["reward"]["aero"] / expected_share, 1.0, places=6)
+
+    def test_no_earnings_out_of_range(self):
+        st = lp.new_state(EURC_USDC, snap(0, 1.17), self.cfg)
+        lp.tick(st, snap(3600, 1.17 * 1.05, fg1=10 ** 40, rg=10 ** 40), self.cfg)
+        self.assertEqual(st["fee"]["earned_usd"], 0.0)
+        self.assertEqual(st["reward"]["aero"], 0.0)
+
+    def test_counter_wraparound(self):
+        self.assertEqual(lp.growth_delta(5, lp.U256 - 5), 10)
+
+    def test_recentre_after_six_hours_out_of_range(self):
+        st = lp.new_state(EURC_USDC, snap(0, 1.17), self.cfg)
+        p_out = 1.17 * 1.03
+        for h in range(1, 6):
+            lp.tick(st, snap(3600 * h, p_out), self.cfg)
+        self.assertEqual(st["fee"]["rebalances"], 0)
+        for h in range(6, 9):
+            lp.tick(st, snap(3600 * h, p_out), self.cfg)
+        m = st["fee"]
+        self.assertEqual(m["rebalances"], 1)
+        self.assertTrue(m["pa"] < p_out < m["pb"])
+        self.assertGreater(m["costs_usd"], 0)
+
+    def test_paper_only_no_signing_code(self):
+        with open(lp.__file__) as fh:
+            src = fh.read()
+        for banned in ("private_key", "sign_transaction", "send_raw_transaction", "build_transaction"):
+            self.assertNotIn(banned, src)
+
+
+if __name__ == "__main__":
+    unittest.main()

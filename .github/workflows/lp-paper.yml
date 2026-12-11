@@ -1,0 +1,69 @@
+name: LP paper tracker (EURC/USDC, read-only)
+# PAPER ONLY. Reads the Aerodrome Slipstream EURC/USDC pool on Base and simulates a
+# $1,000 liquidity position. No keys, no transactions. State lives on the
+# `lp-paper-data` branch (Vercel deploys disabled for it) so main isn't churned.
+on:
+  pull_request:
+    paths:
+      - 'ops/lp-paper-v1/**'
+      - 'tests/lp_paper_test.py'
+      - '.github/workflows/lp-paper.yml'
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Offline math tests
+        run: python3 tests/lp_paper_test.py -v
+  track:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: lp-paper-singlewriter
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install web3
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet 'web3>=7,<8'
+      - name: Load state from lp-paper-data branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          REMOTE="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$REMOTE" lp-paper-data >/dev/null 2>&1; then
+            git clone --quiet --depth 1 --branch lp-paper-data "$REMOTE" state
+          else
+            mkdir state && git -C state init -q -b lp-paper-data && git -C state remote add origin "$REMOTE"
+          fi
+      - name: Tick (read pool, update simulated position)
+        env:
+          LP_STATE_DIR: ${{ github.workspace }}/state
+          BASE_RPC: ${{ secrets.BASE_RPC }}
+        run: |
+          [ -n "$BASE_RPC" ] || unset BASE_RPC
+          .venv/bin/python ops/lp-paper-v1/lp_paper.py
+          .venv/bin/python ops/lp-paper-v1/lp_paper.py --report | tee state/REPORT.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Save state
+        run: |
+          cd state
+          git config user.name "lp-paper-bot"
+          git config user.email "lp-paper-bot@users.noreply.github.com"
+          git add lp_state.json lp_log.csv REPORT.txt
+          git commit -q -m "LP paper tick" || exit 0
+          git push -q origin HEAD:lp-paper-data
