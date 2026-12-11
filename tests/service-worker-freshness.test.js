@@ -13,13 +13,13 @@ function makeWorker({network,existingCaches=[]}){
     return {addAll:async()=>{},put:async(req,res)=>{m.set(typeof req==='string'?req:req.url,res)},match:async req=>m.get(typeof req==='string'?req:req.url)};};
   const caches={open:async n=>store(n),keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n),
     match:async req=>{const u=typeof req==='string'?new URL(req,ORIGIN).href:req.url;for(const m of stores.values())if(m.has(u))return m.get(u);}};
-  const handlers={},navigated=[];
+  const handlers={},navigated=[],claimed=[];
   const windows=[{url:ORIGIN+'/results.html',navigate:async u=>{navigated.push(u)}}];
   const self={location:{origin:ORIGIN},addEventListener:(t,f)=>{handlers[t]=f},skipWaiting(){},
-    clients:{claim:async()=>{},matchAll:async()=>windows},registration:{showNotification(){}}};
+    clients:{claim:async()=>{claimed.push(true)},matchAll:async()=>windows},registration:{showNotification(){}}};
   const ctx={self,caches,fetch:network,URL,Response:class{constructor(b,o){this.body=b;Object.assign(this,o)}static error(){return {error:true}}},clients:self.clients,console};
   vm.runInNewContext(src,ctx);
-  return {handlers,stores,navigated,
+  return {handlers,stores,navigated,claimed,
     async request(p,dest='script',mode='no-cors'){let out;handlers.fetch({request:{method:'GET',url:ORIGIN+p,destination:dest,mode},respondWith:x=>{out=x}});return out&&await out;},
     async activate(){let w;handlers.activate({waitUntil:x=>{w=x}});await w;}};
 }
@@ -27,7 +27,7 @@ const res=(body)=>({status:200,type:'basic',body,clone(){return res(body)}});
 
 test('service worker parses and uses a new cache version',()=>{
   assert.doesNotThrow(()=>new vm.Script(src));
-  assert.match(src,/const CACHE = 'tkempire-v8'/);
+  assert.match(src,/const CACHE = 'tkempire-v9'/);
 });
 
 test('a redeployed script reaches the visitor on the next request, not a stale cached copy',async()=>{
@@ -48,11 +48,17 @@ test('scripts fall back to the cached copy only when offline',async()=>{
   assert.equal((await sw.request('/assets/js/site-tabs.js?v=11')).body,'v1');
 });
 
-test('upgrading from an older worker deletes stale caches and reloads open tabs once',async()=>{
-  const sw=makeWorker({network:async()=>res('x'),existingCaches:['tkempire-v7']});
+test('upgrading deletes only old TK Empire caches and never reloads open tabs',async()=>{
+  const sw=makeWorker({network:async()=>res('x'),existingCaches:['tkempire-v7','tkempire-v8','tkempire-v9','unrelated-cache']});
   await sw.activate();
   assert.equal(sw.stores.has('tkempire-v7'),false);
-  assert.deepEqual(sw.navigated,[ORIGIN+'/results.html']);
+  assert.equal(sw.stores.has('tkempire-v8'),false);
+  assert.equal(sw.stores.has('tkempire-v9'),true);
+  assert.equal(sw.stores.has('unrelated-cache'),true);
+  assert.deepEqual(sw.navigated,[]);
+  assert.equal(sw.claimed.length,1);
+  await sw.activate();
+  assert.deepEqual(sw.navigated,[]);
 });
 
 test('a first-ever install does not reload anyone',async()=>{

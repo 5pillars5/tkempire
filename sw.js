@@ -1,8 +1,8 @@
-// TK Empire Service Worker v8
+// TK Empire Service Worker v9
 // Freshness rule: pages, data, scripts and styles always come from the network first,
 // so every deploy reaches visitors automatically. The cache is only an offline fallback.
 // Images and fonts (which rarely change) are served cache-first for speed.
-const CACHE = 'tkempire-v8';
+const CACHE = 'tkempire-v9';
 
 const STATIC_ASSETS = [
   '/',
@@ -30,17 +30,11 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    const stale = keys.filter(key => key !== CACHE);
+    const stale = keys.filter(key => key.startsWith('tkempire-') && key !== CACHE);
     await Promise.all(stale.map(key => caches.delete(key)));
     await self.clients.claim();
-    // Upgrading from an older worker that served stale scripts: reload open tabs once
-    // so visitors see the current site without having to refresh themselves.
-    if (stale.some(key => key.startsWith('tkempire-'))) {
-      const windows = await self.clients.matchAll({ type: 'window' });
-      for (const client of windows) {
-        try { await client.navigate(client.url); } catch (e) {}
-      }
-    }
+    // Never navigate an open tab during activation. Network-first requests obtain
+    // new resources without interrupting reading, scroll position, or form input.
   })());
 });
 
