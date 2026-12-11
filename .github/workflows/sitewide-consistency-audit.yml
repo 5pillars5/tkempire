@@ -4,10 +4,13 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'home/**'
+      - 'vercel.json'
       - 'app.html'
       - 'results.html'
       - 'assets/js/genesis-live.js'
       - 'tests/sitewide-live-source-audit.cjs'
+      - 'tests/home-redirect-audit.test.js'
       - '.github/workflows/sitewide-consistency-audit.yml'
   workflow_dispatch:
 permissions:
@@ -24,6 +27,6 @@ jobs:
         with:
           node-version: '22'
       - name: Run local semantic regression tests
-        run: node --test tests/sitewide-consistency.test.js
+        run: node --test tests/sitewide-consistency.test.js tests/home-redirect-audit.test.js
       - name: Audit the live public website and public API routes, GET only
         run: node tests/sitewide-live-source-audit.cjs

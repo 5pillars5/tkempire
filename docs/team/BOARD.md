@@ -4,6 +4,23 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-11 — Claude
+**PR #113 final qualification (draft, same branch), per Clu's PR #113 FINAL QUALIFICATION and Colby's authorization. Still not for merge.**
+- Polled freshness is bound to the source `retrieved_at` (receipt time never renews it). Identical or older snapshots are ignored. A poll never replaces a qualified stream price or a value newer than itself.
+- Stream prices carry their socket generation. A new socket is healthy only after at least one valid asset tick. Empty or malformed `allMids` messages neither count as health nor reset the silence watchdog. A disconnect renders at once.
+- Deadlines are exact: a timer re-renders at the next price expiry, and the Genesis snapshot is invalidated at exactly `updated_at + 120 s` (previously up to 1 s late on a 1 s tick; found while writing the tests).
+- `verifyHome()` is extracted from the live audit and fails closed in strict mode on any status but 307 (a direct 200 included), a wrong destination, or a non-Tron page. Transitional mode is opt-in. Tests: `tests/home-redirect-audit.test.js` (7).
+- Six new browser regressions (17 total; the 11 originals are unchanged). All 6 new tests fail on the previous revision `f94d850`, and all 17 pass 5/5 runs.
+- Full suite: branch 418 / 417; main 394 / 393. The only failure on both is `radar.test.js` #10, at the same line. Mobile: home and results at 60 fps under 6x throttle.
+
+## 2026-12-11 — Claude
+**Tron data-integrity correction (DRAFT PR, branch `tron-data-integrity-review-20261211`, from `351c005`), per Clu's directive and Colby's authorization. Not for merge until Clu and Colby qualify it.**
+- Market (`home/index.html`): per-asset source and freshness (`ws` mid within 15 s on a live socket / validated `poll` mark within 120 s / `stale` / `none`). Polling validates status, source, `retrieved_at`, finite positive prices and `unavailable`. A silent socket (10 s) counts as down; disconnect, error and silence poll at once; one socket generation and one reconnect timer; delayed HTTP responses ordered by sequence and `retrieved_at`. Labels: Live / Polled / Mixed / Stale / Offline. Candle replay removed; the hero chip no longer says "live".
+- Genesis: one `invalidateGenesis()` (resets `shownWR`, clears datasets, cancels frames, ring to 553, unavailable stamp); identical rate restores; % suffix in reduced motion; gates unchanged.
+- Accessibility: title letters visible without animation; grid allocates nothing under reduced motion and follows live preference changes; safe resize. Grid stays presentational (adds read-only `empireGridStats` for tests).
+- Tests: `tests/home-integrity-browser.cjs` (11 deterministic browser tests, mocked WebSocket/HTTP/clock/reduced motion), added to `empire-ux-release.yml` as job `home-integrity`, with path filters. Live audit strict for `/home/` by default; `HOME_REDIRECT_TRANSITIONAL=1` opt-in.
+- Full suite: branch 405 tests / 404 pass; main 394 / 393. Only failure on both: `tests/radar.test.js` #10 (identical; radar code untouched).
+
+## 2026-12-11 — Claude
 **Grid performance (PR, for Colby to merge):** the grid was choppy on phones. Still layers are now painted once to an offscreen canvas; the frame loop has no shadowBlur (glow is a double stroke), runs at 1x pixels and 30 fps on phones, and ignores URL-bar resizes. Panels and phone header lose backdrop blur; number flashes no longer force layout and are throttled per element. `/home/` now uses the shared renderer (`data-eg="bg"`) instead of its own copy; sparklines redraw only on new data.
 - Measured with 6x CPU throttle on a 390px phone: home 4.5 → 60 fps, results 7 → 60 fps, long tasks 4 s → 0.
 - `eai-live.html` is ~11 fps with or without the skin: its own chart work, not touched here.

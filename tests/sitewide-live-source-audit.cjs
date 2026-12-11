@@ -5,6 +5,34 @@ const pages=['/','/app.html','/dashboard.html','/genesis-signals.html','/results
 const apis=['/api/health','/api/genesis/status','/api/genesis/signals','/api/genesis/trade-history?page=1','/api/genesis/closed-trades','/api/smart-money-signals','/api/smart-money-watch','/api/smart-money-flow','/api/smart-money-history','/api/smart-money-legacy-history'];
 const okCode=new Set([200,400,401,403,404,405,502,503]);
 const errs=[];
+// Homepage check. Strict (default): '/' must answer exactly HTTP 307 to /home/index.html, and that page
+// must be the Tron homepage. Any other status (a direct 200 included), destination or redirect code fails.
+// Transitional (HOME_REDIRECT_TRANSITIONAL=1): also accepts 307 to the previous /experience/ homepage
+// or a direct 200, for a release that is still rolling out.
+const HOME_STRICT='/home/index.html',HOME_PREVIOUS='/experience/index.html';
+async function verifyHome({fetchFn,base,options={},transitional=false}){
+ const mode=transitional?'(transitional)':'(strict)';
+ const first=await fetchFn(base+'/',{...options,redirect:'manual'});
+ const cancel=async()=>{try{if(first.body&&first.body.cancel)await first.body.cancel()}catch{}};
+ if(first.status!==307){
+  if(transitional&&first.status===200)return {errors:[],response:first,dest:'/',mode};
+  await cancel();return {errors:['UNEXPECTED_HOME_STATUS_'+first.status],mode};
+ }
+ const location=first.headers.get('location');
+ const allowed=transitional?[HOME_STRICT,HOME_PREVIOUS]:[HOME_STRICT];
+ let resolved=null;try{resolved=location?new URL(location,base+'/').href:null}catch{}
+ const dest=resolved&&allowed.find(h=>resolved===base+h);
+ await cancel();
+ if(!dest)return {errors:['UNEXPECTED_HOME_REDIRECT'],mode};
+ const response=await fetchFn(base+dest,options);
+ if(dest===HOME_STRICT){
+  if(response.status!==200)return {errors:['HOME_PAGE_HTTP_'+response.status],mode};
+  const page=await response.clone().text();
+  if(!/<html[^>]*data-eg="bg"/.test(page)||!/<title>TK Empire<\/title>/.test(page)||!/\/assets\/js\/empire-grid\.js\?v=\d+/.test(page))return {errors:['HOME_PAGE_NOT_TRON_HOMEPAGE'],mode};
+ }
+ return {errors:[],response,dest,mode};
+}
+module.exports={verifyHome,HOME_STRICT,HOME_PREVIOUS};
 const age=v=>{if(typeof v!=='string')return null;const n=Date.parse(v);return Number.isFinite(n)?Math.round((Date.now()-n)/1000):null};
 async function req(path,method='GET'){
  const url=BASE+path;
@@ -12,20 +40,10 @@ async function req(path,method='GET'){
    const options={method,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(14000),headers:{Accept:'application/json, text/html'}};
    let r;
    if(path==='/'&&method==='GET'){
-     // Production's configured homepage redirect is the only permitted redirect.
-     const first=await fetch(url,{...options,redirect:'manual'});
-     if(first.status===307){
-       const location=first.headers.get('location');
-       // '/home/index.html' is the Tron homepage; '/experience/index.html' stays allowed until that deploy is live.
-       const homes=['/home/index.html','/experience/index.html'];
-       const dest=location&&homes.find(h=>new URL(location,url).href===BASE+h);
-       if(!dest){
-         errs.push('UNEXPECTED_HOME_REDIRECT');return;
-       }
-       if(first.body)await first.body.cancel();
-       r=await fetch(BASE+dest,options);
-       console.log('HOME_REDIRECT_VERIFIED',dest);
-     }else r=first;
+     const home=await verifyHome({fetchFn:fetch,base:BASE,options,transitional:process.env.HOME_REDIRECT_TRANSITIONAL==='1'});
+     if(home.errors.length){errs.push(...home.errors);return}
+     console.log('HOME_REDIRECT_VERIFIED',home.dest,home.mode);
+     r=home.response;
    }else r=await fetch(url,options);
    const contentType=(r.headers.get('content-type')||'').split(';')[0];
    if(!okCode.has(r.status))errs.push('UNEXPECTED_HTTP_'+path+'_'+r.status);
@@ -60,7 +78,7 @@ async function req(path,method='GET'){
    }
  }catch(e){console.log('AUDIT_UNAVAILABLE',path,String(e.message||e).slice(0,120));errs.push('UNAVAILABLE_'+path)}
 }
-(async()=>{
+if(require.main===module)(async()=>{
  for(const path of pages)await req(path);
  for(const path of apis)await req(path);
  console.log('AUDIT_FINISHED pages='+pages.length+' apis='+apis.length+' errors='+errs.join('|'));
