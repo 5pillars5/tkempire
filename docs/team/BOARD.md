@@ -51,6 +51,9 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 
 
 ## 2026-12-10 — Claude
+**LP paper tracker follow-up (PR, for Colby to merge):** reward mode now values AERO in USD at each tick using the Slipstream AERO/USDC pool (`0xbe00…66a4c1`). Fails closed: if the price read fails, AERO is counted but not valued. First live run of #109 succeeded (pool read, both modes opened, state on `lp-paper-data`).
+
+## 2026-12-10 — Claude
 **LP paper tracker (PR, for Colby to merge):** `ops/lp-paper-v1/lp_paper.py` simulates a $1,000 EURC/USDC liquidity position on Aerodrome Slipstream (Base), in fee mode and reward mode side by side, and reports against the 3.9% Coinbase USDC baseline.
 - Context: grid-bot backtests (BTC 2022–26; FX/gold 2013–21) did not beat stablecoin yield, so Colby chose to paper-test LP first. See the Empire Engine project doc `grid-engine-spec.md` v0.6.
 - Paper only: read-only RPC, no keys, no transactions. Runs every 10 min via `.github/workflows/lp-paper.yml`; state is on the `lp-paper-data` branch (Vercel deploys disabled for it in `vercel.json`).

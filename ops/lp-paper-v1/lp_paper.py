@@ -33,7 +33,8 @@ CONFIG = {
     "swap_cost_pct": 0.0005,     # cost to swap ~half the position on re-centre
     "gas_usd": 0.05,             # gas per re-centre on Base
     "compound_every_h": 168,     # fold earnings back into the position weekly
-    "aero_usdc_pool": "",        # optional: Slipstream AERO/USDC pool to price AERO
+    # Aerodrome Slipstream AERO/USDC (~$1.4M liquidity) - prices AERO rewards in USD
+    "aero_usdc_pool": "0xbe00ff35af70e8415d0eb605a286d8a45466a4c1",
     "baseline_apy": 0.039,       # Coinbase One USDC rate
 }
 HERE = os.environ.get("LP_STATE_DIR") or os.path.dirname(os.path.abspath(__file__))

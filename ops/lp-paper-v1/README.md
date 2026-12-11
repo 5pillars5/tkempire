@@ -5,8 +5,9 @@ EURC/USDC pool on Base (`0xe846373c1a92b167b4e9cd5d8e4d6b1db9e90ec7`), ±1.5% ra
 Read-only RPC calls; no keys; no transactions.
 
 - **Fee mode** (unstaked): fees = Δ feeGrowthGlobal × L, scaled for the dilution our L would cause.
-- **Reward mode** (staked): AERO = Δ rewardGrowthGlobal × L, same scaling. Reported in AERO units
-  (USD only if `aero_usdc_pool` is configured).
+- **Reward mode** (staked): AERO = Δ rewardGrowthGlobal × L, same scaling. Each tick's AERO is valued
+  at that tick's price from the Slipstream AERO/USDC pool (`0xbe00…66a4c1`); if the read fails, the
+  AERO is still counted but gets no USD value (fail closed).
 - Re-centres after 6h out of range (0.05% swap cost + $0.05 gas); compounds weekly.
 
 Runs every 10 min via `.github/workflows/lp-paper.yml`. State, log and latest report are on the
