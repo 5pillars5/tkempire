@@ -26,6 +26,7 @@ footer{padding:32px 0;color:#66667d;font-size:10px}.footer{display:flex;justify-
 @media(max-width:900px){.status-grid{grid-template-columns:1fr 1fr}.research-grid{grid-template-columns:1fr}.thoughts{height:340px}}@media(max-width:600px){.status-grid{grid-template-columns:1fr}.obs{grid-template-columns:58px 1fr}.obs-right{grid-column:2;text-align:left}.footer{flex-direction:column}}
 </style>
 <link rel="stylesheet" href="/assets/css/empire-unified.css?v=3">
+<link rel="stylesheet" href="/assets/css/empire-grid.css?v=1">
 </head>
 <body>
 <nav></nav>
@@ -183,7 +184,8 @@ function renderExternal(){
 loadThoughts();loadWeights();loadExternal();
 setInterval(loadThoughts,5000);setInterval(loadWeights,30000);setInterval(loadExternal,60000);
 </script>
-<script src="/assets/js/site-tabs.js?v=11" defer></script>
+<script src="/assets/js/site-tabs.js?v=13" defer></script>
 <script src="/assets/js/empire-unified.js?v=5" defer></script>
+<script src="/assets/js/empire-grid.js?v=1" defer></script>
 </body>
 </html>

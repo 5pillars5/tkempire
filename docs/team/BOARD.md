@@ -4,6 +4,13 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-11 — Claude
+**Grid skin on every page (same PR as the Tron homepage, for Colby to merge):** `assets/css/empire-grid.css` + `assets/js/empire-grid.js`, loaded last on all 22 pages.
+- Living Tron background (grid, perspective floor, light cycles; touch spawns cycles), Orbitron neon headings, glass panels with glow edges and scan-sweep, button sweep, scroll reveal, page wipe between internal pages.
+- Any number that changes on a page flashes green/red (up/down) and its card pulses; the change also sends a light cycle across the grid.
+- Presentational only: tags existing elements with classes, never fetches or writes page text (enforced in `tests/empire-grid-skin.test.js`). Reduced-motion users get a still grid.
+- Shared nav "Home" now goes to `/`. `site-tabs.js` cache key bumped to v=13 (tests and production check scripts updated).
+
+## 2026-12-11 — Claude
 **Tron homepage (PR, for Colby to merge):** new `/home/index.html` becomes the root (`vercel.json` redirect `/` → `/home/index.html`; `/experience/` stays reachable as "Overview" in the menu). One screen of copy, everything else behind a single MENU that links all 20 site-map pages.
 - Canvas Tron grid with light cycles; touch spawns cycles, and every live price tick spawns one in green/red.
 - BTC/ETH/SOL cards stream from Hyperliquid `allMids` WebSocket, seeded with `/api/eai-candles` 15m closes; 24h change from `/api/eai-market`. 15-asset marquee.
