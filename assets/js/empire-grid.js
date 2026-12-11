@@ -5,7 +5,8 @@
   'use strict';
   if (window.__egLoaded) return; window.__egLoaded = true;
   var doc = document, root = doc.documentElement;
-  var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var MQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var RM = !!(MQ && MQ.matches);
   if (root.getAttribute('data-eg') !== 'bg') root.classList.add('eg');
 
   /* ---------- background canvas ----------
@@ -41,19 +42,21 @@
     lx.beginPath(); lx.moveTo(0, h); lx.lineTo(W, h); lx.stroke(); lx.shadowBlur = 0;
   }
   function size() {
-    DPR = Math.min(window.devicePixelRatio || 1, LOW ? 1 : 1.5); W = innerWidth; H = innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, LOW ? 1 : 1.5); W = Math.max(1, innerWidth); H = Math.max(1, innerHeight);
     cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); paintLayer(); if (!running) frame(performance.now(), true);
   }
   function cap() { return LOW ? 6 : Math.max(8, Math.min(22, W / 60)); }
   function spawn(x, y, col, n) {
+    if (RM) return;
     for (var k = 0; k < (n || 1); k++) {
       if (cycles.length >= cap()) cycles.shift();
       var gx = Math.round(x / CELL) * CELL, gy = Math.round(y / CELL) * CELL, d = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.random() * 4 | 0];
       cycles.push({ x: gx, y: gy, dx: d[0], dy: d[1], sp: (2 + Math.random() * 2.2) * (LOW ? 2 : 1), tr: [[gx, gy]], col: col || 'cy', life: (300 + Math.random() * 300) / (LOW ? 2 : 1) });
     }
   }
-  window.empireGridPoke = function (x, y, col, n) { ripples.push({ x: x, y: y, r: 0, col: col || 'cy' }); spawn(x, y, col, n || 2); };
+  window.empireGridPoke = function (x, y, col, n) { if (RM) return; ripples.push({ x: x, y: y, r: 0, col: col || 'cy' }); spawn(x, y, col, n || 2); };
   window.empireGridSpawn = spawn;
+  window.empireGridStats = function () { return { cycles: cycles.length, ripples: ripples.length, running: running }; }; // read-only, for tests
   function line(pts, x, y, rgb, a) {
     cx.beginPath(); cx.moveTo(pts[0][0], pts[0][1]); for (var p = 1; p < pts.length; p++) cx.lineTo(pts[p][0], pts[p][1]); cx.lineTo(x, y);
     cx.strokeStyle = 'rgba(' + rgb + ',' + (.14 * a) + ')'; cx.lineWidth = 6; cx.stroke();      // soft glow
@@ -85,7 +88,7 @@
       cx.fillStyle = 'rgba(255,255,255,' + a + ')'; cx.fillRect(c.x - 1.5, c.y - 1.5, 3, 3);
     }
     cycles = cycles.filter(function (c) { return c.life > 0; });
-    if (cycles.length < (LOW ? 3 : 5)) spawn(Math.random() * W, Math.random() * h, Math.random() < .25 ? 'gold' : 'cy');
+    if (!RM && cycles.length < (LOW ? 3 : 5)) spawn(Math.random() * W, Math.random() * h, Math.random() < .25 ? 'gold' : 'cy');
     for (var r = 0; r < ripples.length; r++) {
       var q = ripples[r]; if (!once) q.r += (q.soft ? 2 : 4) * step;
       var al = Math.max(0, 1 - q.r / (q.soft ? 60 : 200));
@@ -93,6 +96,12 @@
     }
     ripples = ripples.filter(function (q) { return q.r < (q.soft ? 60 : 200); });
   }
+  function onMotion(e) {
+    RM = !!e.matches;
+    if (RM) { cycles = []; ripples = []; frame(performance.now(), true); }
+    else { for (var i = 0; i < (W < 600 ? 3 : 7); i++) spawn(Math.random() * W, Math.random() * hz(), i % 3 ? 'cy' : 'gold'); go(); }
+  }
+  if (MQ) { if (MQ.addEventListener) MQ.addEventListener('change', onMotion); else if (MQ.addListener) MQ.addListener(onMotion); }
   function go() { if (!running && !RM && !doc.hidden) { running = true; requestAnimationFrame(frame); } }
   doc.addEventListener('visibilitychange', go);
 
@@ -162,7 +171,7 @@
     addEventListener('scroll', function () { sy = scrollY; }, { passive: true });
     for (var i = 0; i < (W < 600 ? 3 : 7); i++) spawn(Math.random() * W, Math.random() * hz(), i % 3 ? 'cy' : 'gold');
     addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('a,button,input,select,textarea,label,canvas,summary')) return; window.empireGridPoke(e.clientX, e.clientY, 'gold', 3); });
-    var lm = 0; if (!LOW) addEventListener('pointermove', function (e) { var n = performance.now(); if (n - lm > 100) { lm = n; ripples.push({ x: e.clientX, y: e.clientY, r: 0, col: 'cy', soft: 1 }); } }, { passive: true });
+    var lm = 0; if (!LOW) addEventListener('pointermove', function (e) { var n = performance.now(); if (!RM && n - lm > 100) { lm = n; ripples.push({ x: e.clientX, y: e.clientY, r: 0, col: 'cy', soft: 1 }); } }, { passive: true });
     if (BG_ONLY) return;
     var h1 = doc.querySelector('main h1, h1'); if (h1) h1.classList.add('eg-boot');
     tag(); prime();

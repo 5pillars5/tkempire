@@ -16,15 +16,20 @@ async function req(path,method='GET'){
      const first=await fetch(url,{...options,redirect:'manual'});
      if(first.status===307){
        const location=first.headers.get('location');
-       // '/home/index.html' is the Tron homepage; '/experience/index.html' stays allowed until that deploy is live.
-       const homes=['/home/index.html','/experience/index.html'];
+       // Strict by default: production must send / to the Tron homepage and serve that page.
+       // HOME_REDIRECT_TRANSITIONAL=1 also accepts the previous homepage, for a deploy that is still rolling out.
+       const homes=process.env.HOME_REDIRECT_TRANSITIONAL==='1'?['/home/index.html','/experience/index.html']:['/home/index.html'];
        const dest=location&&homes.find(h=>new URL(location,url).href===BASE+h);
        if(!dest){
          errs.push('UNEXPECTED_HOME_REDIRECT');return;
        }
        if(first.body)await first.body.cancel();
        r=await fetch(BASE+dest,options);
-       console.log('HOME_REDIRECT_VERIFIED',dest);
+       if(dest==='/home/index.html'){
+         const page=await r.clone().text();
+         if(!/<html[^>]*data-eg="bg"/.test(page)||!/<title>TK Empire<\/title>/.test(page)||!/\/assets\/js\/empire-grid\.js\?v=\d+/.test(page))errs.push('HOME_PAGE_NOT_TRON_HOMEPAGE');
+       }
+       console.log('HOME_REDIRECT_VERIFIED',dest,process.env.HOME_REDIRECT_TRANSITIONAL==='1'?'(transitional)':'(strict)');
      }else r=first;
    }else r=await fetch(url,options);
    const contentType=(r.headers.get('content-type')||'').split(';')[0];

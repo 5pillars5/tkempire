@@ -75,7 +75,8 @@ header .w{display:flex;align-items:center;gap:14px;height:64px}
 @keyframes beat{50%{opacity:.25;transform:scale(.7)}}
 h1{font:900 clamp(60px,15vw,132px)/.92 Orbitron,sans-serif;margin:22px 0 18px;letter-spacing:.02em;color:#effcff;text-shadow:0 0 8px #18e6ff,0 0 32px #18e6ff99,0 0 80px #18e6ff44}
 h1 .g{display:block;color:var(--gold);text-shadow:0 0 8px #f2c879,0 0 40px #f2c87988}
-h1 .ch{display:inline-block;opacity:0;animation:boot .5s forwards}
+h1 .ch{display:inline-block}
+@media (prefers-reduced-motion:no-preference){h1 .ch{opacity:0;animation:boot .5s forwards}}
 @keyframes boot{0%{opacity:0;filter:blur(8px);transform:translateY(-8px)}60%{opacity:1;filter:blur(0)}70%{opacity:.3}100%{opacity:1;transform:none}}
 .tag{font-size:clamp(17px,2.2vw,21px);color:#cfe3f2;max-width:34ch;margin:0}
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
@@ -90,7 +91,7 @@ h1 .ch{display:inline-block;opacity:0;animation:boot .5s forwards}
 <main>
 <section class="hero">
   <div class="w">
-    <div class="chip"><i></i><span id="mode">Genesis · paper validation · live</span></div>
+    <div class="chip"><i></i><span id="mode">Genesis · paper validation</span></div>
     <h1 id="title" aria-label="TK Empire">TK<span class="g">EMPIRE</span></h1>
     <p class="tag">Market intelligence that runs in the open, learns in public and earns its authority.</p>
     <div class="cta"><a class="btn solid" href="/eai-live.html">ENTER LIVE DECK</a><a class="btn" href="#pulse">SEE IT MOVE</a></div>
@@ -113,6 +114,10 @@ h1 .ch{display:inline-block;opacity:0;animation:boot .5s forwards}
 .px{font:800 clamp(30px,4.4vw,42px)/1.15 Orbitron,sans-serif;margin:6px 0 4px;transition:color .4s}
 .tk.up .px{color:var(--up)}.tk.dn .px{color:var(--dn)}
 .tk canvas{display:block;width:100%;height:86px}
+.tk .srcTag{font-size:12px;font-weight:700;color:var(--dim);letter-spacing:.04em}
+.tk[data-src=ws] .srcTag{color:var(--up)}
+.tk[data-src=stale]{opacity:.55;border-style:dashed}
+.tk[data-src=stale] .srcTag{color:var(--dn)}
 .marquee{margin-top:16px;border-block:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:11px 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .marquee div{display:inline-block;animation:run 40s linear infinite;font-weight:700;font-size:14px}
 .marquee span{margin-right:34px}.marquee em{font-style:normal;color:var(--cy);margin-right:6px}
@@ -215,10 +220,11 @@ footer p{margin:0;max-width:62ch}
 <script>
 {
 const $=id=>document.getElementById(id);
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MQ=matchMedia('(prefers-reduced-motion: reduce)');
+let RM=MQ.matches;
 $('yr').textContent=new Date().getFullYear();
 
-/* ---------- title boot ---------- */
+/* ---------- title boot (letters are visible by default; CSS animates them only when motion is allowed) ---------- */
 {let i=0;const wrap=el=>{const t=el.textContent;el.textContent='';[...t].forEach(c=>{const s=document.createElement('span');s.className='ch';s.textContent=c;s.style.animationDelay=(0.12+i++*0.09)+'s';el.appendChild(s)})};
  const h=$('title'),sp=h.querySelector('.g');const first=h.firstChild;const tk=document.createElement('span');tk.style.cssText='display:inline;color:inherit;text-shadow:inherit';tk.textContent=first.textContent;h.replaceChild(tk,first);wrap(tk);wrap(sp);}
 
@@ -236,25 +242,33 @@ const DOORS=[
  ['/smart-money-flow.html','Smart Money','Follow where the big wallets move','<path d="M4 6h10l-3-3M20 18H10l3 3"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/>'],
  ['/radar.html','Radar','Sweep the market for what\'s waking up','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/>']];
 $('doors').innerHTML=DOORS.map(d=>`<a class="door" href="${d[0]}"><svg viewBox="0 0 24 24">${d[3]}</svg><b>${d[1]}</b><span>${d[2]}</span></a>`).join('');
-if(!RM)document.querySelectorAll('.door').forEach(el=>{
-  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`perspective(600px) rotateY(${x*12}deg) rotateX(${-y*12}deg) translateZ(6px)`});
+document.querySelectorAll('.door').forEach(el=>{
+  el.addEventListener('pointermove',e=>{if(RM)return;const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`perspective(600px) rotateY(${x*12}deg) rotateX(${-y*12}deg) translateZ(6px)`});
   el.addEventListener('pointerleave',()=>el.style.transform='');
 });
 
 /* ---------- background: shared grid (/assets/js/empire-grid.js) ---------- */
 const DPR=Math.min(devicePixelRatio||1,1.5);
-const spawn=(x,y,col,n)=>{if(window.empireGridSpawn)empireGridSpawn(x,y,col,n)};
-const poke=(x,y,col,n)=>{if(window.empireGridPoke)empireGridPoke(x,y,col,n)};
+const spawn=(x,y,col,n)=>{if(!RM&&window.empireGridSpawn)empireGridSpawn(x,y,col,n)};
+const poke=(x,y,col,n)=>{if(!RM&&window.empireGridPoke)empireGridPoke(x,y,col,n)};
 
-/* ---------- live market ---------- */
+/* ---------- live market ----------
+   Each asset keeps its own source and freshness:
+   - 'ws'   a Hyperliquid allMids mid price received on the current socket within WS_FRESH
+   - 'poll' a validated /api/eai-market mark price, used only while that asset has no fresh stream tick
+   - 'stale' a last value that is older than its source allows (shown dimmed, never as live)
+   A socket that is open but silent is treated as down. Delayed HTTP responses and obsolete sockets
+   can never overwrite newer state. Only prices received from these two sources are shown. */
+const WS_URL='wss://api.hyperliquid.xyz/ws',WS_FRESH=15000,WS_SILENT=10000,POLL_MS=60000,POLL_FRESH=120000,MAX_BACKOFF=30000;
 const MAIN=['BTC','ETH','SOL'],ALL=['BTC','ETH','SOL','XRP','DOGE','ADA','AVAX','LINK','DOT','BNB','APT','ARB','OP','INJ','TIA'];
-const S={};ALL.forEach(k=>S[k]={px:null,prev:null,hist:[]});
-$('tape').innerHTML=MAIN.map(k=>`<div class="tk" id="tk-${k}"><div class="row"><b>${k}</b><span class="ch" id="ch-${k}">—</span></div><div class="px" id="px-${k}">—</div><canvas id="sp-${k}"></canvas></div>`).join('');
+const S={};ALL.forEach(k=>S[k]={px:null,prev:null,src:null,at:0,hist:[]});
+$('tape').innerHTML=MAIN.map(k=>`<div class="tk" id="tk-${k}" data-src="none"><div class="row"><b>${k}</b><span class="srcTag" id="tag-${k}">Waiting</span><span class="ch" id="ch-${k}">—</span></div><div class="px" id="px-${k}">—</div><canvas id="sp-${k}"></canvas></div>`).join('');
 const fmt=v=>v==null?'—':v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:0}):v>=10?v.toFixed(2):v>=1?v.toFixed(3):v.toFixed(4);
 const pct=(a,b)=>a&&b?((a/b-1)*100):null;
+const pos=v=>{const n=typeof v==='number'?v:(typeof v==='string'&&/^\d+(\.\d+)?$/.test(v)?Number(v):NaN);return Number.isFinite(n)&&n>0&&n<1e9?n:null};
 function spark(k){
-  const c=$('sp-'+k);if(!c)return;const w=c.clientWidth,h=c.clientHeight,x=c.getContext('2d');
-  if(c.width!==w*DPR){c.width=w*DPR;c.height=h*DPR}x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,w,h);
+  const c=$('sp-'+k);if(!c)return;const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const x=c.getContext('2d');
+  if(c.width!==Math.round(w*DPR)){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR)}x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,w,h);
   const d=S[k].hist;if(d.length<2)return;
   const lo=Math.min(...d),hi=Math.max(...d),rg=hi-lo||1,X=i=>i/(d.length-1)*(w-8)+2,Y=v=>h-6-(v-lo)/rg*(h-14);
   const up=d[d.length-1]>=d[0],col=up?'61,255,168':'255,77,122';
@@ -268,63 +282,111 @@ function spark(k){
 }
 const dirty=new Set();setInterval(()=>{dirty.forEach(spark);dirty.clear()},250);addEventListener('resize',()=>MAIN.forEach(k=>dirty.add(k)));
 const flashT={};
-function tick(k,px,fromStream){
-  const s=S[k];if(!s||!(px>0))return;const old=s.px;s.px=px;
-  if(MAIN.includes(k)){
-    if(fromStream){s.hist.push(px);if(s.hist.length>160)s.hist.shift()}dirty.add(k);
-    $('px-'+k).textContent=fmt(px);
-    const p=pct(px,s.prev);const ch=$('ch-'+k);if(p!=null){ch.textContent=(p>=0?'+':'')+p.toFixed(2)+'%';ch.className='ch '+(p>=0?'up-t':'dn-t')}
-    if(old&&px!==old){const el=$('tk-'+k),dir=px>old?'up':'dn';el.classList.remove('up','dn');el.classList.add(dir);clearTimeout(flashT[k]);flashT[k]=setTimeout(()=>el.classList.remove(dir),700);
-      const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&Math.random()<.6)spawn(r.left+r.width/2,Math.min(r.top,innerHeight*.5),dir,1);}
-  }
+function setPrice(k,px,src){
+  const s=S[k];const old=s.px;s.px=px;s.src=src;s.at=Date.now();
+  if(!MAIN.includes(k))return;
+  s.hist.push(px);if(s.hist.length>160)s.hist.shift();dirty.add(k);
+  $('px-'+k).textContent=fmt(px);changeText(k);
+  if(old&&px!==old){const el=$('tk-'+k),dir=px>old?'up':'dn';el.classList.remove('up','dn');el.classList.add(dir);clearTimeout(flashT[k]);flashT[k]=setTimeout(()=>el.classList.remove(dir),700);
+    const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&Math.random()<.6)spawn(r.left+r.width/2,Math.min(r.top,innerHeight*.5),dir,1);}
 }
-let marqT=0;function marquee(){const n=performance.now();if(n-marqT<4000)return;marqT=n;
-  const items=ALL.filter(k=>S[k].px).map(k=>{const p=pct(S[k].px,S[k].prev);return `<span><em>${k}</em>${fmt(S[k].px)} ${p==null?'':`<b class="${p>=0?'up-t':'dn-t'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(2)}%</b>`}</span>`}).join('');
-  if(items)$('marq').innerHTML=items+items;}
+function changeText(k){const s=S[k],ch=$('ch-'+k);if(!ch)return;const p=pct(s.px,s.prev);if(p==null){ch.textContent='—';ch.className='ch';return}ch.textContent=(p>=0?'+':'')+p.toFixed(2)+'%';ch.className='ch '+(p>=0?'up-t':'dn-t')}
+function stateOf(k,now){const s=S[k];if(s.px==null)return 'none';if(s.src==='ws'&&wsAlive&&now-s.at<WS_FRESH)return 'ws';if(s.src==='poll'&&now-s.at<POLL_FRESH)return 'poll';return 'stale'}
+const TAG={ws:'Live mid',poll:'Polled mark',stale:'Stale',none:'Waiting'};
+function render(){
+  const now=Date.now(),st=MAIN.map(k=>stateOf(k,now));
+  MAIN.forEach((k,i)=>{const el=$('tk-'+k);if(el.dataset.src!==st[i]){el.dataset.src=st[i];$('tag-'+k).textContent=TAG[st[i]]}});
+  let state,text;const fresh=st.filter(x=>x==='ws'||x==='poll');
+  if(!fresh.length&&st.every(x=>x==='none')){state='offline';text='Market data offline. Retrying.'}
+  else if(fresh.length<st.length){const t=Math.max(...MAIN.map(k=>S[k].at));state=fresh.length?'partial':'stale';text=(fresh.length?'Some prices are stale':'Prices are stale')+(t?', last update '+new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'}):'')+'. Retrying.'}
+  else if(fresh.every(x=>x==='ws')){state='live';text='Live: Hyperliquid perpetual mid prices, streaming. Indicative, not executable.'}
+  else if(fresh.every(x=>x==='poll')){state='polled';text='Polled: Hyperliquid perpetual mark prices, refreshed every minute. Indicative, not executable.'}
+  else{state='mixed';text='Mixed: streaming mid prices and polled mark prices. Indicative, not executable.'}
+  const src=$('src');if(src.dataset.state!==state||src.textContent!==text){src.dataset.state=state;src.textContent=text}
+  marquee(now);
+}
+let marqT=0;function marquee(now){if(now-marqT<4000)return;marqT=now;
+  const items=ALL.filter(k=>{const x=stateOf(k,now);return x==='ws'||x==='poll'}).map(k=>{const p=pct(S[k].px,S[k].prev);return `<span><em>${k}</em>${fmt(S[k].px)} ${p==null?'':`<b class="${p>=0?'up-t':'dn-t'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(2)}%</b>`}</span>`}).join('');
+  $('marq').innerHTML=items?items+items:'';}
 const getJ=async(u,ms=6000)=>{const c=new AbortController(),id=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{cache:'no-store',signal:c.signal,headers:{Accept:'application/json'}});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(id)}};
-let live=false,ws=null,backoff=1000;
-async function context(){
-  try{const d=await getJ('/api/eai-market');if(d&&d.status==='ok'){for(const k of ALL){const a=d.assets[k];if(a){S[k].prev=a.prev_day;if(!S[k].px)tick(k,a.mark,false)}}marqT=0;marquee()}}catch{}
+
+/* HTTP: validated, ordered. A response older than one already applied is dropped. */
+let pollSeq=0,appliedSeq=0,appliedAt=0;
+async function poll(){
+  const seq=++pollSeq;let d;
+  try{d=await getJ('/api/eai-market')}catch{return}
+  if(seq<appliedSeq)return;
+  const t=d&&typeof d.retrieved_at==='string'?Date.parse(d.retrieved_at):NaN,age=Date.now()-t;
+  if(!d||d.status!=='ok'||d.source!=='HYPERLIQUID_PERP_CONTEXT'||!d.assets||typeof d.assets!=='object'||!Number.isFinite(t)||age<-30000||age>POLL_FRESH||t<appliedAt)return;
+  appliedSeq=seq;appliedAt=t;
+  const off=new Set(Array.isArray(d.unavailable)?d.unavailable:[]),now=Date.now();
+  for(const k of ALL){
+    const a=Object.prototype.hasOwnProperty.call(d.assets,k)?d.assets[k]:null;if(!a||off.has(k))continue;
+    const mark=pos(a.mark),prev=pos(a.prev_day);if(!mark||!prev)continue;
+    S[k].prev=prev;
+    if(stateOf(k,now)==='ws')changeText(k);else setPrice(k,mark,'poll');
+  }
+  marqT=0;render();
 }
 async function seed(){
-  await Promise.all(MAIN.map(async k=>{try{const d=await getJ(`/api/eai-candles?coin=${k}&interval=15m`);const cs=(d&&d.candles)||[];const cl=cs.slice(-96).map(c=>+c.c).filter(v=>v>0);if(cl.length>5&&S[k].hist.length<cl.length){S[k].hist=cl.concat(S[k].hist);dirty.add(k)}}catch{}}));
+  await Promise.all(MAIN.map(async k=>{try{const d=await getJ(`/api/eai-candles?coin=${k}&interval=15m`);if(!d||d.status!=='ok'||d.coin!==k||!Array.isArray(d.candles))return;
+    const cl=d.candles.slice(-96).map(c=>pos(c&&c.c)).filter(Boolean);if(cl.length>5&&S[k].hist.length<cl.length){S[k].hist=cl.concat(S[k].hist);dirty.add(k)}}catch{}}));
+}
+
+/* WebSocket: one current socket (by generation), one reconnect timer, silence counts as down. */
+let gen=0,sock=null,lastMsg=0,backoff=1000,reTimer=null,wsAlive=false; // wsAlive: the current socket has delivered valid data
+function down(){
+  gen++;wsAlive=false;const old=sock;sock=null;if(old){old.onopen=old.onmessage=old.onclose=old.onerror=null;try{old.close()}catch{}}
+  poll();
+  clearTimeout(reTimer);reTimer=setTimeout(()=>{reTimer=null;connect()},backoff);backoff=Math.min(backoff*2,MAX_BACKOFF);
 }
 function connect(){
-  try{ws=new WebSocket('wss://api.hyperliquid.xyz/ws')}catch{return}
-  ws.onopen=()=>{backoff=1000;ws.send(JSON.stringify({method:'subscribe',subscription:{type:'allMids'}}))};
-  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
-    if(m.channel!=='allMids'||!m.data||!m.data.mids)return;
-    if(!live){live=true;$('src').textContent='Live: Hyperliquid perpetual mid prices, streaming. Indicative, not executable.'}
-    for(const k of ALL){const v=Number(m.data.mids[k]);if(v>0)tick(k,v,true)}marquee()};
-  ws.onclose=()=>{live=false;setTimeout(connect,backoff=Math.min(backoff*2,30000))};
-  ws.onerror=()=>{try{ws.close()}catch{}};
+  clearTimeout(reTimer);reTimer=null;
+  const my=++gen;let s;
+  try{s=new WebSocket(WS_URL)}catch{down();return}
+  sock=s;lastMsg=Date.now();
+  s.onopen=()=>{if(my!==gen)return;try{s.send(JSON.stringify({method:'subscribe',subscription:{type:'allMids'}}))}catch{}};
+  s.onmessage=e=>{if(my!==gen)return;let m;try{m=JSON.parse(e.data)}catch{return}
+    if(!m||m.channel!=='allMids'||!m.data||!m.data.mids||typeof m.data.mids!=='object')return;
+    lastMsg=Date.now();backoff=1000;wsAlive=true;
+    for(const k of ALL){const v=Object.prototype.hasOwnProperty.call(m.data.mids,k)?pos(m.data.mids[k]):null;if(v)setPrice(k,v,'ws')}
+    render()};
+  s.onclose=()=>{if(my===gen)down()};
+  s.onerror=()=>{if(my===gen)down()};
 }
-context();seed();connect();setInterval(context,60000);
-
-/* Preview build only: when the page can't reach any live source, replay an embedded real candle snapshot. */
-setTimeout(()=>{
-  const snap=window.TK_SNAPSHOT;if(live||!snap||MAIN.some(k=>S[k].px))return;
-  $('src').textContent=snap.label;$('mode').textContent='Preview · replaying real candles';
-  MAIN.forEach(k=>{const cl=snap[k];if(cl&&cl.length)S[k].prev=cl[0]});
-  let i=0;const n=Math.max(...MAIN.map(k=>(snap[k]||[]).length));
-  const step=()=>{MAIN.forEach(k=>{const cl=snap[k];if(cl&&cl[i]!=null)tick(k,cl[i],true)});i++;if(i>=n){i=0;MAIN.forEach(k=>S[k].hist=[])}};
-  step();setInterval(step,RM?2000:450);
-},5000);
+setInterval(()=>{if(sock&&Date.now()-lastMsg>WS_SILENT)down();render()},1000);
+poll();seed();connect();setInterval(poll,POLL_MS);render();
 
 /* ---------- Genesis ---------- */
-let shownWR=null;
-function countTo(el,to,dec=0){const from=Number(el.dataset.v||0);el.dataset.v=to;if(RM){el.textContent=to.toFixed(dec);return}
-  const t1=performance.now();(function f(n){const p=Math.min(1,(n-t1)/1400),e=1-Math.pow(1-p,3);el.textContent=(from+(to-from)*e).toFixed(dec)+(el.id==='wr'?'%':'');if(p<1)requestAnimationFrame(f)})(t1)}
+let shownWR=null,gSeq=0,gApplied=0;
+const anim=new Map(),CNT=['nT','nW','nL','wr'];
+function setCount(el,to,dec,suf){
+  const a=anim.get(el);if(a)cancelAnimationFrame(a.id);anim.delete(el);
+  const from=Number(el.dataset.v||0);el.dataset.v=String(to);
+  if(RM){el.textContent=to.toFixed(dec)+suf;return}
+  const t1=performance.now(),rec={to,dec,suf,id:0};anim.set(el,rec);
+  const f=n=>{const p=Math.min(1,(n-t1)/1400),e=1-Math.pow(1-p,3);el.textContent=(from+(to-from)*e).toFixed(dec)+suf;if(p<1)rec.id=requestAnimationFrame(f);else anim.delete(el)};
+  rec.id=requestAnimationFrame(f);el.textContent=from.toFixed(dec)+suf;
+}
+function finishAnims(){anim.forEach((a,el)=>{cancelAnimationFrame(a.id);el.textContent=a.to.toFixed(a.dec)+a.suf});anim.clear()}
+function invalidateGenesis(){
+  shownWR=null;
+  anim.forEach(a=>cancelAnimationFrame(a.id));anim.clear();
+  CNT.forEach(id=>{const el=$(id);delete el.dataset.v;el.textContent='—'});
+  $('arc').style.strokeDashoffset='553';
+  $('gstamp').textContent='Paper ledger unavailable right now. Figures return when a fresh, verified snapshot arrives.';
+}
 async function genesis(){
-  try{
-    const d=await getJ('/api/genesis/status?ts='+Date.now());const p=d&&d.performance||{};const t=Date.parse(d&&d.updated_at),age=Date.now()-t;
-    const cnt=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
-    const ok=d&&d.schema_version===1&&d.source==='GENESIS_PAPER_AGGREGATE'&&d.engine&&d.engine.mode==='paper'&&Number.isFinite(t)&&age>=-30000&&age<=120000&&cnt(p.trades)&&cnt(p.wins)&&cnt(p.losses)&&p.wins+p.losses<=p.trades&&typeof p.win_rate==='number'&&p.win_rate>=0&&p.win_rate<=100;
-    if(!ok)throw 0;
-    countTo($('nT'),p.trades);countTo($('nW'),p.wins);countTo($('nL'),p.losses);
-    if(shownWR!==p.win_rate){shownWR=p.win_rate;countTo($('wr'),p.win_rate,1);$('arc').style.strokeDashoffset=553*(1-p.win_rate/100)}
-    $('gstamp').textContent='Paper trading only. Ledger snapshot '+new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+', refreshed every 30 seconds.';
-  }catch{['nT','nW','nL','wr'].forEach(id=>$(id).textContent='—');}
+  const seq=++gSeq;let d;
+  try{d=await getJ('/api/genesis/status?ts='+Date.now())}catch{d=null}
+  if(seq<gApplied)return;gApplied=seq;
+  const p=d&&d.performance||{};const t=Date.parse(d&&d.updated_at),age=Date.now()-t;
+  const cnt=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
+  const ok=d&&d.schema_version===1&&d.source==='GENESIS_PAPER_AGGREGATE'&&d.engine&&d.engine.mode==='paper'&&Number.isFinite(t)&&age>=-30000&&age<=120000&&cnt(p.trades)&&cnt(p.wins)&&cnt(p.losses)&&p.wins+p.losses<=p.trades&&typeof p.win_rate==='number'&&Number.isFinite(p.win_rate)&&p.win_rate>=0&&p.win_rate<=100;
+  if(!ok){invalidateGenesis();return}
+  setCount($('nT'),p.trades,0,'');setCount($('nW'),p.wins,0,'');setCount($('nL'),p.losses,0,'');
+  if(shownWR!==p.win_rate){shownWR=p.win_rate;setCount($('wr'),p.win_rate,1,'%');$('arc').style.strokeDashoffset=String(553*(1-p.win_rate/100))}
+  $('gstamp').textContent='Paper trading only. Ledger snapshot '+new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+', refreshed every 30 seconds.';
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STAGE={DETECTED:'Detected',QUALIFIED:'Qualified',REJECTED:'Rejected',EXPIRED:'Expired',PAPER_OPEN:'Paper open',PAPER_CLOSED:'Paper closed'};
@@ -341,8 +403,12 @@ async function signals(){
   }catch{$('sigs').innerHTML='<div class="empty">Signal stream offline right now.</div>'}
 }
 genesis();signals();setInterval(genesis,30000);setInterval(signals,30000);
+
+/* ---------- motion preference can change while the page is open ---------- */
+const onMotion=e=>{RM=e.matches;if(RM){finishAnims();document.querySelectorAll('.door').forEach(el=>el.style.transform='')}};
+if(MQ.addEventListener)MQ.addEventListener('change',onMotion);else if(MQ.addListener)MQ.addListener(onMotion);
 }
 </script>
-<script src="/assets/js/empire-grid.js?v=2" defer></script>
+<script src="/assets/js/empire-grid.js?v=3" defer></script>
 </body>
 </html>

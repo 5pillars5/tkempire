@@ -25,6 +25,12 @@ on:
       - 'api/genesis/reconciled-history.js'
       - 'assets/js/reconciled-history.js'
       - 'tests/reconciled.test.cjs'
+      - 'home/**'
+      - 'assets/js/empire-grid.js'
+      - 'tests/home-integrity-browser.cjs'
+      - 'tests/home-grid.test.js'
+      - 'tests/empire-grid-skin.test.js'
+      - 'vercel.json'
       - '.github/workflows/empire-ux-release.yml'
   push:
     branches: [main]
@@ -51,6 +57,12 @@ on:
       - 'api/genesis/reconciled-history.js'
       - 'assets/js/reconciled-history.js'
       - 'tests/reconciled.test.cjs'
+      - 'home/**'
+      - 'assets/js/empire-grid.js'
+      - 'tests/home-integrity-browser.cjs'
+      - 'tests/home-grid.test.js'
+      - 'tests/empire-grid-skin.test.js'
+      - 'vercel.json'
       - '.github/workflows/empire-ux-release.yml'
 permissions:
   contents: read
@@ -68,6 +80,7 @@ jobs:
       - name: Check browser JavaScript syntax
         run: |
           node --check assets/js/site-tabs.js
+          node --check assets/js/empire-grid.js
           node --check assets/js/empire-unified.js
           node --check assets/js/kalshi-predictions.js
           node --check api/kalshi-predictions.js
@@ -108,3 +121,19 @@ jobs:
           }
           console.log('PUBLIC_PAGES_VERIFIED='+pages.length);
           NODE
+  home-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install pinned browser driver
+        run: npm install --no-save --ignore-scripts playwright-core@1.56.1
+      - name: Homepage and grid skin static checks
+        run: node --test tests/home-grid.test.js tests/empire-grid-skin.test.js
+      - name: Homepage market and Genesis integrity (browser, mocked feeds and clock)
+        run: node --test --test-concurrency=1 tests/home-integrity-browser.cjs

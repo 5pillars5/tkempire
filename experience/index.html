@@ -73,5 +73,5 @@ function choose(value){filter=value;$("tab-open").setAttribute("aria-pressed",St
 $("tab-open").addEventListener("click",()=>choose("PAPER_OPEN"));$("tab-qualified").addEventListener("click",()=>choose("QUALIFIED"));document.querySelectorAll("[data-refresh]").forEach(b=>b.addEventListener("click",refresh));document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("more").open){$("more").open=false;$("more").querySelector("summary").focus()}});document.addEventListener("click",e=>{if($("more").open&&!$("more").contains(e.target))$("more").open=false});window.addEventListener("hashchange",route);document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();refresh()}});route();setInterval(()=>{if(!document.hidden){render();refresh()}},20000);
 })();
 </script><script src="/assets/js/reconciled-history.js?v=1" defer></script>
-<script src="/assets/js/empire-grid.js?v=2" defer></script>
+<script src="/assets/js/empire-grid.js?v=3" defer></script>
 </body></html>
