@@ -16,12 +16,15 @@ async function req(path,method='GET'){
      const first=await fetch(url,{...options,redirect:'manual'});
      if(first.status===307){
        const location=first.headers.get('location');
-       if(!location||new URL(location,url).href!==BASE+'/home/index.html'){
+       // '/home/index.html' is the Tron homepage; '/experience/index.html' stays allowed until that deploy is live.
+       const homes=['/home/index.html','/experience/index.html'];
+       const dest=location&&homes.find(h=>new URL(location,url).href===BASE+h);
+       if(!dest){
          errs.push('UNEXPECTED_HOME_REDIRECT');return;
        }
        if(first.body)await first.body.cancel();
-       r=await fetch(BASE+'/home/index.html',options);
-       console.log('HOME_REDIRECT_VERIFIED','/home/index.html');
+       r=await fetch(BASE+dest,options);
+       console.log('HOME_REDIRECT_VERIFIED',dest);
      }else r=first;
    }else r=await fetch(url,options);
    const contentType=(r.headers.get('content-type')||'').split(';')[0];
