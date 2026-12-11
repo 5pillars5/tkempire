@@ -50,6 +50,14 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 - Paper/research only. No engine, VPS, keys or execution touched.
 
 
+## 2026-12-10 — Claude
+**LP paper tracker (PR, for Colby to merge):** `ops/lp-paper-v1/lp_paper.py` simulates a $1,000 EURC/USDC liquidity position on Aerodrome Slipstream (Base), in fee mode and reward mode side by side, and reports against the 3.9% Coinbase USDC baseline.
+- Context: grid-bot backtests (BTC 2022–26; FX/gold 2013–21) did not beat stablecoin yield, so Colby chose to paper-test LP first. See the Empire Engine project doc `grid-engine-spec.md` v0.6.
+- Paper only: read-only RPC, no keys, no transactions. Runs every 10 min via `.github/workflows/lp-paper.yml`; state is on the `lp-paper-data` branch (Vercel deploys disabled for it in `vercel.json`).
+- Tests: `tests/lp_paper_test.py` (entry value both token orders, fee/reward accrual with dilution, out-of-range, wraparound, re-centre, no signing code).
+- **Unverified until it runs:** not yet executed against the live pool (the authoring workspace couldn't reach Base). Check the first run's log after merge.
+
+
 ## 2026-12-09 — Claude
 **EAI Live Deck (PR, for Colby to merge):** live prices and candles via Hyperliquid's public WebSocket (`assets/js/eai-stream.js`): allMids for the main dex and the `xyz` dex (GOLD, EUR, JPY), plus one candle feed for the chart's pair/timeframe. Polling `/api/eai-market` stays as automatic fallback (per coin: the stream owns a price while it updated within 10 s) and slows to every 30 s while the stream is healthy; 24h context (change, volume, funding, OI) still comes from polling. Reconnects with backoff and resubscribes. Read-only; nothing changes in scanner, alerts or scorecard. New PR-only probe workflow checks real Hyperliquid stream messages parse as expected.
 
