@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TK Empire</title>
+<meta name="claude:search" content="A dark Tron-style homepage for TK Empire: a glowing perspective grid with light cycles racing across it, live crypto prices that flash and draw sparklines, a Genesis paper-trading scoreboard and four doorways into the rest of the site. Neon cyan and gold on black; the grid reacts to touch and to every price tick.">
+<meta name="description" content="TK Empire Genesis: live market intelligence, paper-validated in the open.">
+<meta name="theme-color" content="#03060b">
+<link rel="canonical" href="https://tkempire.io/">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<meta property="og:title" content="TK Empire">
+<meta property="og:image" content="https://tkempire.io/assets/img/og-tkempire.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#03060b;--ink:#e9f6ff;--dim:#8fa6ba;--cy:#18e6ff;--gold:#f2c879;--up:#3dffa8;--dn:#ff4d7a;--line:#18e6ff33}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;background:transparent;font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block}
+.w{width:min(1180px,calc(100% - 32px));margin:auto}
+.orb{font-family:Orbitron,Manrope,sans-serif}
+a:focus-visible,button:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<style>
+header{position:fixed;top:0;left:0;right:0;z-index:30;backdrop-filter:blur(10px);background:linear-gradient(#03060bcc,#03060b55);border-bottom:1px solid var(--line)}
+header .w{display:flex;align-items:center;gap:14px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:14px;margin-right:auto}
+.brand img{width:36px;height:36px;border-radius:8px;border:1px solid var(--cy);box-shadow:0 0 14px #18e6ff66}
+.navlink{color:var(--dim);font-weight:600;font-size:15px;padding:10px 6px}
+.navlink:hover{color:var(--cy)}
+.menu-btn{background:none;border:1px solid var(--cy);color:var(--cy);font:700 13px Orbitron,sans-serif;letter-spacing:.12em;padding:10px 14px;border-radius:6px;cursor:pointer;min-height:44px;box-shadow:inset 0 0 12px #18e6ff33,0 0 12px #18e6ff33}
+.menu-btn:hover{background:#18e6ff18}
+@media(max-width:600px){.navlink{display:none}.brand span{display:none}}
+</style>
+<header>
+  <div class="w">
+    <a class="brand orb" href="/"><img src="/assets/img/tk-empire-crest-64.jpg" alt=""><span>TK EMPIRE</span></a>
+    <a class="navlink" href="/eai-live.html">Live Deck</a>
+    <a class="navlink" href="/results.html">Results</a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">MENU</button>
+  </div>
+</header>
+
+<style>
+#menu{position:fixed;inset:0;z-index:40;background:#03060bf2;display:none;overflow:auto;padding:90px 0 40px}
+#menu.open{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:scale(1.02)}}
+#menu .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
+#menu h2{font:800 13px Orbitron,sans-serif;letter-spacing:.16em;color:var(--gold);margin:0 0 8px}
+#menu a{display:block;padding:11px 0;border-bottom:1px solid #18e6ff22;font-size:17px;font-weight:600}
+#menu a:hover{color:var(--cy);padding-left:6px;transition:.15s}
+#menuClose{position:fixed;top:12px;right:16px}
+</style>
+<nav id="menu" aria-label="All pages">
+  <button class="menu-btn" id="menuClose">CLOSE</button>
+  <div class="w grid">
+    <div><h2>GENESIS</h2><a href="/experience/index.html">Overview</a><a href="/app.html">Genesis app</a><a href="/genesis-signals.html">Signals</a><a href="/results.html">Paper results</a><a href="/dashboard.html">Command Center</a><a href="/testnet.html">Testnet portfolio</a><a href="/portfolio.html">Portfolio Lab</a></div>
+    <div><h2>LIVE</h2><a href="/eai-live.html">EAI Live Deck</a><a href="/radar.html">Empire Radar</a><a href="/kalshi-predictions.html">Kalshi predictions</a></div>
+    <div><h2>SMART MONEY</h2><a href="/smart-money-signals.html">Wallet signals</a><a href="/smart-money.html">Wallet positions</a><a href="/smart-money-flow.html">Flow map</a><a href="/wallet-watch.html">Wallet watch</a><a href="/smart-money-market.html">Market outcomes</a></div>
+    <div><h2>EMPIRE</h2><a href="/research.html">Research</a><a href="/learn.html">Learn trading</a><a href="/recovery.html">Recovery Lab</a><a href="/about.html">About</a><a href="/community.html">Imperians</a><a href="/join.html">Private beta</a></div>
+  </div>
+</nav>
+
+<style>
+.hero{min-height:100svh;display:grid;align-content:center;padding:96px 0 40px;position:relative}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid #f2c87966;color:var(--gold);padding:6px 12px;border-radius:99px;font-size:13px;font-weight:700;background:#0a0a0699}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up);animation:beat 1.4s infinite}
+@keyframes beat{50%{opacity:.25;transform:scale(.7)}}
+h1{font:900 clamp(60px,15vw,132px)/.92 Orbitron,sans-serif;margin:22px 0 18px;letter-spacing:.02em;color:#effcff;text-shadow:0 0 8px #18e6ff,0 0 32px #18e6ff99,0 0 80px #18e6ff44}
+h1 .g{display:block;color:var(--gold);text-shadow:0 0 8px #f2c879,0 0 40px #f2c87988}
+h1 .ch{display:inline-block;opacity:0;animation:boot .5s forwards}
+@keyframes boot{0%{opacity:0;filter:blur(8px);transform:translateY(-8px)}60%{opacity:1;filter:blur(0)}70%{opacity:.3}100%{opacity:1;transform:none}}
+.tag{font-size:clamp(17px,2.2vw,21px);color:#cfe3f2;max-width:34ch;margin:0}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 22px;border-radius:6px;font:800 14px Orbitron,sans-serif;letter-spacing:.1em;border:1px solid var(--cy);color:var(--cy);overflow:hidden;transition:.2s}
+.btn:hover{box-shadow:0 0 24px #18e6ff88;color:#fff}
+.btn.solid{background:var(--cy);color:#001318;box-shadow:0 0 26px #18e6ff99}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff66 50%,transparent 70%);transform:translateX(-120%);animation:sweep 3.6s infinite}
+@keyframes sweep{60%,100%{transform:translateX(120%)}}
+.scroll-cue{position:absolute;bottom:22px;left:50%;translate:-50%;width:2px;height:48px;background:linear-gradient(var(--cy),transparent);animation:drip 1.8s infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+</style>
+<main>
+<section class="hero">
+  <div class="w">
+    <div class="chip"><i></i><span id="mode">Genesis · paper validation · live</span></div>
+    <h1 id="title" aria-label="TK Empire">TK<span class="g">EMPIRE</span></h1>
+    <p class="tag">Market intelligence that runs in the open, learns in public and earns its authority.</p>
+    <div class="cta"><a class="btn solid" href="/eai-live.html">ENTER LIVE DECK</a><a class="btn" href="#pulse">SEE IT MOVE</a></div>
+  </div>
+  <div class="scroll-cue" aria-hidden="true"></div>
+</section>
+
+<style>
+.band{padding:70px 0}
+.band h2{font:800 clamp(26px,4vw,40px)/1.1 Orbitron,sans-serif;margin:0 0 6px;letter-spacing:.02em}
+.sub{color:var(--dim);margin:0 0 26px;font-size:15px}
+.tape{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.tape{grid-template-columns:1fr}}
+.tk{position:relative;padding:18px 18px 12px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(160deg,#07131dcc,#03060bcc);overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.tk.up{border-color:#3dffa8aa;box-shadow:0 0 28px #3dffa833}
+.tk.dn{border-color:#ff4d7aaa;box-shadow:0 0 28px #ff4d7a33}
+.tk .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tk b{font:800 15px Orbitron,sans-serif;letter-spacing:.14em;color:var(--cy)}
+.tk .ch{font-weight:800;font-size:14px}
+.px{font:800 clamp(30px,4.4vw,42px)/1.15 Orbitron,sans-serif;margin:6px 0 4px;transition:color .4s}
+.tk.up .px{color:var(--up)}.tk.dn .px{color:var(--dn)}
+.tk canvas{display:block;width:100%;height:86px}
+.marquee{margin-top:16px;border-block:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:11px 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.marquee div{display:inline-block;animation:run 40s linear infinite;font-weight:700;font-size:14px}
+.marquee span{margin-right:34px}.marquee em{font-style:normal;color:var(--cy);margin-right:6px}
+@keyframes run{to{transform:translateX(-50%)}}
+.src{font-size:13px;color:var(--dim);margin-top:10px}
+.up-t{color:var(--up)}.dn-t{color:var(--dn)}
+</style>
+<section class="band" id="pulse">
+  <div class="w">
+    <h2>The market, breathing.</h2>
+    <p class="sub">Every tick lights up the grid behind you.</p>
+    <div class="tape" id="tape"></div>
+    <div class="marquee" aria-hidden="true"><div id="marq"></div></div>
+    <p class="src" id="src">Connecting to the live feed…</p>
+  </div>
+</section>
+
+<style>
+.core{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:center}
+@media(max-width:820px){.core{grid-template-columns:1fr}}
+.ring{position:relative;width:min(340px,80vw);aspect-ratio:1;margin:auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .c b{font:900 clamp(40px,7vw,58px)/1 Orbitron,sans-serif;color:var(--gold);text-shadow:0 0 24px #f2c87988}
+.ring .c small{color:var(--dim);font-size:14px;margin-top:6px}
+#arc{transition:stroke-dashoffset 2s cubic-bezier(.2,.8,.2,1)}
+.spin{transform-origin:50% 50%;animation:rot 9s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stat{border-left:2px solid var(--cy);padding:4px 12px}
+.stat b{display:block;font:800 clamp(26px,4vw,34px)/1.1 Orbitron,sans-serif}
+.stat span{font-size:13px;color:var(--dim)}
+.feed{border:1px solid var(--line);border-radius:10px;background:#03060bcc;overflow:hidden}
+.feed h3{margin:0;padding:12px 16px;font:800 13px Orbitron,sans-serif;letter-spacing:.14em;color:var(--cy);border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.sig{display:grid;grid-template-columns:4.5em 3.6em minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 16px;border-bottom:1px solid #18e6ff14;font-size:14px;animation:slide .6s both}
+.sig:last-child{border:0}
+@keyframes slide{from{opacity:0;transform:translateX(-20px);background:#18e6ff22}}
+.sig b{font-family:Orbitron,sans-serif;letter-spacing:.06em}
+.sig .st{color:var(--dim);font-size:13px}
+.sig .cf{font-weight:800;color:var(--gold)}
+.empty{padding:18px 16px;color:var(--dim);font-size:14px}
+</style>
+<section class="band">
+  <div class="w core">
+    <div class="ring" aria-label="Genesis paper win rate">
+      <svg viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="88" fill="none" stroke="#18e6ff1a" stroke-width="10"/>
+        <circle class="spin" cx="100" cy="100" r="96" fill="none" stroke="#18e6ff55" stroke-width="1" stroke-dasharray="2 10"/>
+        <circle id="arc" cx="100" cy="100" r="88" fill="none" stroke="#f2c879" stroke-width="10" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="553" style="filter:drop-shadow(0 0 6px #f2c879)"/>
+      </svg>
+      <div class="c"><b id="wr">—</b><small>paper win rate</small></div>
+    </div>
+    <div>
+      <h2>Genesis, thinking.</h2>
+      <p class="sub" id="gstamp">Paper trading only. Every number is pulled from the ledger, never typed in.</p>
+      <div class="stats">
+        <div class="stat"><b id="nT">—</b><span>paper trades</span></div>
+        <div class="stat"><b id="nW" class="up-t">—</b><span>wins</span></div>
+        <div class="stat"><b id="nL" class="dn-t">—</b><span>losses</span></div>
+      </div>
+      <div class="feed"><h3><span>SIGNAL STREAM</span><span id="sigAge"></span></h3><div id="sigs"><div class="empty">Listening for Genesis…</div></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.doors{grid-template-columns:1fr}}
+.door{position:relative;display:block;padding:22px 18px 20px;min-height:170px;border:1px solid var(--line);border-radius:10px;background:#03060bcc;overflow:hidden;transform-style:preserve-3d;transition:transform .15s,border-color .2s,box-shadow .2s}
+.door:hover{border-color:var(--cy);box-shadow:0 0 30px #18e6ff44}
+.door svg{width:38px;height:38px;stroke:var(--cy);fill:none;stroke-width:1.6;filter:drop-shadow(0 0 6px #18e6ff)}
+.door b{display:block;font:800 18px Orbitron,sans-serif;margin:16px 0 4px;letter-spacing:.04em}
+.door span{color:var(--dim);font-size:14px}
+.door::before{content:"";position:absolute;left:0;top:0;height:2px;width:100%;background:linear-gradient(90deg,transparent,var(--cy),transparent);transform:translateX(-100%);transition:.6s}
+.door:hover::before{transform:translateX(100%)}
+</style>
+<section class="band">
+  <div class="w">
+    <h2>Choose your grid.</h2>
+    <p class="sub">Four ways in.</p>
+    <div class="doors" id="doors"></div>
+  </div>
+</section>
+</main>
+
+<style>
+footer{padding:40px 0 50px;border-top:1px solid var(--line);background:#03060bdd;font-size:13px;color:var(--dim)}
+footer .w{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+footer b{color:var(--gold);font-family:Orbitron,sans-serif;letter-spacing:.12em}
+footer p{margin:0;max-width:62ch}
+</style>
+<footer>
+  <div class="w">
+    <div><b>永不放棄</b><p>Genesis is in paper validation. Market data and research are educational, not financial advice. Trading carries substantial risk; past results don't guarantee future results.</p></div>
+    <div>© <span id="yr">2026</span> TK Empire · <a href="mailto:signals@tkempire.io">signals@tkempire.io</a></div>
+  </div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('yr').textContent=new Date().getFullYear();
+
+/* ---------- title boot ---------- */
+{let i=0;const wrap=el=>{const t=el.textContent;el.textContent='';[...t].forEach(c=>{const s=document.createElement('span');s.className='ch';s.textContent=c;s.style.animationDelay=(0.12+i++*0.09)+'s';el.appendChild(s)})};
+ const h=$('title'),sp=h.querySelector('.g');const first=h.firstChild;const tk=document.createElement('span');tk.style.cssText='display:inline;color:inherit;text-shadow:inherit';tk.textContent=first.textContent;h.replaceChild(tk,first);wrap(tk);wrap(sp);}
+
+/* ---------- menu ---------- */
+const menu=$('menu'),mb=$('menuBtn');
+const setMenu=o=>{menu.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':''};
+mb.onclick=()=>setMenu(true);$('menuClose').onclick=()=>setMenu(false);
+menu.addEventListener('click',e=>{if(e.target.tagName==='A')setMenu(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+
+/* ---------- doors ---------- */
+const DOORS=[
+ ['/eai-live.html','Live Deck','Real-time charts and setups across 15 markets','<path d="M3 17l5-6 4 3 6-8 3 4"/><path d="M3 21h18"/>'],
+ ['/genesis-signals.html','Genesis','What the engine sees, as it sees it','<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>'],
+ ['/smart-money-flow.html','Smart Money','Follow where the big wallets move','<path d="M4 6h10l-3-3M20 18H10l3 3"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/>'],
+ ['/radar.html','Radar','Sweep the market for what\'s waking up','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/>']];
+$('doors').innerHTML=DOORS.map(d=>`<a class="door" href="${d[0]}"><svg viewBox="0 0 24 24">${d[3]}</svg><b>${d[1]}</b><span>${d[2]}</span></a>`).join('');
+if(!RM)document.querySelectorAll('.door').forEach(el=>{
+  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`perspective(600px) rotateY(${x*12}deg) rotateX(${-y*12}deg) translateZ(6px)`});
+  el.addEventListener('pointerleave',()=>el.style.transform='');
+});
+
+/* ---------- background: Tron grid ---------- */
+const cv=$('bg'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=1,cycles=[],ripples=[],t0=performance.now(),scrollY0=0;
+const CELL=44;
+function size(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
+size();addEventListener('resize',size);
+addEventListener('scroll',()=>{scrollY0=scrollY},{passive:true});
+const COLORS={cy:'24,230,255',gold:'242,200,121',up:'61,255,168',dn:'255,77,122'};
+function spawn(x,y,col,n=1){
+  for(let k=0;k<n;k++){
+    if(cycles.length>Math.max(14,W/30))cycles.shift();
+    const gx=Math.round(x/CELL)*CELL,gy=Math.round(y/CELL)*CELL;
+    const d=[[1,0],[-1,0],[0,1],[0,-1]][Math.random()*4|0];
+    cycles.push({x:gx,y:gy,dx:d[0],dy:d[1],sp:2.2+Math.random()*2.4,trail:[[gx,gy]],col,life:380+Math.random()*320});
+  }
+}
+for(let i=0;i<(innerWidth<600?5:10);i++)spawn(Math.random()*innerWidth,Math.random()*innerHeight*.55,i%4?'cy':'gold');
+const poke=(x,y,col='cy',n=3)=>{ripples.push({x,y,r:0,col});spawn(x,y,col,n)};
+addEventListener('pointerdown',e=>{if(e.target.closest('a,button'))return;poke(e.clientX,e.clientY,'gold',4)});
+let lastMove=0;addEventListener('pointermove',e=>{const n=performance.now();if(n-lastMove>90){lastMove=n;ripples.push({x:e.clientX,y:e.clientY,r:0,col:'cy',soft:1})}},{passive:true});
+
+function floor(t){
+  const hz=H*0.58,vx=W/2;
+  const g=cx.createLinearGradient(0,hz-140,0,hz+30);
+  g.addColorStop(0,'rgba(24,230,255,0)');g.addColorStop(.85,'rgba(24,230,255,.16)');g.addColorStop(1,'rgba(242,200,121,.22)');
+  cx.fillStyle=g;cx.fillRect(0,hz-140,W,170);
+  cx.save();cx.beginPath();cx.rect(0,hz,W,H-hz);cx.clip();
+  cx.strokeStyle='rgba(24,230,255,.5)';cx.lineWidth=1;cx.shadowColor='#18e6ff';cx.shadowBlur=6;
+  // receding horizontals
+  const off=(t*0.00035+scrollY0*0.002)%1;
+  for(let i=0;i<22;i++){const z=(i+1-off)/22;const y=hz+(H-hz)*z*z;cx.globalAlpha=Math.min(1,z*1.4);cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
+  // converging verticals
+  cx.globalAlpha=.6;
+  for(let i=-24;i<=24;i++){cx.beginPath();cx.moveTo(vx+i*14,hz);cx.lineTo(vx+i*W*0.11,H);cx.stroke()}
+  cx.restore();cx.globalAlpha=1;cx.shadowBlur=0;
+  // horizon line
+  cx.strokeStyle='rgba(242,200,121,.8)';cx.lineWidth=1.5;cx.shadowColor='#f2c879';cx.shadowBlur=18;cx.beginPath();cx.moveTo(0,hz);cx.lineTo(W,hz);cx.stroke();cx.shadowBlur=0;
+}
+function flat(){
+  cx.strokeStyle='rgba(24,230,255,.05)';cx.lineWidth=1;cx.beginPath();
+  const hz=H*0.58,o=-(scrollY0*0.3)%CELL;
+  for(let x=0;x<W;x+=CELL){cx.moveTo(x+.5,0);cx.lineTo(x+.5,hz)}
+  for(let y=o;y<hz;y+=CELL){cx.moveTo(0,y+.5);cx.lineTo(W,y+.5)}
+  cx.stroke();
+}
+function frame(now){
+  const t=now-t0;
+  cx.clearRect(0,0,W,H);
+  const bg=cx.createRadialGradient(W/2,H*.58,0,W/2,H*.58,Math.max(W,H));
+  bg.addColorStop(0,'#06202a');bg.addColorStop(.5,'#040a12');bg.addColorStop(1,'#03060b');
+  cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+  flat();floor(t);
+  // light cycles
+  cx.lineCap='round';cx.lineJoin='round';
+  for(const c of cycles){
+    c.x+=c.dx*c.sp;c.y+=c.dy*c.sp;c.life--;
+    if(Math.abs(c.x%CELL)<c.sp&&Math.abs(c.y%CELL)<c.sp&&Math.random()<.18){
+      c.x=Math.round(c.x/CELL)*CELL;c.y=Math.round(c.y/CELL)*CELL;c.trail.push([c.x,c.y]);
+      if(c.dx){c.dy=Math.random()<.5?1:-1;c.dx=0}else{c.dx=Math.random()<.5?1:-1;c.dy=0}
+    }
+    if(c.x<0||c.x>W)c.dx*=-1,c.trail.push([c.x,c.y]);
+    if(c.y<0||c.y>H*0.58)c.dy*=-1,c.trail.push([c.x,c.y]);
+    if(c.trail.length>5)c.trail.shift();
+    const a=Math.min(1,c.life/80),rgb=COLORS[c.col];
+    cx.strokeStyle=`rgba(${rgb},${.85*a})`;cx.lineWidth=2;cx.shadowColor=`rgb(${rgb})`;cx.shadowBlur=14;
+    cx.beginPath();cx.moveTo(c.trail[0][0],c.trail[0][1]);for(const p of c.trail)cx.lineTo(p[0],p[1]);cx.lineTo(c.x,c.y);cx.stroke();
+    cx.fillStyle=`rgba(255,255,255,${a})`;cx.beginPath();cx.arc(c.x,c.y,2.4,0,7);cx.fill();
+  }
+  cx.shadowBlur=0;
+  cycles=cycles.filter(c=>c.life>0);
+  if(cycles.length<(W<600?4:8))spawn(Math.random()*W,Math.random()*H*.55,'cy');
+  // ripples
+  for(const r of ripples){r.r+=r.soft?2.2:4;const a=Math.max(0,1-r.r/(r.soft?70:220));cx.strokeStyle=`rgba(${COLORS[r.col]},${a*(r.soft?.35:.9)})`;cx.lineWidth=r.soft?1:2;cx.beginPath();cx.arc(r.x,r.y,r.r,0,7);cx.stroke()}
+  ripples=ripples.filter(r=>r.r<(r.soft?70:220));
+  if(!RM)requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- live market ---------- */
+const MAIN=['BTC','ETH','SOL'],ALL=['BTC','ETH','SOL','XRP','DOGE','ADA','AVAX','LINK','DOT','BNB','APT','ARB','OP','INJ','TIA'];
+const S={};ALL.forEach(k=>S[k]={px:null,prev:null,hist:[]});
+$('tape').innerHTML=MAIN.map(k=>`<div class="tk" id="tk-${k}"><div class="row"><b>${k}</b><span class="ch" id="ch-${k}">—</span></div><div class="px" id="px-${k}">—</div><canvas id="sp-${k}"></canvas></div>`).join('');
+const fmt=v=>v==null?'—':v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:0}):v>=10?v.toFixed(2):v>=1?v.toFixed(3):v.toFixed(4);
+const pct=(a,b)=>a&&b?((a/b-1)*100):null;
+function spark(k){
+  const c=$('sp-'+k);if(!c)return;const w=c.clientWidth,h=c.clientHeight,x=c.getContext('2d');
+  if(c.width!==w*DPR){c.width=w*DPR;c.height=h*DPR}x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,w,h);
+  const d=S[k].hist;if(d.length<2)return;
+  const lo=Math.min(...d),hi=Math.max(...d),rg=hi-lo||1,X=i=>i/(d.length-1)*(w-8)+2,Y=v=>h-6-(v-lo)/rg*(h-14);
+  const up=d[d.length-1]>=d[0],col=up?'61,255,168':'255,77,122';
+  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,`rgba(${col},.35)`);g.addColorStop(1,`rgba(${col},0)`);
+  x.beginPath();d.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
+  x.lineTo(X(d.length-1),h);x.lineTo(X(0),h);x.fillStyle=g;x.fill();
+  x.beginPath();d.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
+  x.strokeStyle=`rgb(${col})`;x.lineWidth=2;x.shadowColor=`rgb(${col})`;x.shadowBlur=10;x.stroke();
+  const lx=X(d.length-1),ly=Y(d[d.length-1]),pulse=2.5+Math.sin(performance.now()/200)*1.5;
+  x.fillStyle='#fff';x.beginPath();x.arc(lx,ly,pulse,0,7);x.fill();x.shadowBlur=0;
+}
+if(!RM)(function loop(){MAIN.forEach(spark);requestAnimationFrame(loop)})();else setInterval(()=>MAIN.forEach(spark),1000);
+const flashT={};
+function tick(k,px,fromStream){
+  const s=S[k];if(!s||!(px>0))return;const old=s.px;s.px=px;
+  if(MAIN.includes(k)){
+    if(fromStream){s.hist.push(px);if(s.hist.length>160)s.hist.shift()}
+    $('px-'+k).textContent=fmt(px);
+    const p=pct(px,s.prev);const ch=$('ch-'+k);if(p!=null){ch.textContent=(p>=0?'+':'')+p.toFixed(2)+'%';ch.className='ch '+(p>=0?'up-t':'dn-t')}
+    if(old&&px!==old){const el=$('tk-'+k),dir=px>old?'up':'dn';el.classList.remove('up','dn');el.classList.add(dir);clearTimeout(flashT[k]);flashT[k]=setTimeout(()=>el.classList.remove(dir),700);
+      const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<H&&Math.random()<.6)spawn(r.left+r.width/2,Math.min(r.top,H*.5),dir,1);}
+  }
+}
+let marqT=0;function marquee(){const n=performance.now();if(n-marqT<4000)return;marqT=n;
+  const items=ALL.filter(k=>S[k].px).map(k=>{const p=pct(S[k].px,S[k].prev);return `<span><em>${k}</em>${fmt(S[k].px)} ${p==null?'':`<b class="${p>=0?'up-t':'dn-t'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(2)}%</b>`}</span>`}).join('');
+  if(items)$('marq').innerHTML=items+items;}
+const getJ=async(u,ms=6000)=>{const c=new AbortController(),id=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{cache:'no-store',signal:c.signal,headers:{Accept:'application/json'}});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(id)}};
+let live=false,ws=null,backoff=1000;
+async function context(){
+  try{const d=await getJ('/api/eai-market');if(d&&d.status==='ok'){for(const k of ALL){const a=d.assets[k];if(a){S[k].prev=a.prev_day;if(!S[k].px)tick(k,a.mark,false)}}marqT=0;marquee()}}catch{}
+}
+async function seed(){
+  await Promise.all(MAIN.map(async k=>{try{const d=await getJ(`/api/eai-candles?coin=${k}&interval=15m`);const cs=(d&&d.candles)||[];const cl=cs.slice(-96).map(c=>+c.c).filter(v=>v>0);if(cl.length>5&&S[k].hist.length<cl.length)S[k].hist=cl.concat(S[k].hist)}catch{}}));
+}
+function connect(){
+  try{ws=new WebSocket('wss://api.hyperliquid.xyz/ws')}catch{return}
+  ws.onopen=()=>{backoff=1000;ws.send(JSON.stringify({method:'subscribe',subscription:{type:'allMids'}}))};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
+    if(m.channel!=='allMids'||!m.data||!m.data.mids)return;
+    if(!live){live=true;$('src').textContent='Live: Hyperliquid perpetual mid prices, streaming. Indicative, not executable.'}
+    for(const k of ALL){const v=Number(m.data.mids[k]);if(v>0)tick(k,v,true)}marquee()};
+  ws.onclose=()=>{live=false;setTimeout(connect,backoff=Math.min(backoff*2,30000))};
+  ws.onerror=()=>{try{ws.close()}catch{}};
+}
+context();seed();connect();setInterval(context,60000);
+
+/* Preview build only: when the page can't reach any live source, replay an embedded real candle snapshot. */
+setTimeout(()=>{
+  const snap=window.TK_SNAPSHOT;if(live||!snap||MAIN.some(k=>S[k].px))return;
+  $('src').textContent=snap.label;$('mode').textContent='Preview · replaying real candles';
+  MAIN.forEach(k=>{const cl=snap[k];if(cl&&cl.length)S[k].prev=cl[0]});
+  let i=0;const n=Math.max(...MAIN.map(k=>(snap[k]||[]).length));
+  const step=()=>{MAIN.forEach(k=>{const cl=snap[k];if(cl&&cl[i]!=null)tick(k,cl[i],true)});i++;if(i>=n){i=0;MAIN.forEach(k=>S[k].hist=[])}};
+  step();setInterval(step,RM?2000:450);
+},5000);
+
+/* ---------- Genesis ---------- */
+let shownWR=null;
+function countTo(el,to,dec=0){const from=Number(el.dataset.v||0);el.dataset.v=to;if(RM){el.textContent=to.toFixed(dec);return}
+  const t1=performance.now();(function f(n){const p=Math.min(1,(n-t1)/1400),e=1-Math.pow(1-p,3);el.textContent=(from+(to-from)*e).toFixed(dec)+(el.id==='wr'?'%':'');if(p<1)requestAnimationFrame(f)})(t1)}
+async function genesis(){
+  try{
+    const d=await getJ('/api/genesis/status?ts='+Date.now());const p=d&&d.performance||{};const t=Date.parse(d&&d.updated_at),age=Date.now()-t;
+    const cnt=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
+    const ok=d&&d.schema_version===1&&d.source==='GENESIS_PAPER_AGGREGATE'&&d.engine&&d.engine.mode==='paper'&&Number.isFinite(t)&&age>=-30000&&age<=120000&&cnt(p.trades)&&cnt(p.wins)&&cnt(p.losses)&&p.wins+p.losses<=p.trades&&typeof p.win_rate==='number'&&p.win_rate>=0&&p.win_rate<=100;
+    if(!ok)throw 0;
+    countTo($('nT'),p.trades);countTo($('nW'),p.wins);countTo($('nL'),p.losses);
+    if(shownWR!==p.win_rate){shownWR=p.win_rate;countTo($('wr'),p.win_rate,1);$('arc').style.strokeDashoffset=553*(1-p.win_rate/100)}
+    $('gstamp').textContent='Paper trading only. Ledger snapshot '+new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+', refreshed every 30 seconds.';
+  }catch{['nT','nW','nL','wr'].forEach(id=>$(id).textContent='—');}
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STAGE={DETECTED:'Detected',QUALIFIED:'Qualified',REJECTED:'Rejected',EXPIRED:'Expired',PAPER_OPEN:'Paper open',PAPER_CLOSED:'Paper closed'};
+let seen=new Set();
+async function signals(){
+  try{
+    const d=await getJ('/api/genesis/signals?ts='+Date.now());if(!d||d.status!=='ok'||!Array.isArray(d.signals))throw 0;
+    const rows=d.signals.slice(0,6);
+    if(!rows.length){$('sigs').innerHTML='<div class="empty">No signals in the current window. Genesis is watching.</div>';return}
+    $('sigs').innerHTML=rows.map((s,i)=>{const fresh=!seen.has(s.id);return `<div class="sig" style="animation-delay:${fresh?i*0.08:0}s${fresh?'':';animation:none'}"><b>${esc(s.asset)}</b><span class="${s.side==='BUY'?'up-t':'dn-t'}">${esc(s.side)}</span><span class="st">${esc(STAGE[s.stage]||s.stage)}</span><span class="cf">${s.confidence==null?'':esc(Math.round(s.confidence))+'%'}</span></div>`}).join('');
+    if(rows.some(s=>!seen.has(s.id))&&seen.size){const r=$('sigs').getBoundingClientRect();poke(r.left+20,Math.min(Math.max(r.top,40),H*.5),'gold',3)}
+    rows.forEach(s=>seen.add(s.id));
+    $('sigAge').textContent=d.generated_at?new Date(d.generated_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
+  }catch{$('sigs').innerHTML='<div class="empty">Signal stream offline right now.</div>'}
+}
+genesis();signals();setInterval(genesis,30000);setInterval(signals,30000);
+}
+</script>
+</body>
+</html>

@@ -16,12 +16,12 @@ async function req(path,method='GET'){
      const first=await fetch(url,{...options,redirect:'manual'});
      if(first.status===307){
        const location=first.headers.get('location');
-       if(!location||new URL(location,url).href!==BASE+'/experience/index.html'){
+       if(!location||new URL(location,url).href!==BASE+'/home/index.html'){
          errs.push('UNEXPECTED_HOME_REDIRECT');return;
        }
        if(first.body)await first.body.cancel();
-       r=await fetch(BASE+'/experience/index.html',options);
-       console.log('HOME_REDIRECT_VERIFIED','/experience/index.html');
+       r=await fetch(BASE+'/home/index.html',options);
+       console.log('HOME_REDIRECT_VERIFIED','/home/index.html');
      }else r=first;
    }else r=await fetch(url,options);
    const contentType=(r.headers.get('content-type')||'').split(';')[0];

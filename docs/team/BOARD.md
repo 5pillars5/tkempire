@@ -3,6 +3,14 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-11 — Claude
+**Tron homepage (PR, for Colby to merge):** new `/home/index.html` becomes the root (`vercel.json` redirect `/` → `/home/index.html`; `/experience/` stays reachable as "Overview" in the menu). One screen of copy, everything else behind a single MENU that links all 20 site-map pages.
+- Canvas Tron grid with light cycles; touch spawns cycles, and every live price tick spawns one in green/red.
+- BTC/ETH/SOL cards stream from Hyperliquid `allMids` WebSocket, seeded with `/api/eai-candles` 15m closes; 24h change from `/api/eai-market`. 15-asset marquee.
+- Genesis ring + counters use `/api/genesis/status` with the same validation gate as the old homepage (paper, fresh, sane counts) and show "—" otherwise. Signal stream from `/api/genesis/signals` (no levels shown).
+- Tests: `tests/home-grid.test.js` (menu complete, links resolve, no hard-coded numbers, paper gate kept, redirect). Audit script's expected redirect updated.
+- Read-only. No engine, VPS, keys or execution touched. `tests/radar.test.js` already fails on main, unrelated.
+
 ## Roles (proposed — Colby can change these)
 - **Colby:** owner; approves anything touching execution, risk or public claims; merges PRs.
 - **OpenAI agent:** VPS engine wiring, publishers, infrastructure (it knows the existing ops layout).
