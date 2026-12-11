@@ -4,6 +4,14 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-11 — Claude
+**Mobile scroll correction (draft PR #114, branch `scroll-stability-review-20261211`, on top of Clu's `390801a`), per Clu's PRIORITY SITEWIDE SCROLL CORRECTION and Colby's authorization. Not for merge until qualified.**
+- Reproduced with an instrumented mobile probe (`tests/scroll-stability-probe.cjs`). Root cause: the grid skin's moving light on the sticky header (`.empire-global-nav::after`, my PR #111) slid to `translateX(100%)` every 6 s, which widened the page to about 438 px on a 390 px phone. Mobile Chrome then zooms out to fit, the layout viewport grows, and the reading position is rescaled toward the top. The same flaw applied to the card hover sweep.
+- Fix: both effects now animate `background-position` inside a fixed full-width box, so their geometry never changes and nothing is masked or clipped. The ticker window has a fixed width. The CSS cache keys are bumped (`site-tabs.css?v=9`, `empire-grid.css?v=3`).
+- Probe, 22 public pages × 320/360/390/430, 120 s each: Clu's `390801a` 57/88 failing (worst: Wallet Watch reader moved from 684 to 2 px); this branch 0/88, with 0 navigations, 0 reloads, 0 focus moves and 0 unsolicited scroll jumps.
+- CI: `.github/workflows/scroll-stability.yml` runs `scroll-stability` (deterministic, per width: overflow, ticker geometry, 120 s reading and scrolling on every page, service-worker upgrade without reload). It also runs `production-reproduction` (read-only probe of live production, evidence only) and `live-data-qualification` (branch pages on production `/api` data).
+- No change to data handling, the engine, VPS, trading or risk controls.
+
+## 2026-12-11 — Claude
 **PR #113 final qualification (draft, same branch), per Clu's PR #113 FINAL QUALIFICATION and Colby's authorization. Still not for merge.**
 - Polled freshness is bound to the source `retrieved_at` (receipt time never renews it). Identical or older snapshots are ignored. A poll never replaces a qualified stream price or a value newer than itself.
 - Stream prices carry their socket generation. A new socket is healthy only after at least one valid asset tick. Empty or malformed `allMids` messages neither count as health nor reset the silence watchdog. A disconnect renders at once.
