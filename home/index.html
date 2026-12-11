@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-eg="bg" data-eg-horizon="0.58">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -20,7 +20,6 @@
 html{background:var(--bg)}
 body{margin:0;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;background:transparent;font-variant-numeric:tabular-nums}
 a{color:inherit;text-decoration:none}
-#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block}
 .w{width:min(1180px,calc(100% - 32px));margin:auto}
 .orb{font-family:Orbitron,Manrope,sans-serif}
 a:focus-visible,button:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
@@ -28,7 +27,6 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--cy);outline-offset:
 </style>
 </head>
 <body>
-<canvas id="bg" aria-hidden="true"></canvas>
 
 <style>
 header{position:fixed;top:0;left:0;right:0;z-index:30;backdrop-filter:blur(10px);background:linear-gradient(#03060bcc,#03060b55);border-bottom:1px solid var(--line)}
@@ -39,7 +37,7 @@ header .w{display:flex;align-items:center;gap:14px;height:64px}
 .navlink:hover{color:var(--cy)}
 .menu-btn{background:none;border:1px solid var(--cy);color:var(--cy);font:700 13px Orbitron,sans-serif;letter-spacing:.12em;padding:10px 14px;border-radius:6px;cursor:pointer;min-height:44px;box-shadow:inset 0 0 12px #18e6ff33,0 0 12px #18e6ff33}
 .menu-btn:hover{background:#18e6ff18}
-@media(max-width:600px){.navlink{display:none}.brand span{display:none}}
+@media(max-width:600px){.navlink{display:none}.brand span{display:none}header{backdrop-filter:none;background:#03060bf0}}
 </style>
 <header>
   <div class="w">
@@ -243,83 +241,10 @@ if(!RM)document.querySelectorAll('.door').forEach(el=>{
   el.addEventListener('pointerleave',()=>el.style.transform='');
 });
 
-/* ---------- background: Tron grid ---------- */
-const cv=$('bg'),cx=cv.getContext('2d');
-let W=0,H=0,DPR=1,cycles=[],ripples=[],t0=performance.now(),scrollY0=0;
-const CELL=44;
-function size(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
-size();addEventListener('resize',size);
-addEventListener('scroll',()=>{scrollY0=scrollY},{passive:true});
-const COLORS={cy:'24,230,255',gold:'242,200,121',up:'61,255,168',dn:'255,77,122'};
-function spawn(x,y,col,n=1){
-  for(let k=0;k<n;k++){
-    if(cycles.length>Math.max(14,W/30))cycles.shift();
-    const gx=Math.round(x/CELL)*CELL,gy=Math.round(y/CELL)*CELL;
-    const d=[[1,0],[-1,0],[0,1],[0,-1]][Math.random()*4|0];
-    cycles.push({x:gx,y:gy,dx:d[0],dy:d[1],sp:2.2+Math.random()*2.4,trail:[[gx,gy]],col,life:380+Math.random()*320});
-  }
-}
-for(let i=0;i<(innerWidth<600?5:10);i++)spawn(Math.random()*innerWidth,Math.random()*innerHeight*.55,i%4?'cy':'gold');
-const poke=(x,y,col='cy',n=3)=>{ripples.push({x,y,r:0,col});spawn(x,y,col,n)};
-addEventListener('pointerdown',e=>{if(e.target.closest('a,button'))return;poke(e.clientX,e.clientY,'gold',4)});
-let lastMove=0;addEventListener('pointermove',e=>{const n=performance.now();if(n-lastMove>90){lastMove=n;ripples.push({x:e.clientX,y:e.clientY,r:0,col:'cy',soft:1})}},{passive:true});
-
-function floor(t){
-  const hz=H*0.58,vx=W/2;
-  const g=cx.createLinearGradient(0,hz-140,0,hz+30);
-  g.addColorStop(0,'rgba(24,230,255,0)');g.addColorStop(.85,'rgba(24,230,255,.16)');g.addColorStop(1,'rgba(242,200,121,.22)');
-  cx.fillStyle=g;cx.fillRect(0,hz-140,W,170);
-  cx.save();cx.beginPath();cx.rect(0,hz,W,H-hz);cx.clip();
-  cx.strokeStyle='rgba(24,230,255,.5)';cx.lineWidth=1;cx.shadowColor='#18e6ff';cx.shadowBlur=6;
-  // receding horizontals
-  const off=(t*0.00035+scrollY0*0.002)%1;
-  for(let i=0;i<22;i++){const z=(i+1-off)/22;const y=hz+(H-hz)*z*z;cx.globalAlpha=Math.min(1,z*1.4);cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
-  // converging verticals
-  cx.globalAlpha=.6;
-  for(let i=-24;i<=24;i++){cx.beginPath();cx.moveTo(vx+i*14,hz);cx.lineTo(vx+i*W*0.11,H);cx.stroke()}
-  cx.restore();cx.globalAlpha=1;cx.shadowBlur=0;
-  // horizon line
-  cx.strokeStyle='rgba(242,200,121,.8)';cx.lineWidth=1.5;cx.shadowColor='#f2c879';cx.shadowBlur=18;cx.beginPath();cx.moveTo(0,hz);cx.lineTo(W,hz);cx.stroke();cx.shadowBlur=0;
-}
-function flat(){
-  cx.strokeStyle='rgba(24,230,255,.05)';cx.lineWidth=1;cx.beginPath();
-  const hz=H*0.58,o=-(scrollY0*0.3)%CELL;
-  for(let x=0;x<W;x+=CELL){cx.moveTo(x+.5,0);cx.lineTo(x+.5,hz)}
-  for(let y=o;y<hz;y+=CELL){cx.moveTo(0,y+.5);cx.lineTo(W,y+.5)}
-  cx.stroke();
-}
-function frame(now){
-  const t=now-t0;
-  cx.clearRect(0,0,W,H);
-  const bg=cx.createRadialGradient(W/2,H*.58,0,W/2,H*.58,Math.max(W,H));
-  bg.addColorStop(0,'#06202a');bg.addColorStop(.5,'#040a12');bg.addColorStop(1,'#03060b');
-  cx.fillStyle=bg;cx.fillRect(0,0,W,H);
-  flat();floor(t);
-  // light cycles
-  cx.lineCap='round';cx.lineJoin='round';
-  for(const c of cycles){
-    c.x+=c.dx*c.sp;c.y+=c.dy*c.sp;c.life--;
-    if(Math.abs(c.x%CELL)<c.sp&&Math.abs(c.y%CELL)<c.sp&&Math.random()<.18){
-      c.x=Math.round(c.x/CELL)*CELL;c.y=Math.round(c.y/CELL)*CELL;c.trail.push([c.x,c.y]);
-      if(c.dx){c.dy=Math.random()<.5?1:-1;c.dx=0}else{c.dx=Math.random()<.5?1:-1;c.dy=0}
-    }
-    if(c.x<0||c.x>W)c.dx*=-1,c.trail.push([c.x,c.y]);
-    if(c.y<0||c.y>H*0.58)c.dy*=-1,c.trail.push([c.x,c.y]);
-    if(c.trail.length>5)c.trail.shift();
-    const a=Math.min(1,c.life/80),rgb=COLORS[c.col];
-    cx.strokeStyle=`rgba(${rgb},${.85*a})`;cx.lineWidth=2;cx.shadowColor=`rgb(${rgb})`;cx.shadowBlur=14;
-    cx.beginPath();cx.moveTo(c.trail[0][0],c.trail[0][1]);for(const p of c.trail)cx.lineTo(p[0],p[1]);cx.lineTo(c.x,c.y);cx.stroke();
-    cx.fillStyle=`rgba(255,255,255,${a})`;cx.beginPath();cx.arc(c.x,c.y,2.4,0,7);cx.fill();
-  }
-  cx.shadowBlur=0;
-  cycles=cycles.filter(c=>c.life>0);
-  if(cycles.length<(W<600?4:8))spawn(Math.random()*W,Math.random()*H*.55,'cy');
-  // ripples
-  for(const r of ripples){r.r+=r.soft?2.2:4;const a=Math.max(0,1-r.r/(r.soft?70:220));cx.strokeStyle=`rgba(${COLORS[r.col]},${a*(r.soft?.35:.9)})`;cx.lineWidth=r.soft?1:2;cx.beginPath();cx.arc(r.x,r.y,r.r,0,7);cx.stroke()}
-  ripples=ripples.filter(r=>r.r<(r.soft?70:220));
-  if(!RM)requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
+/* ---------- background: shared grid (/assets/js/empire-grid.js) ---------- */
+const DPR=Math.min(devicePixelRatio||1,1.5);
+const spawn=(x,y,col,n)=>{if(window.empireGridSpawn)empireGridSpawn(x,y,col,n)};
+const poke=(x,y,col,n)=>{if(window.empireGridPoke)empireGridPoke(x,y,col,n)};
 
 /* ---------- live market ---------- */
 const MAIN=['BTC','ETH','SOL'],ALL=['BTC','ETH','SOL','XRP','DOGE','ADA','AVAX','LINK','DOT','BNB','APT','ARB','OP','INJ','TIA'];
@@ -337,20 +262,20 @@ function spark(k){
   x.beginPath();d.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
   x.lineTo(X(d.length-1),h);x.lineTo(X(0),h);x.fillStyle=g;x.fill();
   x.beginPath();d.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
-  x.strokeStyle=`rgb(${col})`;x.lineWidth=2;x.shadowColor=`rgb(${col})`;x.shadowBlur=10;x.stroke();
-  const lx=X(d.length-1),ly=Y(d[d.length-1]),pulse=2.5+Math.sin(performance.now()/200)*1.5;
-  x.fillStyle='#fff';x.beginPath();x.arc(lx,ly,pulse,0,7);x.fill();x.shadowBlur=0;
+  x.strokeStyle=`rgba(${col},.25)`;x.lineWidth=6;x.stroke();x.strokeStyle=`rgb(${col})`;x.lineWidth=2;x.stroke();
+  const lx=X(d.length-1),ly=Y(d[d.length-1]);
+  x.fillStyle='#fff';x.beginPath();x.arc(lx,ly,3,0,7);x.fill();
 }
-if(!RM)(function loop(){MAIN.forEach(spark);requestAnimationFrame(loop)})();else setInterval(()=>MAIN.forEach(spark),1000);
+const dirty=new Set();setInterval(()=>{dirty.forEach(spark);dirty.clear()},250);addEventListener('resize',()=>MAIN.forEach(k=>dirty.add(k)));
 const flashT={};
 function tick(k,px,fromStream){
   const s=S[k];if(!s||!(px>0))return;const old=s.px;s.px=px;
   if(MAIN.includes(k)){
-    if(fromStream){s.hist.push(px);if(s.hist.length>160)s.hist.shift()}
+    if(fromStream){s.hist.push(px);if(s.hist.length>160)s.hist.shift()}dirty.add(k);
     $('px-'+k).textContent=fmt(px);
     const p=pct(px,s.prev);const ch=$('ch-'+k);if(p!=null){ch.textContent=(p>=0?'+':'')+p.toFixed(2)+'%';ch.className='ch '+(p>=0?'up-t':'dn-t')}
     if(old&&px!==old){const el=$('tk-'+k),dir=px>old?'up':'dn';el.classList.remove('up','dn');el.classList.add(dir);clearTimeout(flashT[k]);flashT[k]=setTimeout(()=>el.classList.remove(dir),700);
-      const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<H&&Math.random()<.6)spawn(r.left+r.width/2,Math.min(r.top,H*.5),dir,1);}
+      const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&Math.random()<.6)spawn(r.left+r.width/2,Math.min(r.top,innerHeight*.5),dir,1);}
   }
 }
 let marqT=0;function marquee(){const n=performance.now();if(n-marqT<4000)return;marqT=n;
@@ -362,7 +287,7 @@ async function context(){
   try{const d=await getJ('/api/eai-market');if(d&&d.status==='ok'){for(const k of ALL){const a=d.assets[k];if(a){S[k].prev=a.prev_day;if(!S[k].px)tick(k,a.mark,false)}}marqT=0;marquee()}}catch{}
 }
 async function seed(){
-  await Promise.all(MAIN.map(async k=>{try{const d=await getJ(`/api/eai-candles?coin=${k}&interval=15m`);const cs=(d&&d.candles)||[];const cl=cs.slice(-96).map(c=>+c.c).filter(v=>v>0);if(cl.length>5&&S[k].hist.length<cl.length)S[k].hist=cl.concat(S[k].hist)}catch{}}));
+  await Promise.all(MAIN.map(async k=>{try{const d=await getJ(`/api/eai-candles?coin=${k}&interval=15m`);const cs=(d&&d.candles)||[];const cl=cs.slice(-96).map(c=>+c.c).filter(v=>v>0);if(cl.length>5&&S[k].hist.length<cl.length){S[k].hist=cl.concat(S[k].hist);dirty.add(k)}}catch{}}));
 }
 function connect(){
   try{ws=new WebSocket('wss://api.hyperliquid.xyz/ws')}catch{return}
@@ -410,7 +335,7 @@ async function signals(){
     const rows=d.signals.slice(0,6);
     if(!rows.length){$('sigs').innerHTML='<div class="empty">No signals in the current window. Genesis is watching.</div>';return}
     $('sigs').innerHTML=rows.map((s,i)=>{const fresh=!seen.has(s.id);return `<div class="sig" style="animation-delay:${fresh?i*0.08:0}s${fresh?'':';animation:none'}"><b>${esc(s.asset)}</b><span class="${s.side==='BUY'?'up-t':'dn-t'}">${esc(s.side)}</span><span class="st">${esc(STAGE[s.stage]||s.stage)}</span><span class="cf">${s.confidence==null?'':esc(Math.round(s.confidence))+'%'}</span></div>`}).join('');
-    if(rows.some(s=>!seen.has(s.id))&&seen.size){const r=$('sigs').getBoundingClientRect();poke(r.left+20,Math.min(Math.max(r.top,40),H*.5),'gold',3)}
+    if(rows.some(s=>!seen.has(s.id))&&seen.size){const r=$('sigs').getBoundingClientRect();poke(r.left+20,Math.min(Math.max(r.top,40),innerHeight*.5),'gold',3)}
     rows.forEach(s=>seen.add(s.id));
     $('sigAge').textContent=d.generated_at?new Date(d.generated_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
   }catch{$('sigs').innerHTML='<div class="empty">Signal stream offline right now.</div>'}
@@ -418,5 +343,6 @@ async function signals(){
 genesis();signals();setInterval(genesis,30000);setInterval(signals,30000);
 }
 </script>
+<script src="/assets/js/empire-grid.js?v=2" defer></script>
 </body>
 </html>
