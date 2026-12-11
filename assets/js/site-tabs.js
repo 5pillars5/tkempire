@@ -33,7 +33,7 @@
   // Primary destinations: the same four as the homepage app.
   const APP = '/experience/index.html';
   const primary = [
-    ['Home', APP + '#home', '<path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/>'],
+    ['Home', '/', '<path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/>'],
     ['Signals', APP + '#signals', '<path d="M3 12h4l3-7 4 14 3-7h4"/>'],
     ['Results', APP + '#results', '<path d="M4 20V11m5 9V5m6 15v-7m5 7V3M2 22h20"/>'],
     ['Markets', APP + '#markets', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18"/>']

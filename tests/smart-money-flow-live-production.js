@@ -27,7 +27,7 @@ async function fetchChecked(path,retries=5){
   fetchChecked('/api/smart-money-flow')
  ]);
  assert.match(page.text,/Smart Money <span>Flow Map<\/span>/,'deployed public page heading');
- const navVersion=page.text.match(/site-tabs\.js\?v=(10|11)(?=["'])/)?.[1];
+ const navVersion=page.text.match(/site-tabs\.js\?v=(1[0-3])(?=["'])/)?.[1];
  assert.ok(navVersion,'shared navigation missing');
  const nav=await fetchChecked('/assets/js/site-tabs.js?v='+navVersion);
  assert.ok(nav.text.includes("['Flow Map','/smart-money-flow.html'"),'live navigation missing Flow Map');

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/assets/css/site-tabs.css?v=8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="/assets/js/site-tabs.js?v=12" defer></script>
+<script src="/assets/js/site-tabs.js?v=13" defer></script>
 <style>
 /* Empire Radar: obsidian + champagne gold. Every number is live public Polymarket data. */
 :root{color-scheme:dark;--bg:#05060a;--p:#0c0f17;--p2:#111521;--ln:#1d2232;--ink:#eef0f5;--mut:#8a90a2;--gold:#e8c37a;--gold2:#b58a3c;--up:#22e0a1;--dn:#ff5274;--cy:#5ad8ff;--vi:#a78bfa;--r:20px}
@@ -98,6 +98,7 @@ section{margin:22px 0}.hd{display:flex;justify-content:space-between;align-items
 footer{padding:26px 0 60px;color:var(--mut);font-size:12.5px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="/assets/css/empire-grid.css?v=1">
 </head>
 <body>
 <div class="wrap">
@@ -257,5 +258,6 @@ async function poll(){
 }
 size();requestAnimationFrame(draw);poll();setInterval(poll,60000);
 </script>
+<script src="/assets/js/empire-grid.js?v=1" defer></script>
 </body>
 </html>
