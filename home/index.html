@@ -254,14 +254,16 @@ const poke=(x,y,col,n)=>{if(!RM&&window.empireGridPoke)empireGridPoke(x,y,col,n)
 
 /* ---------- live market ----------
    Each asset keeps its own source and freshness:
-   - 'ws'   a Hyperliquid allMids mid price received on the current socket within WS_FRESH
-   - 'poll' a validated /api/eai-market mark price, used only while that asset has no fresh stream tick
-   - 'stale' a last value that is older than its source allows (shown dimmed, never as live)
-   A socket that is open but silent is treated as down. Delayed HTTP responses and obsolete sockets
+   - 'ws'   a mid price from the CURRENT socket generation, after that socket has delivered at least one
+            valid asset tick, received within WS_FRESH. Earlier generations never count.
+   - 'poll' a validated /api/eai-market mark price, fresh until its source retrieved_at + POLL_FRESH
+            (client receipt time never renews it), used only while that asset has no qualified stream tick
+   - 'stale' a last value past its source's deadline (shown dimmed, never as live)
+   A socket that is open but silent, or sends only empty or malformed messages, is treated as down. Delayed HTTP responses and obsolete sockets
    can never overwrite newer state. Only prices received from these two sources are shown. */
 const WS_URL='wss://api.hyperliquid.xyz/ws',WS_FRESH=15000,WS_SILENT=10000,POLL_MS=60000,POLL_FRESH=120000,MAX_BACKOFF=30000;
 const MAIN=['BTC','ETH','SOL'],ALL=['BTC','ETH','SOL','XRP','DOGE','ADA','AVAX','LINK','DOT','BNB','APT','ARB','OP','INJ','TIA'];
-const S={};ALL.forEach(k=>S[k]={px:null,prev:null,src:null,at:0,hist:[]});
+const S={};ALL.forEach(k=>S[k]={px:null,prev:null,src:null,at:0,gen:0,hist:[]}); // at: source time for poll, receipt time for ws
 $('tape').innerHTML=MAIN.map(k=>`<div class="tk" id="tk-${k}" data-src="none"><div class="row"><b>${k}</b><span class="srcTag" id="tag-${k}">Waiting</span><span class="ch" id="ch-${k}">—</span></div><div class="px" id="px-${k}">—</div><canvas id="sp-${k}"></canvas></div>`).join('');
 const fmt=v=>v==null?'—':v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:0}):v>=10?v.toFixed(2):v>=1?v.toFixed(3):v.toFixed(4);
 const pct=(a,b)=>a&&b?((a/b-1)*100):null;
@@ -282,8 +284,8 @@ function spark(k){
 }
 const dirty=new Set();setInterval(()=>{dirty.forEach(spark);dirty.clear()},250);addEventListener('resize',()=>MAIN.forEach(k=>dirty.add(k)));
 const flashT={};
-function setPrice(k,px,src){
-  const s=S[k];const old=s.px;s.px=px;s.src=src;s.at=Date.now();
+function setPrice(k,px,src,at,g){
+  const s=S[k];const old=s.px;s.px=px;s.src=src;s.at=at;s.gen=g;
   if(!MAIN.includes(k))return;
   s.hist.push(px);if(s.hist.length>160)s.hist.shift();dirty.add(k);
   $('px-'+k).textContent=fmt(px);changeText(k);
@@ -291,10 +293,15 @@ function setPrice(k,px,src){
     const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&Math.random()<.6)spawn(r.left+r.width/2,Math.min(r.top,innerHeight*.5),dir,1);}
 }
 function changeText(k){const s=S[k],ch=$('ch-'+k);if(!ch)return;const p=pct(s.px,s.prev);if(p==null){ch.textContent='—';ch.className='ch';return}ch.textContent=(p>=0?'+':'')+p.toFixed(2)+'%';ch.className='ch '+(p>=0?'up-t':'dn-t')}
-function stateOf(k,now){const s=S[k];if(s.px==null)return 'none';if(s.src==='ws'&&wsAlive&&now-s.at<WS_FRESH)return 'ws';if(s.src==='poll'&&now-s.at<POLL_FRESH)return 'poll';return 'stale'}
+function stateOf(k,now){const s=S[k];if(s.px==null)return 'none';if(s.src==='ws'&&s.gen===gen&&wsAlive&&now-s.at<WS_FRESH)return 'ws';if(s.src==='poll'&&now-s.at<POLL_FRESH)return 'poll';return 'stale'}
 const TAG={ws:'Live mid',poll:'Polled mark',stale:'Stale',none:'Waiting'};
+let rTimer=null;
 function render(){
   const now=Date.now(),st=MAIN.map(k=>stateOf(k,now));
+  // re-render exactly when the next shown price reaches its deadline, not on the next 1 s tick
+  clearTimeout(rTimer);let next=Infinity;
+  for(const k of ALL){const s=S[k],x=stateOf(k,now);if(x==='ws')next=Math.min(next,s.at+WS_FRESH);else if(x==='poll')next=Math.min(next,s.at+POLL_FRESH)}
+  if(next<Infinity)rTimer=setTimeout(render,Math.max(0,next-now));
   MAIN.forEach((k,i)=>{const el=$('tk-'+k);if(el.dataset.src!==st[i]){el.dataset.src=st[i];$('tag-'+k).textContent=TAG[st[i]]}});
   let state,text;const fresh=st.filter(x=>x==='ws'||x==='poll');
   if(!fresh.length&&st.every(x=>x==='none')){state='offline';text='Market data offline. Retrying.'}
@@ -317,14 +324,15 @@ async function poll(){
   try{d=await getJ('/api/eai-market')}catch{return}
   if(seq<appliedSeq)return;
   const t=d&&typeof d.retrieved_at==='string'?Date.parse(d.retrieved_at):NaN,age=Date.now()-t;
-  if(!d||d.status!=='ok'||d.source!=='HYPERLIQUID_PERP_CONTEXT'||!d.assets||typeof d.assets!=='object'||!Number.isFinite(t)||age<-30000||age>POLL_FRESH||t<appliedAt)return;
+  if(!d||d.status!=='ok'||d.source!=='HYPERLIQUID_PERP_CONTEXT'||!d.assets||typeof d.assets!=='object'||!Number.isFinite(t)||age<-30000||age>=POLL_FRESH||t<=appliedAt)return; // identical or older snapshots change nothing
   appliedSeq=seq;appliedAt=t;
   const off=new Set(Array.isArray(d.unavailable)?d.unavailable:[]),now=Date.now();
   for(const k of ALL){
     const a=Object.prototype.hasOwnProperty.call(d.assets,k)?d.assets[k]:null;if(!a||off.has(k))continue;
     const mark=pos(a.mark),prev=pos(a.prev_day);if(!mark||!prev)continue;
     S[k].prev=prev;
-    if(stateOf(k,now)==='ws')changeText(k);else setPrice(k,mark,'poll');
+    // never replace a qualified stream price, nor a value newer than this snapshot
+    if(stateOf(k,now)==='ws'||t<=S[k].at)changeText(k);else setPrice(k,mark,'poll',t,0);
   }
   marqT=0;render();
 }
@@ -334,22 +342,26 @@ async function seed(){
 }
 
 /* WebSocket: one current socket (by generation), one reconnect timer, silence counts as down. */
-let gen=0,sock=null,lastMsg=0,backoff=1000,reTimer=null,wsAlive=false; // wsAlive: the current socket has delivered valid data
+let gen=0,sock=null,lastMsg=0,backoff=1000,reTimer=null,wsAlive=false; // wsAlive: the current socket has delivered at least one valid asset tick
 function down(){
   gen++;wsAlive=false;const old=sock;sock=null;if(old){old.onopen=old.onmessage=old.onclose=old.onerror=null;try{old.close()}catch{}}
+  render(); // show the disconnect at once
   poll();
   clearTimeout(reTimer);reTimer=setTimeout(()=>{reTimer=null;connect()},backoff);backoff=Math.min(backoff*2,MAX_BACKOFF);
 }
 function connect(){
   clearTimeout(reTimer);reTimer=null;
-  const my=++gen;let s;
+  const my=++gen;wsAlive=false;let s;
   try{s=new WebSocket(WS_URL)}catch{down();return}
-  sock=s;lastMsg=Date.now();
+  sock=s;lastMsg=Date.now();render();
   s.onopen=()=>{if(my!==gen)return;try{s.send(JSON.stringify({method:'subscribe',subscription:{type:'allMids'}}))}catch{}};
   s.onmessage=e=>{if(my!==gen)return;let m;try{m=JSON.parse(e.data)}catch{return}
     if(!m||m.channel!=='allMids'||!m.data||!m.data.mids||typeof m.data.mids!=='object')return;
-    lastMsg=Date.now();backoff=1000;wsAlive=true;
-    for(const k of ALL){const v=Object.prototype.hasOwnProperty.call(m.data.mids,k)?pos(m.data.mids[k]):null;if(v)setPrice(k,v,'ws')}
+    const now=Date.now(),ticks=[];
+    for(const k of ALL){const v=Object.prototype.hasOwnProperty.call(m.data.mids,k)?pos(m.data.mids[k]):null;if(v)ticks.push([k,v])}
+    if(!ticks.length)return; // empty or malformed: not market data, not a sign of health
+    lastMsg=now;backoff=1000;wsAlive=true;
+    for(const [k,v] of ticks)setPrice(k,v,'ws',now,my);
     render()};
   s.onclose=()=>{if(my===gen)down()};
   s.onerror=()=>{if(my===gen)down()};
@@ -358,7 +370,7 @@ setInterval(()=>{if(sock&&Date.now()-lastMsg>WS_SILENT)down();render()},1000);
 poll();seed();connect();setInterval(poll,POLL_MS);render();
 
 /* ---------- Genesis ---------- */
-let shownWR=null,gSeq=0,gApplied=0;
+let shownWR=null,gSeq=0,gApplied=0,gTimer=null; // gTimer fires exactly at the shown snapshot's updated_at + 120 s
 const anim=new Map(),CNT=['nT','nW','nL','wr'];
 function setCount(el,to,dec,suf){
   const a=anim.get(el);if(a)cancelAnimationFrame(a.id);anim.delete(el);
@@ -370,7 +382,7 @@ function setCount(el,to,dec,suf){
 }
 function finishAnims(){anim.forEach((a,el)=>{cancelAnimationFrame(a.id);el.textContent=a.to.toFixed(a.dec)+a.suf});anim.clear()}
 function invalidateGenesis(){
-  shownWR=null;
+  shownWR=null;clearTimeout(gTimer);gTimer=null;
   anim.forEach(a=>cancelAnimationFrame(a.id));anim.clear();
   CNT.forEach(id=>{const el=$(id);delete el.dataset.v;el.textContent='—'});
   $('arc').style.strokeDashoffset='553';
@@ -384,6 +396,7 @@ async function genesis(){
   const cnt=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
   const ok=d&&d.schema_version===1&&d.source==='GENESIS_PAPER_AGGREGATE'&&d.engine&&d.engine.mode==='paper'&&Number.isFinite(t)&&age>=-30000&&age<=120000&&cnt(p.trades)&&cnt(p.wins)&&cnt(p.losses)&&p.wins+p.losses<=p.trades&&typeof p.win_rate==='number'&&Number.isFinite(p.win_rate)&&p.win_rate>=0&&p.win_rate<=100;
   if(!ok){invalidateGenesis();return}
+  clearTimeout(gTimer);gTimer=setTimeout(invalidateGenesis,Math.max(0,t+120000-Date.now())); // a shown snapshot never outlives its freshness window
   setCount($('nT'),p.trades,0,'');setCount($('nW'),p.wins,0,'');setCount($('nL'),p.losses,0,'');
   if(shownWR!==p.win_rate){shownWR=p.win_rate;setCount($('wr'),p.win_rate,1,'%');$('arc').style.strokeDashoffset=String(553*(1-p.win_rate/100))}
   $('gstamp').textContent='Paper trading only. Ledger snapshot '+new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+', refreshed every 30 seconds.';

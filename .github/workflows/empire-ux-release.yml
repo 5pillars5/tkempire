@@ -30,6 +30,8 @@ on:
       - 'tests/home-integrity-browser.cjs'
       - 'tests/home-grid.test.js'
       - 'tests/empire-grid-skin.test.js'
+      - 'tests/home-redirect-audit.test.js'
+      - 'tests/sitewide-live-source-audit.cjs'
       - 'vercel.json'
       - '.github/workflows/empire-ux-release.yml'
   push:
@@ -62,6 +64,8 @@ on:
       - 'tests/home-integrity-browser.cjs'
       - 'tests/home-grid.test.js'
       - 'tests/empire-grid-skin.test.js'
+      - 'tests/home-redirect-audit.test.js'
+      - 'tests/sitewide-live-source-audit.cjs'
       - 'vercel.json'
       - '.github/workflows/empire-ux-release.yml'
 permissions:
@@ -134,6 +138,6 @@ jobs:
       - name: Install pinned browser driver
         run: npm install --no-save --ignore-scripts playwright-core@1.56.1
       - name: Homepage and grid skin static checks
-        run: node --test tests/home-grid.test.js tests/empire-grid-skin.test.js
+        run: node --test tests/home-grid.test.js tests/empire-grid-skin.test.js tests/home-redirect-audit.test.js
       - name: Homepage market and Genesis integrity (browser, mocked feeds and clock)
         run: node --test --test-concurrency=1 tests/home-integrity-browser.cjs

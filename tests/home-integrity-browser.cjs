@@ -294,3 +294,122 @@ test('home page ships no replayed or embedded price data',()=>{
   assert.doesNotMatch(html,/TK_SNAPSHOT|replay/i);
   assert.doesNotMatch(html,/"(BTC|ETH|SOL)":\s*\[\s*\d/);
 });
+
+// ---------- final qualification regressions (Clu, PR #113) ----------
+const S503=()=>({status:503,body:{status:'market_data_unavailable'}});
+const now=h=>h.page.evaluate(()=>Date.now());
+const cards=h=>h.page.evaluate(()=>Object.fromEntries(['BTC','ETH','SOL'].map(k=>[k,document.getElementById('tk-'+k).dataset.src])));
+
+test('a snapshot 119 s old at receipt expires after its remaining 1 s; identical snapshots never extend it',async()=>{
+  let fixed=null;
+  const h=await openHome({market:n=>{if(fixed===null)fixed=n-119000;return {status:200,body:market(fixed)}}});
+  try{
+    await h.until(()=>document.getElementById('tk-BTC').dataset.src==='poll',null,'polled at receipt');
+    const first=h.calls('/api/eai-market');
+    await h.tick(400);
+    assert.equal((await cards(h)).BTC,'poll','still inside its window');
+    await h.tick(700); // 1.1 s after receipt: past retrieved_at + 120 s
+    assert.deepEqual(await cards(h),{BTC:'stale',ETH:'stale',SOL:'stale'},'expired by source time');
+    // identical snapshots keep arriving (silence reconnects + the 60 s schedule) and must not renew it
+    await h.tick(65000);await h.until(()=>true);
+    assert.ok(h.calls('/api/eai-market')>first+1,'identical snapshots were re-served');
+    assert.deepEqual(await cards(h),{BTC:'stale',ETH:'stale',SOL:'stale'},'identical retrieved_at never renews freshness');
+    assert.notEqual((await h.snap()).state,'polled');
+  }finally{await h.close()}
+});
+
+test('a replacement socket delivering BTC only cannot revive ETH or SOL from the previous generation',async()=>{
+  const h=await openHome({market:S503});
+  try{
+    await h.page.evaluate(m=>{__wsOpen(0);__wsMids(0,m)},MIDS);
+    await h.until(()=>document.getElementById('src').dataset.state==='live');
+    await h.page.evaluate(()=>__wsClose(0));
+    // disconnect is rendered synchronously, before any timer or poll response
+    assert.deepEqual(await cards(h),{BTC:'stale',ETH:'stale',SOL:'stale'},'disconnect shown at once');
+    await h.tick(1000);await h.until(()=>__ws.length===2,null,'replacement socket');
+    await h.page.evaluate(()=>__wsOpen(1));
+    assert.deepEqual(await cards(h),{BTC:'stale',ETH:'stale',SOL:'stale'},'an open socket is not healthy before a valid tick');
+    await h.page.evaluate(()=>__wsMids(1,{BTC:'47300'}));
+    const c=await cards(h);
+    assert.equal(c.BTC,'ws');assert.equal(c.ETH,'stale');assert.equal(c.SOL,'stale');
+    const s=await h.snap();assert.equal(s.state,'partial');assert.equal(s.cards.ETH.px,'1,451','old value kept, shown stale');
+    await h.tick(3000);
+    assert.equal((await cards(h)).ETH,'stale','previous-generation prices stay disqualified');
+  }finally{await h.close()}
+});
+
+test('empty or malformed allMids messages never qualify as healthy market data',async()=>{
+  const h=await openHome({market:S503});
+  try{
+    await h.page.evaluate(()=>__wsOpen(0));
+    const junk=[{},{BTC:'x'},{BTC:'-1',ETH:'0'},{BTC:'1e9999'},{BTC:''},{FOO:'5'}];
+    for(let i=0;i<6;i++){
+      await h.page.evaluate(m=>__wsMids(0,m),junk[i]);
+      await h.page.evaluate(()=>{__wsRaw(0,JSON.stringify({channel:'allMids',data:{mids:null}}));__wsRaw(0,JSON.stringify({channel:'allMids',data:{}}));__wsRaw(0,'{')});
+      await h.tick(2000);
+    }
+    const s=await h.snap();
+    assert.equal(s.state,'offline');assert.deepEqual([s.cards.BTC.px,s.cards.ETH.px,s.cards.SOL.px],['—','—','—']);
+    assert.ok(await h.page.evaluate(()=>__ws[0].closed),'junk-only socket is treated as silent and dropped');
+    assert.ok((await h.page.evaluate(()=>__ws.length))>=2,'and replaced');
+  }finally{await h.close()}
+});
+
+test('a delayed HTTP response cannot replace a newer qualified streaming price, nor a newer stale one',async()=>{
+  const h=await openHome();
+  try{
+    await h.until(()=>document.getElementById('src').dataset.state==='polled');
+    await h.page.evaluate(m=>{__wsOpen(0);__wsMids(0,m)},MIDS);
+    await h.until(()=>document.getElementById('src').dataset.state==='live');
+    let release;const hold={promise:new Promise(r=>release=r)};h.api.hold=hold;
+    // keep the stream qualified until the scheduled poll starts and hangs
+    for(let i=0;i<12&&h.api.hold;i++){await h.page.evaluate(m=>__wsMids(0,m),MIDS);await h.tick(5000);}
+    assert.equal(h.api.hold,null,'scheduled poll is in flight');
+    await h.page.evaluate(m=>__wsMids(0,m),MIDS);
+    hold.response={status:200,body:market(await now(h),{assets:{BTC:{mark:41000,prev_day:46000}}})}; // newest possible source time
+    release();await h.tick(30);await sleep(80);await h.tick(30);
+    let s=await h.snap();assert.equal(s.cards.BTC.px,'47,100');assert.equal(s.cards.BTC.src,'ws');assert.equal(s.state,'live');
+    // stream dies; the next snapshot predates the last stream tick, so it cannot overwrite it either
+    const tickAt=await now(h);
+    h.api.market=()=>({status:200,body:market(tickAt-5000,{assets:{BTC:{mark:41000,prev_day:46000}}})});
+    await h.page.evaluate(()=>__wsClose(0));await h.tick(30);await h.until(()=>true);
+    s=await h.snap();assert.equal(s.cards.BTC.px,'47,100');assert.equal(s.cards.BTC.src,'stale');
+  }finally{await h.close()}
+});
+
+test('Genesis: invalidation during an active counter animation stops it for good',async()=>{
+  const h=await openHome();
+  try{
+    await h.until(()=>document.getElementById('wr').textContent==='60.0%',null,'first snapshot');
+    // next snapshot is valid but 119 s old: it qualifies, starts animating, and expires 1 s later
+    h.api.genesis=n=>({status:200,body:genesisBody(n-119000,{performance:{trades:40,wins:30,losses:10,win_rate:75}})});
+    const before=h.calls('/api/genesis/status');
+    await h.tick(25000);
+    for(let i=0;i<400&&h.calls('/api/genesis/status')===before;i++){await h.page.clock.runFor(25);await sleep(5);} // reach the poll in small steps
+    assert.equal(h.calls('/api/genesis/status'),before+1,'next Genesis poll sent');
+    await h.until(()=>{const t=document.getElementById('wr').textContent;return t!=='60.0%'&&t!=='75.0%'&&t!=='—'},null,'animation genuinely active');
+    const mid=await h.snap();assert.notEqual(mid.wr,'—');
+    await h.tick(1100); // deadline (1 s after source time) passes while the 1.4 s animation is still running
+    let s=await h.snap();
+    assert.equal(s.wr,'—');assert.equal(s.nT,'—');assert.equal(s.arc,'553');assert.match(s.gstamp,/unavailable/i);
+    await h.tick(3000);
+    s=await h.snap();assert.equal(s.wr,'—','no cancelled frame writes afterwards');assert.equal(s.nT,'—');
+    assert.equal(await h.page.evaluate(()=>['nT','nW','nL','wr'].some(id=>'v' in document.getElementById(id).dataset)),false);
+  }finally{await h.close()}
+});
+
+test('Genesis: a displayed snapshot cannot stay qualified past its freshness deadline, even between polls',async()=>{
+  const h=await openHome();
+  try{
+    h.api.genesis=n=>({status:200,body:genesisBody(n-110000)}); // deadline 10 s after receipt
+    await h.tick(30000);
+    await h.until(()=>document.getElementById('wr').textContent==='60.0%',null,'qualified');
+    const calls=h.calls('/api/genesis/status');
+    await h.tick(8000);
+    assert.equal((await h.snap()).wr,'60.0%','still inside the window');
+    await h.tick(3000);
+    const s=await h.snap();
+    assert.equal(h.calls('/api/genesis/status'),calls,'no new Genesis request was needed');
+    assert.equal(s.wr,'—');assert.equal(s.arc,'553');assert.match(s.gstamp,/unavailable/i);
+  }finally{await h.close()}
+});
