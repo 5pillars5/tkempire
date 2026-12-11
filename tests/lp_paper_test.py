@@ -62,6 +62,9 @@ class LPPaperTest(unittest.TestCase):
         self.assertTrue(m["pa"] < p_out < m["pb"])
         self.assertGreater(m["costs_usd"], 0)
 
+    def test_aero_priced_from_slipstream_pool(self):
+        self.assertEqual(lp.CONFIG["aero_usdc_pool"].lower(), "0xbe00ff35af70e8415d0eb605a286d8a45466a4c1")
+
     def test_paper_only_no_signing_code(self):
         with open(lp.__file__) as fh:
             src = fh.read()
