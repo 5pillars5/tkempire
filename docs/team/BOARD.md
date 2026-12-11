@@ -4,6 +4,11 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-11 — Claude
+**Grid performance (PR, for Colby to merge):** the grid was choppy on phones. Still layers are now painted once to an offscreen canvas; the frame loop has no shadowBlur (glow is a double stroke), runs at 1x pixels and 30 fps on phones, and ignores URL-bar resizes. Panels and phone header lose backdrop blur; number flashes no longer force layout and are throttled per element. `/home/` now uses the shared renderer (`data-eg="bg"`) instead of its own copy; sparklines redraw only on new data.
+- Measured with 6x CPU throttle on a 390px phone: home 4.5 → 60 fps, results 7 → 60 fps, long tasks 4 s → 0.
+- `eai-live.html` is ~11 fps with or without the skin: its own chart work, not touched here.
+
+## 2026-12-11 — Claude
 **Grid skin on every page (same PR as the Tron homepage, for Colby to merge):** `assets/css/empire-grid.css` + `assets/js/empire-grid.js`, loaded last on all 22 pages.
 - Living Tron background (grid, perspective floor, light cycles; touch spawns cycles), Orbitron neon headings, glass panels with glow edges and scan-sweep, button sweep, scroll reveal, page wipe between internal pages.
 - Any number that changes on a page flashes green/red (up/down) and its card pulses; the change also sends a light cycle across the grid.
