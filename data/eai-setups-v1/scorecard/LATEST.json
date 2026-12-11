@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "EAI_SETUP_SCORECARD",
-  "generated_at": "2026-12-10T20:57:37.204Z",
+  "generated_at": "2026-12-11T22:02:46.005Z",
   "method": {
     "setups": "assets/js/eai-setups.js walk-forward; confirmed levels (2+ touches); next closed candle confirms",
     "trade_rule": "entry at confirming close; stop half an ATR beyond the level (0.5-2 ATR risk); scale out thirds at 1R/2R/3R; stop closes the rest (stop counts first on a shared candle); time exit after 60 candles; 0.09% round-trip fee",
@@ -193,7 +193,7 @@
       {
         "pair": "ARB",
         "tf": "1d",
-        "candles": 1359
+        "candles": 1360
       },
       {
         "pair": "OP",
@@ -238,143 +238,143 @@
       {
         "pair": "TIA",
         "tf": "1d",
-        "candles": 1149
+        "candles": 1150
       }
     ],
     "overall": {
-      "trades": 14232,
-      "expectancy_r": -0.012,
+      "trades": 14215,
+      "expectancy_r": -0.011,
       "expectancy_95ci_r": [
-        -0.07,
-        0.046
+        -0.069,
+        0.045
       ],
       "independent_days": 1094,
-      "win_rate_ex_scratch": 35.2,
+      "win_rate_ex_scratch": 35.3,
       "profit_factor": 0.98,
-      "total_r": -170.8,
-      "max_drawdown_r": 682.09,
+      "total_r": -158.31,
+      "max_drawdown_r": 653.1,
       "verdict": [
         "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
         "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-        "Expectancy 95% CI [-0.07, 0.046] includes zero or below: profitability is NOT established (1094 independent days)."
+        "Expectancy 95% CI [-0.069, 0.045] includes zero or below: profitability is NOT established (1094 independent days)."
       ],
       "reached_tp1_pct": 50,
       "reached_tp2_pct": 33.5,
       "reached_tp3_pct": 24.2,
       "stopped_before_tp1_pct": 49.6,
-      "time_exit_pct": 4.8
+      "time_exit_pct": 4.7
     },
     "by_grade": {
-      "standard": {
-        "trades": 6981,
-        "expectancy_r": -0.125,
+      "plus": {
+        "trades": 7235,
+        "expectancy_r": 0.101,
         "expectancy_95ci_r": [
-          -0.19,
+          -0.004,
+          0.212
+        ],
+        "independent_days": 796,
+        "win_rate_ex_scratch": 39.1,
+        "profit_factor": 1.19,
+        "total_r": 731.56,
+        "max_drawdown_r": 307.36,
+        "verdict": [
+          "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
+          "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
+          "Expectancy 95% CI [-0.004, 0.212] includes zero or below: profitability is NOT established (796 independent days)."
+        ],
+        "reached_tp1_pct": 53.3,
+        "reached_tp2_pct": 37.3,
+        "reached_tp3_pct": 28,
+        "stopped_before_tp1_pct": 46.3,
+        "time_exit_pct": 5.1
+      },
+      "standard": {
+        "trades": 6980,
+        "expectancy_r": -0.127,
+        "expectancy_95ci_r": [
+          -0.192,
           -0.06
         ],
-        "independent_days": 877,
-        "win_rate_ex_scratch": 31.4,
-        "profit_factor": 0.8,
-        "total_r": -870.74,
-        "max_drawdown_r": 931.23,
+        "independent_days": 881,
+        "win_rate_ex_scratch": 31.3,
+        "profit_factor": 0.79,
+        "total_r": -889.88,
+        "max_drawdown_r": 943.08,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Expectancy 95% CI [-0.19, -0.06] includes zero or below: profitability is NOT established (877 independent days)."
+          "Expectancy 95% CI [-0.192, -0.06] includes zero or below: profitability is NOT established (881 independent days)."
         ],
-        "reached_tp1_pct": 46.7,
-        "reached_tp2_pct": 29.7,
+        "reached_tp1_pct": 46.6,
+        "reached_tp2_pct": 29.6,
         "reached_tp3_pct": 20.4,
-        "stopped_before_tp1_pct": 53,
+        "stopped_before_tp1_pct": 53.1,
         "time_exit_pct": 4.4
-      },
-      "plus": {
-        "trades": 7251,
-        "expectancy_r": 0.097,
-        "expectancy_95ci_r": [
-          -0.006,
-          0.2
-        ],
-        "independent_days": 799,
-        "win_rate_ex_scratch": 38.9,
-        "profit_factor": 1.18,
-        "total_r": 699.94,
-        "max_drawdown_r": 323.16,
-        "verdict": [
-          "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
-          "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Expectancy 95% CI [-0.006, 0.2] includes zero or below: profitability is NOT established (799 independent days)."
-        ],
-        "reached_tp1_pct": 53.2,
-        "reached_tp2_pct": 37.1,
-        "reached_tp3_pct": 27.8,
-        "stopped_before_tp1_pct": 46.4,
-        "time_exit_pct": 5.1
       }
     },
     "by_timeframe": {
       "1h": {
-        "trades": 4356,
-        "expectancy_r": -0.018,
+        "trades": 4349,
+        "expectancy_r": -0.016,
         "expectancy_95ci_r": [
-          -0.142,
-          0.095
+          -0.135,
+          0.104
         ],
         "independent_days": 62,
         "win_rate_ex_scratch": 36.6,
         "profit_factor": 0.97,
-        "total_r": -78.19,
-        "max_drawdown_r": 221.51,
+        "total_r": -71.19,
+        "max_drawdown_r": 189.55,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Expectancy 95% CI [-0.142, 0.095] includes zero or below: profitability is NOT established (62 independent days)."
+          "Expectancy 95% CI [-0.135, 0.104] includes zero or below: profitability is NOT established (62 independent days)."
         ],
-        "reached_tp1_pct": 49.8,
-        "reached_tp2_pct": 35.1,
-        "reached_tp3_pct": 26,
-        "stopped_before_tp1_pct": 49.7,
-        "time_exit_pct": 4.1
+        "reached_tp1_pct": 49.7,
+        "reached_tp2_pct": 35.2,
+        "reached_tp3_pct": 26.1,
+        "stopped_before_tp1_pct": 49.8,
+        "time_exit_pct": 4
       },
       "4h": {
-        "trades": 5026,
+        "trades": 5019,
         "expectancy_r": -0.049,
         "expectancy_95ci_r": [
-          -0.125,
-          0.027
+          -0.127,
+          0.03
         ],
-        "independent_days": 242,
-        "win_rate_ex_scratch": 33.5,
+        "independent_days": 243,
+        "win_rate_ex_scratch": 33.6,
         "profit_factor": 0.92,
-        "total_r": -247.81,
-        "max_drawdown_r": 366.89,
+        "total_r": -246.06,
+        "max_drawdown_r": 369.57,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Expectancy 95% CI [-0.125, 0.027] includes zero or below: profitability is NOT established (242 independent days)."
+          "Expectancy 95% CI [-0.127, 0.03] includes zero or below: profitability is NOT established (243 independent days)."
         ],
         "reached_tp1_pct": 49.5,
         "reached_tp2_pct": 31.9,
         "reached_tp3_pct": 22.9,
-        "stopped_before_tp1_pct": 50.3,
+        "stopped_before_tp1_pct": 50.4,
         "time_exit_pct": 4.5
       },
       "1d": {
-        "trades": 4850,
-        "expectancy_r": 0.032,
+        "trades": 4847,
+        "expectancy_r": 0.033,
         "expectancy_95ci_r": [
-          -0.039,
-          0.109
+          -0.04,
+          0.108
         ],
-        "independent_days": 1035,
+        "independent_days": 1034,
         "win_rate_ex_scratch": 35.8,
         "profit_factor": 1.06,
-        "total_r": 155.19,
+        "total_r": 158.94,
         "max_drawdown_r": 118.44,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Expectancy 95% CI [-0.039, 0.109] includes zero or below: profitability is NOT established (1035 independent days)."
+          "Expectancy 95% CI [-0.04, 0.108] includes zero or below: profitability is NOT established (1034 independent days)."
         ],
         "reached_tp1_pct": 50.8,
         "reached_tp2_pct": 33.7,
@@ -384,301 +384,301 @@
       }
     },
     "by_kind": {
-      "support bounce": {
-        "trades": 4987,
-        "expectancy_r": -0.24,
-        "expectancy_95ci_r": [
-          -0.315,
-          -0.156
-        ],
-        "independent_days": 685,
-        "win_rate_ex_scratch": 26.7,
-        "profit_factor": 0.63,
-        "total_r": -1196.11,
-        "max_drawdown_r": 1269.64,
-        "verdict": [
-          "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
-          "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Expectancy 95% CI [-0.315, -0.156] includes zero or below: profitability is NOT established (685 independent days)."
-        ],
-        "reached_tp1_pct": 43.3,
-        "reached_tp2_pct": 25.8,
-        "reached_tp3_pct": 17.5,
-        "stopped_before_tp1_pct": 56.4,
-        "time_exit_pct": 2.8
-      },
       "resistance rejection": {
-        "trades": 5207,
-        "expectancy_r": 0.197,
+        "trades": 5210,
+        "expectancy_r": 0.198,
         "expectancy_95ci_r": [
-          0.062,
-          0.331
+          0.059,
+          0.33
         ],
-        "independent_days": 738,
-        "win_rate_ex_scratch": 42.8,
+        "independent_days": 734,
+        "win_rate_ex_scratch": 42.9,
         "profit_factor": 1.39,
-        "total_r": 1024.42,
-        "max_drawdown_r": 199.33,
+        "total_r": 1031.88,
+        "max_drawdown_r": 193.94,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Expectancy 95% CI [0.062, 0.331] is above zero across 738 trading days."
+          "Expectancy 95% CI [0.059, 0.33] is above zero across 734 trading days."
         ],
-        "reached_tp1_pct": 55.7,
-        "reached_tp2_pct": 40.3,
-        "reached_tp3_pct": 30.3,
+        "reached_tp1_pct": 55.8,
+        "reached_tp2_pct": 40.4,
+        "reached_tp3_pct": 30.4,
         "stopped_before_tp1_pct": 43.9,
         "time_exit_pct": 6.6
       },
-      "breakdown": {
-        "trades": 2113,
-        "expectancy_r": 0.12,
-        "expectancy_95ci_r": [
-          -0.004,
-          0.24
-        ],
-        "independent_days": 589,
-        "win_rate_ex_scratch": 40.5,
-        "profit_factor": 1.23,
-        "total_r": 253.69,
-        "max_drawdown_r": 151.38,
-        "verdict": [
-          "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
-          "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Expectancy 95% CI [-0.004, 0.24] includes zero or below: profitability is NOT established (589 independent days)."
-        ],
-        "reached_tp1_pct": 54.4,
-        "reached_tp2_pct": 37.8,
-        "reached_tp3_pct": 27.7,
-        "stopped_before_tp1_pct": 45.2,
-        "time_exit_pct": 6.4
-      },
       "breakout": {
-        "trades": 1925,
-        "expectancy_r": -0.131,
+        "trades": 1930,
+        "expectancy_r": -0.139,
         "expectancy_95ci_r": [
-          -0.217,
-          -0.042
+          -0.22,
+          -0.051
         ],
-        "independent_days": 550,
-        "win_rate_ex_scratch": 31.1,
-        "profit_factor": 0.79,
-        "total_r": -252.79,
-        "max_drawdown_r": 351.39,
+        "independent_days": 549,
+        "win_rate_ex_scratch": 30.7,
+        "profit_factor": 0.77,
+        "total_r": -267.5,
+        "max_drawdown_r": 361.64,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Expectancy 95% CI [-0.217, -0.042] includes zero or below: profitability is NOT established (550 independent days)."
+          "Expectancy 95% CI [-0.22, -0.051] includes zero or below: profitability is NOT established (549 independent days)."
         ],
-        "reached_tp1_pct": 47.5,
-        "reached_tp2_pct": 30.2,
-        "reached_tp3_pct": 21,
-        "stopped_before_tp1_pct": 52.2,
-        "time_exit_pct": 2.9
+        "reached_tp1_pct": 47.7,
+        "reached_tp2_pct": 29.9,
+        "reached_tp3_pct": 20.6,
+        "stopped_before_tp1_pct": 52,
+        "time_exit_pct": 2.8
+      },
+      "support bounce": {
+        "trades": 4976,
+        "expectancy_r": -0.239,
+        "expectancy_95ci_r": [
+          -0.314,
+          -0.156
+        ],
+        "independent_days": 686,
+        "win_rate_ex_scratch": 26.8,
+        "profit_factor": 0.63,
+        "total_r": -1189.58,
+        "max_drawdown_r": 1266.42,
+        "verdict": [
+          "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
+          "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
+          "Expectancy 95% CI [-0.314, -0.156] includes zero or below: profitability is NOT established (686 independent days)."
+        ],
+        "reached_tp1_pct": 43,
+        "reached_tp2_pct": 25.9,
+        "reached_tp3_pct": 17.6,
+        "stopped_before_tp1_pct": 56.6,
+        "time_exit_pct": 2.8
+      },
+      "breakdown": {
+        "trades": 2099,
+        "expectancy_r": 0.127,
+        "expectancy_95ci_r": [
+          0.011,
+          0.248
+        ],
+        "independent_days": 588,
+        "win_rate_ex_scratch": 40.5,
+        "profit_factor": 1.24,
+        "total_r": 266.88,
+        "max_drawdown_r": 141.37,
+        "verdict": [
+          "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
+          "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
+          "Expectancy 95% CI [0.011, 0.248] is above zero across 588 trading days."
+        ],
+        "reached_tp1_pct": 54.5,
+        "reached_tp2_pct": 37.8,
+        "reached_tp3_pct": 28.1,
+        "stopped_before_tp1_pct": 45.1,
+        "time_exit_pct": 6.3
       }
     },
     "by_asset": [
       {
         "asset": "INJ",
-        "n": 977,
-        "win_ex_scratch": 33.5,
-        "expectancy": -0.067,
-        "total": -65.13
+        "n": 986,
+        "win_ex_scratch": 33.2,
+        "expectancy": -0.074,
+        "total": -73.44
+      },
+      {
+        "asset": "OP",
+        "n": 936,
+        "win_ex_scratch": 33.4,
+        "expectancy": -0.066,
+        "total": -62.06
       },
       {
         "asset": "BTC",
         "n": 919,
-        "win_ex_scratch": 34.5,
-        "expectancy": -0.064,
-        "total": -59.22
-      },
-      {
-        "asset": "OP",
-        "n": 933,
-        "win_ex_scratch": 33.4,
-        "expectancy": -0.06,
-        "total": -55.87
+        "win_ex_scratch": 34.3,
+        "expectancy": -0.065,
+        "total": -60.04
       },
       {
         "asset": "BNB",
-        "n": 982,
-        "win_ex_scratch": 34.6,
-        "expectancy": -0.056,
-        "total": -55.44
-      },
-      {
-        "asset": "XRP",
-        "n": 943,
-        "win_ex_scratch": 35.3,
-        "expectancy": -0.01,
-        "total": -9.61
-      },
-      {
-        "asset": "DOT",
-        "n": 962,
-        "win_ex_scratch": 35,
-        "expectancy": -0.009,
-        "total": -8.26
+        "n": 974,
+        "win_ex_scratch": 34.5,
+        "expectancy": -0.058,
+        "total": -56.79
       },
       {
         "asset": "ETH",
-        "n": 962,
-        "win_ex_scratch": 36.2,
+        "n": 961,
+        "win_ex_scratch": 36.1,
         "expectancy": -0.006,
-        "total": -5.77
+        "total": -6.05
       },
       {
-        "asset": "ARB",
-        "n": 927,
-        "win_ex_scratch": 34.2,
-        "expectancy": -0.001,
-        "total": -0.95
-      },
-      {
-        "asset": "APT",
-        "n": 950,
-        "win_ex_scratch": 34.9,
-        "expectancy": 0,
-        "total": 0.12
+        "asset": "DOT",
+        "n": 965,
+        "win_ex_scratch": 35.1,
+        "expectancy": -0.006,
+        "total": -5.48
       },
       {
         "asset": "AVAX",
-        "n": 965,
-        "win_ex_scratch": 36.2,
-        "expectancy": 0,
-        "total": 0.35
+        "n": 969,
+        "win_ex_scratch": 36.3,
+        "expectancy": 0.004,
+        "total": 3.53
+      },
+      {
+        "asset": "XRP",
+        "n": 934,
+        "win_ex_scratch": 36,
+        "expectancy": 0.004,
+        "total": 3.61
+      },
+      {
+        "asset": "ARB",
+        "n": 923,
+        "win_ex_scratch": 34.5,
+        "expectancy": 0.007,
+        "total": 6.48
       },
       {
         "asset": "LINK",
-        "n": 1015,
-        "win_ex_scratch": 35.5,
-        "expectancy": 0.011,
-        "total": 11.61
-      },
-      {
-        "asset": "DOGE",
-        "n": 951,
-        "win_ex_scratch": 36,
-        "expectancy": 0.013,
-        "total": 12.05
+        "n": 1016,
+        "win_ex_scratch": 35.3,
+        "expectancy": 0.007,
+        "total": 6.72
       },
       {
         "asset": "TIA",
-        "n": 875,
-        "win_ex_scratch": 36.2,
-        "expectancy": 0.019,
-        "total": 16.87
+        "n": 876,
+        "win_ex_scratch": 35.8,
+        "expectancy": 0.008,
+        "total": 7.31
+      },
+      {
+        "asset": "APT",
+        "n": 942,
+        "win_ex_scratch": 35.2,
+        "expectancy": 0.01,
+        "total": 9.7
       },
       {
         "asset": "ADA",
-        "n": 940,
-        "win_ex_scratch": 35.7,
-        "expectancy": 0.024,
-        "total": 22.89
+        "n": 942,
+        "win_ex_scratch": 35.2,
+        "expectancy": 0.014,
+        "total": 13.59
+      },
+      {
+        "asset": "DOGE",
+        "n": 944,
+        "win_ex_scratch": 36.4,
+        "expectancy": 0.023,
+        "total": 21.69
       },
       {
         "asset": "SOL",
-        "n": 931,
-        "win_ex_scratch": 37.4,
-        "expectancy": 0.027,
-        "total": 25.56
+        "n": 928,
+        "win_ex_scratch": 37.6,
+        "expectancy": 0.035,
+        "total": 32.91
       }
     ],
     "period": [
       "2022-11-22T00:00:00.000Z",
-      "2026-12-10T16:00:00.000Z"
+      "2026-12-11T21:00:00.000Z"
     ],
     "display": {
       "scopes": {
         "all": {
-          "closed": 14232,
-          "wins": 5015,
-          "losses": 9217,
+          "closed": 14215,
+          "wins": 5013,
+          "losses": 9202,
           "scratches": 0,
-          "win_rate_pct": 35.2,
+          "win_rate_pct": 35.3,
           "tp1_pct": 50,
           "tp2_pct": 33.5,
           "tp3_pct": 24.2,
-          "total_r": -170.7997,
-          "expectancy_r": -0.012,
-          "profit_factor": 0.979
+          "total_r": -158.3147,
+          "expectancy_r": -0.0111,
+          "profit_factor": 0.981
         },
         "asset:BTC": {
           "closed": 919,
-          "wins": 317,
-          "losses": 602,
+          "wins": 315,
+          "losses": 604,
           "scratches": 0,
-          "win_rate_pct": 34.5,
-          "tp1_pct": 49.5,
-          "tp2_pct": 32.8,
-          "tp3_pct": 23.9,
-          "total_r": -59.2233,
-          "expectancy_r": -0.0644,
-          "profit_factor": 0.893
+          "win_rate_pct": 34.3,
+          "tp1_pct": 49.7,
+          "tp2_pct": 32.5,
+          "tp3_pct": 23.8,
+          "total_r": -60.0365,
+          "expectancy_r": -0.0653,
+          "profit_factor": 0.891
         },
         "tf:1h": {
-          "closed": 4356,
-          "wins": 1594,
-          "losses": 2762,
+          "closed": 4349,
+          "wins": 1591,
+          "losses": 2758,
           "scratches": 0,
           "win_rate_pct": 36.6,
-          "tp1_pct": 49.8,
-          "tp2_pct": 35.1,
-          "tp3_pct": 26,
-          "total_r": -78.1853,
-          "expectancy_r": -0.0179,
-          "profit_factor": 0.97
+          "tp1_pct": 49.7,
+          "tp2_pct": 35.2,
+          "tp3_pct": 26.1,
+          "total_r": -71.1931,
+          "expectancy_r": -0.0164,
+          "profit_factor": 0.972
         },
-        "grade:standard": {
-          "closed": 6981,
-          "wins": 2192,
-          "losses": 4789,
+        "grade:plus": {
+          "closed": 7235,
+          "wins": 2831,
+          "losses": 4404,
           "scratches": 0,
-          "win_rate_pct": 31.4,
-          "tp1_pct": 46.7,
-          "tp2_pct": 29.7,
-          "tp3_pct": 20.4,
-          "total_r": -870.7398,
-          "expectancy_r": -0.1247,
-          "profit_factor": 0.796
+          "win_rate_pct": 39.1,
+          "tp1_pct": 53.3,
+          "tp2_pct": 37.3,
+          "tp3_pct": 28,
+          "total_r": 731.5611,
+          "expectancy_r": 0.1011,
+          "profit_factor": 1.188
         },
         "chart:BTC|1h": {
           "closed": 279,
-          "wins": 109,
-          "losses": 170,
+          "wins": 107,
+          "losses": 172,
           "scratches": 0,
-          "win_rate_pct": 39.1,
-          "tp1_pct": 52.3,
-          "tp2_pct": 35.8,
-          "tp3_pct": 25.8,
-          "total_r": -8.1859,
-          "expectancy_r": -0.0293,
-          "profit_factor": 0.951
+          "win_rate_pct": 38.4,
+          "tp1_pct": 53,
+          "tp2_pct": 35.1,
+          "tp3_pct": 25.4,
+          "total_r": -8.9991,
+          "expectancy_r": -0.0323,
+          "profit_factor": 0.946
         },
-        "grade:plus": {
-          "closed": 7251,
-          "wins": 2823,
-          "losses": 4428,
+        "grade:standard": {
+          "closed": 6980,
+          "wins": 2182,
+          "losses": 4798,
           "scratches": 0,
-          "win_rate_pct": 38.9,
-          "tp1_pct": 53.2,
-          "tp2_pct": 37.1,
-          "tp3_pct": 27.8,
-          "total_r": 699.9401,
-          "expectancy_r": 0.0965,
-          "profit_factor": 1.179
+          "win_rate_pct": 31.3,
+          "tp1_pct": 46.6,
+          "tp2_pct": 29.6,
+          "tp3_pct": 20.4,
+          "total_r": -889.8758,
+          "expectancy_r": -0.1275,
+          "profit_factor": 0.792
         },
         "tf:4h": {
-          "closed": 5026,
-          "wins": 1685,
-          "losses": 3341,
+          "closed": 5019,
+          "wins": 1686,
+          "losses": 3333,
           "scratches": 0,
-          "win_rate_pct": 33.5,
+          "win_rate_pct": 33.6,
           "tp1_pct": 49.5,
           "tp2_pct": 31.9,
           "tp3_pct": 22.9,
-          "total_r": -247.8085,
-          "expectancy_r": -0.0493,
+          "total_r": -246.0574,
+          "expectancy_r": -0.049,
           "profit_factor": 0.916
         },
         "chart:BTC|4h": {
@@ -695,17 +695,17 @@
           "profit_factor": 0.782
         },
         "tf:1d": {
-          "closed": 4850,
+          "closed": 4847,
           "wins": 1736,
-          "losses": 3114,
+          "losses": 3111,
           "scratches": 0,
           "win_rate_pct": 35.8,
           "tp1_pct": 50.8,
           "tp2_pct": 33.7,
           "tp3_pct": 24,
-          "total_r": 155.1941,
-          "expectancy_r": 0.032,
-          "profit_factor": 1.058
+          "total_r": 158.9358,
+          "expectancy_r": 0.0328,
+          "profit_factor": 1.06
         },
         "chart:BTC|1d": {
           "closed": 308,
@@ -721,43 +721,43 @@
           "profit_factor": 0.968
         },
         "asset:ETH": {
-          "closed": 962,
-          "wins": 348,
+          "closed": 961,
+          "wins": 347,
           "losses": 614,
           "scratches": 0,
-          "win_rate_pct": 36.2,
-          "tp1_pct": 49.7,
-          "tp2_pct": 34.6,
+          "win_rate_pct": 36.1,
+          "tp1_pct": 49.6,
+          "tp2_pct": 34.5,
           "tp3_pct": 25.5,
-          "total_r": -5.771,
-          "expectancy_r": -0.006,
-          "profit_factor": 0.99
+          "total_r": -6.0522,
+          "expectancy_r": -0.0063,
+          "profit_factor": 0.989
         },
         "chart:ETH|1h": {
-          "closed": 307,
-          "wins": 107,
-          "losses": 200,
+          "closed": 309,
+          "wins": 108,
+          "losses": 201,
           "scratches": 0,
-          "win_rate_pct": 34.9,
+          "win_rate_pct": 35,
           "tp1_pct": 47.6,
-          "tp2_pct": 33.9,
-          "tp3_pct": 27.4,
-          "total_r": -19.102,
-          "expectancy_r": -0.0622,
-          "profit_factor": 0.902
+          "tp2_pct": 34,
+          "tp3_pct": 27.8,
+          "total_r": -16.4836,
+          "expectancy_r": -0.0533,
+          "profit_factor": 0.915
         },
         "chart:ETH|4h": {
-          "closed": 304,
-          "wins": 100,
-          "losses": 204,
+          "closed": 301,
+          "wins": 98,
+          "losses": 203,
           "scratches": 0,
-          "win_rate_pct": 32.9,
-          "tp1_pct": 48.7,
-          "tp2_pct": 31.6,
-          "tp3_pct": 22.7,
-          "total_r": -24.4902,
-          "expectancy_r": -0.0806,
-          "profit_factor": 0.867
+          "win_rate_pct": 32.6,
+          "tp1_pct": 48.5,
+          "tp2_pct": 31.2,
+          "tp3_pct": 22.3,
+          "total_r": -27.3898,
+          "expectancy_r": -0.091,
+          "profit_factor": 0.85
         },
         "chart:ETH|1d": {
           "closed": 351,
@@ -773,43 +773,43 @@
           "profit_factor": 1.206
         },
         "asset:SOL": {
-          "closed": 931,
-          "wins": 348,
-          "losses": 583,
+          "closed": 928,
+          "wins": 349,
+          "losses": 579,
           "scratches": 0,
-          "win_rate_pct": 37.4,
-          "tp1_pct": 50.8,
-          "tp2_pct": 35.3,
-          "tp3_pct": 25.6,
-          "total_r": 25.5566,
-          "expectancy_r": 0.0275,
-          "profit_factor": 1.049
+          "win_rate_pct": 37.6,
+          "tp1_pct": 50.9,
+          "tp2_pct": 35.6,
+          "tp3_pct": 26,
+          "total_r": 32.9126,
+          "expectancy_r": 0.0355,
+          "profit_factor": 1.063
         },
         "chart:SOL|1h": {
-          "closed": 285,
+          "closed": 281,
           "wins": 110,
-          "losses": 175,
+          "losses": 171,
           "scratches": 0,
-          "win_rate_pct": 38.6,
-          "tp1_pct": 48.1,
-          "tp2_pct": 37.5,
-          "tp3_pct": 30.9,
-          "total_r": 10.1546,
-          "expectancy_r": 0.0356,
-          "profit_factor": 1.059
+          "win_rate_pct": 39.1,
+          "tp1_pct": 48,
+          "tp2_pct": 38.1,
+          "tp3_pct": 31.7,
+          "total_r": 14.2387,
+          "expectancy_r": 0.0507,
+          "profit_factor": 1.084
         },
         "chart:SOL|4h": {
-          "closed": 319,
-          "wins": 113,
+          "closed": 320,
+          "wins": 114,
           "losses": 206,
           "scratches": 0,
-          "win_rate_pct": 35.4,
-          "tp1_pct": 51.7,
-          "tp2_pct": 33.2,
-          "tp3_pct": 23.5,
-          "total_r": -2.1734,
-          "expectancy_r": -0.0068,
-          "profit_factor": 0.988
+          "win_rate_pct": 35.6,
+          "tp1_pct": 51.9,
+          "tp2_pct": 33.4,
+          "tp3_pct": 24.1,
+          "total_r": 1.0985,
+          "expectancy_r": 0.0034,
+          "profit_factor": 1.006
         },
         "chart:SOL|1d": {
           "closed": 327,
@@ -825,43 +825,43 @@
           "profit_factor": 1.102
         },
         "asset:XRP": {
-          "closed": 943,
-          "wins": 333,
-          "losses": 610,
+          "closed": 934,
+          "wins": 336,
+          "losses": 598,
           "scratches": 0,
-          "win_rate_pct": 35.3,
-          "tp1_pct": 51,
-          "tp2_pct": 33.7,
-          "tp3_pct": 24.4,
-          "total_r": -9.6072,
-          "expectancy_r": -0.0102,
-          "profit_factor": 0.982
+          "win_rate_pct": 36,
+          "tp1_pct": 51.4,
+          "tp2_pct": 34.4,
+          "tp3_pct": 24.7,
+          "total_r": 3.6072,
+          "expectancy_r": 0.0039,
+          "profit_factor": 1.007
         },
         "chart:XRP|1h": {
-          "closed": 274,
+          "closed": 272,
           "wins": 101,
-          "losses": 173,
+          "losses": 171,
           "scratches": 0,
-          "win_rate_pct": 36.9,
+          "win_rate_pct": 37.1,
           "tp1_pct": 49.3,
-          "tp2_pct": 35.4,
-          "tp3_pct": 24.8,
-          "total_r": -8.7719,
-          "expectancy_r": -0.032,
-          "profit_factor": 0.947
+          "tp2_pct": 35.7,
+          "tp3_pct": 25.4,
+          "total_r": -5.6695,
+          "expectancy_r": -0.0208,
+          "profit_factor": 0.965
         },
         "chart:XRP|4h": {
-          "closed": 348,
-          "wins": 117,
-          "losses": 231,
+          "closed": 341,
+          "wins": 120,
+          "losses": 221,
           "scratches": 0,
-          "win_rate_pct": 33.6,
-          "tp1_pct": 50.9,
-          "tp2_pct": 32.5,
-          "tp3_pct": 24.4,
-          "total_r": -9.6708,
-          "expectancy_r": -0.0278,
-          "profit_factor": 0.952
+          "win_rate_pct": 35.2,
+          "tp1_pct": 51.9,
+          "tp2_pct": 34,
+          "tp3_pct": 24.9,
+          "total_r": 0.4412,
+          "expectancy_r": 0.0013,
+          "profit_factor": 1.002
         },
         "chart:XRP|1d": {
           "closed": 321,
@@ -877,43 +877,43 @@
           "profit_factor": 1.051
         },
         "asset:DOGE": {
-          "closed": 951,
-          "wins": 342,
-          "losses": 609,
+          "closed": 944,
+          "wins": 344,
+          "losses": 600,
           "scratches": 0,
-          "win_rate_pct": 36,
+          "win_rate_pct": 36.4,
           "tp1_pct": 49.9,
-          "tp2_pct": 34.2,
-          "tp3_pct": 25.3,
-          "total_r": 12.0474,
-          "expectancy_r": 0.0127,
-          "profit_factor": 1.022
+          "tp2_pct": 34.6,
+          "tp3_pct": 25.7,
+          "total_r": 21.6918,
+          "expectancy_r": 0.023,
+          "profit_factor": 1.04
         },
         "chart:DOGE|1h": {
-          "closed": 268,
-          "wins": 104,
-          "losses": 164,
+          "closed": 263,
+          "wins": 103,
+          "losses": 160,
           "scratches": 0,
-          "win_rate_pct": 38.8,
-          "tp1_pct": 51.9,
-          "tp2_pct": 37.3,
-          "tp3_pct": 26.9,
-          "total_r": 6.6458,
-          "expectancy_r": 0.0248,
-          "profit_factor": 1.044
+          "win_rate_pct": 39.2,
+          "tp1_pct": 51.7,
+          "tp2_pct": 37.6,
+          "tp3_pct": 27,
+          "total_r": 8.0143,
+          "expectancy_r": 0.0305,
+          "profit_factor": 1.054
         },
         "chart:DOGE|4h": {
-          "closed": 331,
-          "wins": 108,
-          "losses": 223,
+          "closed": 329,
+          "wins": 111,
+          "losses": 218,
           "scratches": 0,
-          "win_rate_pct": 32.6,
+          "win_rate_pct": 33.7,
           "tp1_pct": 49.8,
-          "tp2_pct": 31.1,
-          "tp3_pct": 22.7,
-          "total_r": -18.7276,
-          "expectancy_r": -0.0566,
-          "profit_factor": 0.904
+          "tp2_pct": 32.2,
+          "tp3_pct": 23.7,
+          "total_r": -10.4517,
+          "expectancy_r": -0.0318,
+          "profit_factor": 0.946
         },
         "chart:DOGE|1d": {
           "closed": 352,
@@ -929,43 +929,43 @@
           "profit_factor": 1.123
         },
         "asset:ADA": {
-          "closed": 940,
-          "wins": 336,
-          "losses": 604,
+          "closed": 942,
+          "wins": 332,
+          "losses": 610,
           "scratches": 0,
-          "win_rate_pct": 35.7,
-          "tp1_pct": 51.6,
-          "tp2_pct": 33.9,
-          "tp3_pct": 25.6,
-          "total_r": 22.8857,
-          "expectancy_r": 0.0243,
-          "profit_factor": 1.043
+          "win_rate_pct": 35.2,
+          "tp1_pct": 51.4,
+          "tp2_pct": 33.4,
+          "tp3_pct": 25.5,
+          "total_r": 13.5938,
+          "expectancy_r": 0.0144,
+          "profit_factor": 1.026
         },
         "chart:ADA|1h": {
-          "closed": 257,
+          "closed": 256,
           "wins": 96,
-          "losses": 161,
+          "losses": 160,
           "scratches": 0,
-          "win_rate_pct": 37.4,
-          "tp1_pct": 52.1,
-          "tp2_pct": 35.8,
-          "tp3_pct": 28,
-          "total_r": 11.6532,
-          "expectancy_r": 0.0453,
-          "profit_factor": 1.079
+          "win_rate_pct": 37.5,
+          "tp1_pct": 52.3,
+          "tp2_pct": 35.9,
+          "tp3_pct": 28.1,
+          "total_r": 12.789,
+          "expectancy_r": 0.05,
+          "profit_factor": 1.088
         },
         "chart:ADA|4h": {
-          "closed": 344,
-          "wins": 116,
-          "losses": 228,
+          "closed": 347,
+          "wins": 112,
+          "losses": 235,
           "scratches": 0,
-          "win_rate_pct": 33.7,
-          "tp1_pct": 48.8,
-          "tp2_pct": 32,
-          "tp3_pct": 24.1,
-          "total_r": -12.2746,
-          "expectancy_r": -0.0357,
-          "profit_factor": 0.939
+          "win_rate_pct": 32.3,
+          "tp1_pct": 48.1,
+          "tp2_pct": 30.5,
+          "tp3_pct": 23.6,
+          "total_r": -22.7023,
+          "expectancy_r": -0.0654,
+          "profit_factor": 0.891
         },
         "chart:ADA|1d": {
           "closed": 339,
@@ -981,43 +981,43 @@
           "profit_factor": 1.132
         },
         "asset:AVAX": {
-          "closed": 965,
-          "wins": 349,
-          "losses": 616,
+          "closed": 969,
+          "wins": 352,
+          "losses": 617,
           "scratches": 0,
-          "win_rate_pct": 36.2,
-          "tp1_pct": 49.9,
-          "tp2_pct": 34.7,
-          "tp3_pct": 24.5,
-          "total_r": 0.3501,
-          "expectancy_r": 0.0004,
-          "profit_factor": 1.001
+          "win_rate_pct": 36.3,
+          "tp1_pct": 50.1,
+          "tp2_pct": 34.9,
+          "tp3_pct": 24.6,
+          "total_r": 3.5308,
+          "expectancy_r": 0.0036,
+          "profit_factor": 1.006
         },
         "chart:AVAX|1h": {
-          "closed": 273,
-          "wins": 111,
-          "losses": 162,
+          "closed": 278,
+          "wins": 114,
+          "losses": 164,
           "scratches": 0,
-          "win_rate_pct": 40.7,
-          "tp1_pct": 50.2,
-          "tp2_pct": 39.2,
-          "tp3_pct": 27.5,
-          "total_r": 12.7931,
-          "expectancy_r": 0.0469,
-          "profit_factor": 1.082
+          "win_rate_pct": 41,
+          "tp1_pct": 50.4,
+          "tp2_pct": 39.6,
+          "tp3_pct": 27.7,
+          "total_r": 14.9559,
+          "expectancy_r": 0.0538,
+          "profit_factor": 1.095
         },
         "chart:AVAX|4h": {
-          "closed": 348,
+          "closed": 347,
           "wins": 113,
-          "losses": 235,
+          "losses": 234,
           "scratches": 0,
-          "win_rate_pct": 32.5,
-          "tp1_pct": 47.7,
-          "tp2_pct": 31.3,
-          "tp3_pct": 22.1,
-          "total_r": -29.227,
-          "expectancy_r": -0.084,
-          "profit_factor": 0.86
+          "win_rate_pct": 32.6,
+          "tp1_pct": 47.8,
+          "tp2_pct": 31.4,
+          "tp3_pct": 22.2,
+          "total_r": -28.2091,
+          "expectancy_r": -0.0813,
+          "profit_factor": 0.864
         },
         "chart:AVAX|1d": {
           "closed": 344,
@@ -1033,43 +1033,43 @@
           "profit_factor": 1.091
         },
         "asset:LINK": {
-          "closed": 1015,
-          "wins": 360,
-          "losses": 655,
+          "closed": 1016,
+          "wins": 359,
+          "losses": 657,
           "scratches": 0,
-          "win_rate_pct": 35.5,
-          "tp1_pct": 50.4,
-          "tp2_pct": 34.1,
-          "tp3_pct": 25.6,
-          "total_r": 11.6127,
-          "expectancy_r": 0.0114,
-          "profit_factor": 1.02
+          "win_rate_pct": 35.3,
+          "tp1_pct": 50.6,
+          "tp2_pct": 34,
+          "tp3_pct": 25.2,
+          "total_r": 6.7198,
+          "expectancy_r": 0.0066,
+          "profit_factor": 1.012
         },
         "chart:LINK|1h": {
-          "closed": 314,
-          "wins": 122,
-          "losses": 192,
+          "closed": 313,
+          "wins": 120,
+          "losses": 193,
           "scratches": 0,
-          "win_rate_pct": 38.9,
-          "tp1_pct": 52.5,
-          "tp2_pct": 38.5,
-          "tp3_pct": 28.7,
-          "total_r": 18.0001,
-          "expectancy_r": 0.0573,
-          "profit_factor": 1.102
+          "win_rate_pct": 38.3,
+          "tp1_pct": 52.7,
+          "tp2_pct": 38,
+          "tp3_pct": 27.2,
+          "total_r": 11.4614,
+          "expectancy_r": 0.0366,
+          "profit_factor": 1.065
         },
         "chart:LINK|4h": {
-          "closed": 322,
-          "wins": 102,
-          "losses": 220,
+          "closed": 324,
+          "wins": 103,
+          "losses": 221,
           "scratches": 0,
-          "win_rate_pct": 31.7,
-          "tp1_pct": 47.2,
-          "tp2_pct": 30.7,
-          "tp3_pct": 23,
-          "total_r": -26.7272,
-          "expectancy_r": -0.083,
-          "profit_factor": 0.863
+          "win_rate_pct": 31.8,
+          "tp1_pct": 47.5,
+          "tp2_pct": 30.9,
+          "tp3_pct": 23.1,
+          "total_r": -25.0814,
+          "expectancy_r": -0.0774,
+          "profit_factor": 0.872
         },
         "chart:LINK|1d": {
           "closed": 379,
@@ -1085,43 +1085,43 @@
           "profit_factor": 1.099
         },
         "asset:DOT": {
-          "closed": 962,
-          "wins": 337,
-          "losses": 625,
+          "closed": 965,
+          "wins": 339,
+          "losses": 626,
           "scratches": 0,
-          "win_rate_pct": 35,
-          "tp1_pct": 49,
-          "tp2_pct": 33.7,
+          "win_rate_pct": 35.1,
+          "tp1_pct": 49.5,
+          "tp2_pct": 33.8,
           "tp3_pct": 24.5,
-          "total_r": -8.2607,
-          "expectancy_r": -0.0086,
-          "profit_factor": 0.985
+          "total_r": -5.48,
+          "expectancy_r": -0.0057,
+          "profit_factor": 0.99
         },
         "chart:DOT|1h": {
-          "closed": 283,
-          "wins": 96,
-          "losses": 187,
+          "closed": 287,
+          "wins": 98,
+          "losses": 189,
           "scratches": 0,
-          "win_rate_pct": 33.9,
-          "tp1_pct": 45.6,
-          "tp2_pct": 33.2,
-          "tp3_pct": 25.8,
-          "total_r": -18.2209,
-          "expectancy_r": -0.0644,
-          "profit_factor": 0.897
+          "win_rate_pct": 34.1,
+          "tp1_pct": 47,
+          "tp2_pct": 33.4,
+          "tp3_pct": 25.4,
+          "total_r": -16.8268,
+          "expectancy_r": -0.0586,
+          "profit_factor": 0.905
         },
         "chart:DOT|4h": {
-          "closed": 328,
+          "closed": 327,
           "wins": 110,
-          "losses": 218,
+          "losses": 217,
           "scratches": 0,
-          "win_rate_pct": 33.5,
-          "tp1_pct": 49.4,
-          "tp2_pct": 31.4,
+          "win_rate_pct": 33.6,
+          "tp1_pct": 49.8,
+          "tp2_pct": 31.5,
           "tp3_pct": 22.3,
-          "total_r": -15.0705,
-          "expectancy_r": -0.0459,
-          "profit_factor": 0.921
+          "total_r": -13.6839,
+          "expectancy_r": -0.0418,
+          "profit_factor": 0.928
         },
         "chart:DOT|1d": {
           "closed": 351,
@@ -1137,43 +1137,43 @@
           "profit_factor": 1.132
         },
         "asset:BNB": {
-          "closed": 982,
-          "wins": 340,
-          "losses": 642,
+          "closed": 974,
+          "wins": 336,
+          "losses": 638,
           "scratches": 0,
-          "win_rate_pct": 34.6,
+          "win_rate_pct": 34.5,
           "tp1_pct": 49.6,
-          "tp2_pct": 33.2,
-          "tp3_pct": 24.5,
-          "total_r": -55.4399,
-          "expectancy_r": -0.0565,
-          "profit_factor": 0.906
+          "tp2_pct": 33.1,
+          "tp3_pct": 24.4,
+          "total_r": -56.7941,
+          "expectancy_r": -0.0583,
+          "profit_factor": 0.902
         },
         "chart:BNB|1h": {
-          "closed": 308,
-          "wins": 117,
-          "losses": 191,
+          "closed": 302,
+          "wins": 115,
+          "losses": 187,
           "scratches": 0,
-          "win_rate_pct": 38,
-          "tp1_pct": 47.7,
+          "win_rate_pct": 38.1,
+          "tp1_pct": 49,
           "tp2_pct": 36.4,
-          "tp3_pct": 26.9,
-          "total_r": -19.3749,
-          "expectancy_r": -0.0629,
-          "profit_factor": 0.901
+          "tp3_pct": 27.2,
+          "total_r": -14.3452,
+          "expectancy_r": -0.0475,
+          "profit_factor": 0.923
         },
         "chart:BNB|4h": {
-          "closed": 345,
-          "wins": 109,
+          "closed": 343,
+          "wins": 107,
           "losses": 236,
           "scratches": 0,
-          "win_rate_pct": 31.6,
-          "tp1_pct": 51,
-          "tp2_pct": 30.4,
-          "tp3_pct": 21.4,
-          "total_r": -39.1354,
-          "expectancy_r": -0.1134,
-          "profit_factor": 0.811
+          "win_rate_pct": 31.2,
+          "tp1_pct": 49.9,
+          "tp2_pct": 30,
+          "tp3_pct": 21,
+          "total_r": -45.5193,
+          "expectancy_r": -0.1327,
+          "profit_factor": 0.782
         },
         "chart:BNB|1d": {
           "closed": 329,
@@ -1189,95 +1189,95 @@
           "profit_factor": 1.017
         },
         "asset:APT": {
-          "closed": 950,
+          "closed": 942,
           "wins": 332,
-          "losses": 618,
-          "scratches": 0,
-          "win_rate_pct": 34.9,
-          "tp1_pct": 50.5,
-          "tp2_pct": 33.4,
-          "tp3_pct": 24,
-          "total_r": 0.1238,
-          "expectancy_r": 0.0001,
-          "profit_factor": 1
-        },
-        "chart:APT|1h": {
-          "closed": 280,
-          "wins": 96,
-          "losses": 184,
-          "scratches": 0,
-          "win_rate_pct": 34.3,
-          "tp1_pct": 47.9,
-          "tp2_pct": 33.2,
-          "tp3_pct": 25.4,
-          "total_r": -12.0936,
-          "expectancy_r": -0.0432,
-          "profit_factor": 0.929
-        },
-        "chart:APT|4h": {
-          "closed": 339,
-          "wins": 129,
-          "losses": 210,
-          "scratches": 0,
-          "win_rate_pct": 38.1,
-          "tp1_pct": 54.3,
-          "tp2_pct": 35.7,
-          "tp3_pct": 25.1,
-          "total_r": 24.2122,
-          "expectancy_r": 0.0714,
-          "profit_factor": 1.135
-        },
-        "chart:APT|1d": {
-          "closed": 331,
-          "wins": 107,
-          "losses": 224,
-          "scratches": 0,
-          "win_rate_pct": 32.3,
-          "tp1_pct": 48.9,
-          "tp2_pct": 31.1,
-          "tp3_pct": 21.8,
-          "total_r": -11.9948,
-          "expectancy_r": -0.0362,
-          "profit_factor": 0.937
-        },
-        "asset:ARB": {
-          "closed": 927,
-          "wins": 317,
           "losses": 610,
           "scratches": 0,
-          "win_rate_pct": 34.2,
-          "tp1_pct": 51.6,
-          "tp2_pct": 32.4,
-          "tp3_pct": 23.8,
-          "total_r": -0.9547,
-          "expectancy_r": -0.001,
-          "profit_factor": 0.998
+          "win_rate_pct": 35.2,
+          "tp1_pct": 50.6,
+          "tp2_pct": 33.7,
+          "tp3_pct": 24.5,
+          "total_r": 9.7035,
+          "expectancy_r": 0.0103,
+          "profit_factor": 1.018
+        },
+        "chart:APT|1h": {
+          "closed": 273,
+          "wins": 96,
+          "losses": 177,
+          "scratches": 0,
+          "win_rate_pct": 35.2,
+          "tp1_pct": 48.4,
+          "tp2_pct": 34.1,
+          "tp3_pct": 26.4,
+          "total_r": -3.5603,
+          "expectancy_r": -0.013,
+          "profit_factor": 0.978
+        },
+        "chart:APT|4h": {
+          "closed": 341,
+          "wins": 129,
+          "losses": 212,
+          "scratches": 0,
+          "win_rate_pct": 37.8,
+          "tp1_pct": 53.7,
+          "tp2_pct": 35.5,
+          "tp3_pct": 24.9,
+          "total_r": 21.5169,
+          "expectancy_r": 0.0631,
+          "profit_factor": 1.118
+        },
+        "chart:APT|1d": {
+          "closed": 328,
+          "wins": 107,
+          "losses": 221,
+          "scratches": 0,
+          "win_rate_pct": 32.6,
+          "tp1_pct": 49.4,
+          "tp2_pct": 31.4,
+          "tp3_pct": 22.6,
+          "total_r": -8.2531,
+          "expectancy_r": -0.0252,
+          "profit_factor": 0.956
+        },
+        "asset:ARB": {
+          "closed": 923,
+          "wins": 318,
+          "losses": 605,
+          "scratches": 0,
+          "win_rate_pct": 34.5,
+          "tp1_pct": 51.7,
+          "tp2_pct": 32.6,
+          "tp3_pct": 24.2,
+          "total_r": 6.4787,
+          "expectancy_r": 0.007,
+          "profit_factor": 1.013
         },
         "chart:ARB|1h": {
-          "closed": 329,
-          "wins": 109,
-          "losses": 220,
+          "closed": 324,
+          "wins": 110,
+          "losses": 214,
           "scratches": 0,
-          "win_rate_pct": 33.1,
-          "tp1_pct": 50.8,
-          "tp2_pct": 31.9,
-          "tp3_pct": 23.4,
-          "total_r": -17.0775,
-          "expectancy_r": -0.0519,
-          "profit_factor": 0.91
+          "win_rate_pct": 34,
+          "tp1_pct": 50.9,
+          "tp2_pct": 32.7,
+          "tp3_pct": 24.1,
+          "total_r": -10.6092,
+          "expectancy_r": -0.0327,
+          "profit_factor": 0.943
         },
         "chart:ARB|4h": {
-          "closed": 318,
+          "closed": 319,
           "wins": 110,
-          "losses": 208,
+          "losses": 209,
           "scratches": 0,
-          "win_rate_pct": 34.6,
-          "tp1_pct": 50.3,
-          "tp2_pct": 32.1,
-          "tp3_pct": 24.5,
-          "total_r": -1.443,
-          "expectancy_r": -0.0045,
-          "profit_factor": 0.992
+          "win_rate_pct": 34.5,
+          "tp1_pct": 50.5,
+          "tp2_pct": 32,
+          "tp3_pct": 24.8,
+          "total_r": -0.4779,
+          "expectancy_r": -0.0015,
+          "profit_factor": 0.997
         },
         "chart:ARB|1d": {
           "closed": 280,
@@ -1293,43 +1293,43 @@
           "profit_factor": 1.119
         },
         "asset:OP": {
-          "closed": 933,
-          "wins": 312,
-          "losses": 621,
+          "closed": 936,
+          "wins": 313,
+          "losses": 623,
           "scratches": 0,
           "win_rate_pct": 33.4,
-          "tp1_pct": 48.4,
-          "tp2_pct": 31.6,
-          "tp3_pct": 20.9,
-          "total_r": -55.8664,
-          "expectancy_r": -0.0599,
-          "profit_factor": 0.898
+          "tp1_pct": 48.3,
+          "tp2_pct": 31.5,
+          "tp3_pct": 20.6,
+          "total_r": -62.0605,
+          "expectancy_r": -0.0663,
+          "profit_factor": 0.887
         },
         "chart:OP|1h": {
-          "closed": 283,
+          "closed": 287,
           "wins": 99,
-          "losses": 184,
+          "losses": 188,
           "scratches": 0,
-          "win_rate_pct": 35,
-          "tp1_pct": 48.8,
-          "tp2_pct": 32.9,
-          "tp3_pct": 25.1,
-          "total_r": -7.3087,
-          "expectancy_r": -0.0258,
-          "profit_factor": 0.957
+          "win_rate_pct": 34.5,
+          "tp1_pct": 48.1,
+          "tp2_pct": 32.8,
+          "tp3_pct": 24.7,
+          "total_r": -11.7547,
+          "expectancy_r": -0.041,
+          "profit_factor": 0.932
         },
         "chart:OP|4h": {
-          "closed": 342,
-          "wins": 110,
-          "losses": 232,
+          "closed": 341,
+          "wins": 111,
+          "losses": 230,
           "scratches": 0,
-          "win_rate_pct": 32.2,
-          "tp1_pct": 47.1,
-          "tp2_pct": 31.9,
-          "tp3_pct": 19.9,
-          "total_r": -31.9695,
-          "expectancy_r": -0.0935,
-          "profit_factor": 0.843
+          "win_rate_pct": 32.6,
+          "tp1_pct": 47.2,
+          "tp2_pct": 31.7,
+          "tp3_pct": 19.4,
+          "total_r": -33.7176,
+          "expectancy_r": -0.0989,
+          "profit_factor": 0.833
         },
         "chart:OP|1d": {
           "closed": 308,
@@ -1345,43 +1345,43 @@
           "profit_factor": 0.904
         },
         "asset:INJ": {
-          "closed": 977,
+          "closed": 986,
           "wins": 327,
-          "losses": 650,
+          "losses": 659,
           "scratches": 0,
-          "win_rate_pct": 33.5,
-          "tp1_pct": 48.4,
-          "tp2_pct": 31.1,
-          "tp3_pct": 20.6,
-          "total_r": -65.1256,
-          "expectancy_r": -0.0667,
-          "profit_factor": 0.885
+          "win_rate_pct": 33.2,
+          "tp1_pct": 47.6,
+          "tp2_pct": 30.8,
+          "tp3_pct": 20.7,
+          "total_r": -73.4446,
+          "expectancy_r": -0.0745,
+          "profit_factor": 0.873
         },
         "chart:INJ|1h": {
-          "closed": 326,
-          "wins": 119,
-          "losses": 207,
+          "closed": 332,
+          "wins": 118,
+          "losses": 214,
           "scratches": 0,
-          "win_rate_pct": 36.5,
-          "tp1_pct": 50.6,
-          "tp2_pct": 35.6,
-          "tp3_pct": 22.1,
-          "total_r": -10.5108,
-          "expectancy_r": -0.0322,
-          "profit_factor": 0.943
+          "win_rate_pct": 35.5,
+          "tp1_pct": 48.2,
+          "tp2_pct": 34.6,
+          "tp3_pct": 22.3,
+          "total_r": -18.742,
+          "expectancy_r": -0.0565,
+          "profit_factor": 0.904
         },
         "chart:INJ|4h": {
-          "closed": 343,
-          "wins": 106,
-          "losses": 237,
+          "closed": 346,
+          "wins": 107,
+          "losses": 239,
           "scratches": 0,
           "win_rate_pct": 30.9,
-          "tp1_pct": 48.4,
+          "tp1_pct": 48.3,
           "tp2_pct": 28.3,
-          "tp3_pct": 19.8,
-          "total_r": -36.0571,
-          "expectancy_r": -0.1051,
-          "profit_factor": 0.822
+          "tp3_pct": 19.9,
+          "total_r": -36.1449,
+          "expectancy_r": -0.1045,
+          "profit_factor": 0.823
         },
         "chart:INJ|1d": {
           "closed": 308,
@@ -1397,43 +1397,43 @@
           "profit_factor": 0.897
         },
         "asset:TIA": {
-          "closed": 875,
-          "wins": 317,
-          "losses": 558,
+          "closed": 876,
+          "wins": 314,
+          "losses": 562,
           "scratches": 0,
-          "win_rate_pct": 36.2,
-          "tp1_pct": 50.3,
-          "tp2_pct": 33.7,
-          "tp3_pct": 24,
-          "total_r": 16.8728,
-          "expectancy_r": 0.0193,
-          "profit_factor": 1.034
+          "win_rate_pct": 35.8,
+          "tp1_pct": 49.8,
+          "tp2_pct": 33.3,
+          "tp3_pct": 23.9,
+          "total_r": 7.315,
+          "expectancy_r": 0.0084,
+          "profit_factor": 1.015
         },
         "chart:TIA|1h": {
-          "closed": 290,
-          "wins": 98,
-          "losses": 192,
+          "closed": 293,
+          "wins": 96,
+          "losses": 197,
           "scratches": 0,
-          "win_rate_pct": 33.8,
-          "tp1_pct": 51.4,
-          "tp2_pct": 31,
-          "tp3_pct": 22.1,
-          "total_r": -16.7859,
-          "expectancy_r": -0.0579,
-          "profit_factor": 0.9
+          "win_rate_pct": 32.8,
+          "tp1_pct": 49.8,
+          "tp2_pct": 30,
+          "tp3_pct": 21.5,
+          "total_r": -25.662,
+          "expectancy_r": -0.0876,
+          "profit_factor": 0.852
         },
         "chart:TIA|4h": {
-          "closed": 363,
-          "wins": 139,
-          "losses": 224,
+          "closed": 361,
+          "wins": 138,
+          "losses": 223,
           "scratches": 0,
-          "win_rate_pct": 38.3,
+          "win_rate_pct": 38.2,
           "tp1_pct": 49,
-          "tp2_pct": 35.8,
-          "tp3_pct": 25.9,
-          "total_r": 20.1775,
-          "expectancy_r": 0.0556,
-          "profit_factor": 1.099
+          "tp2_pct": 35.7,
+          "tp3_pct": 26,
+          "total_r": 19.4958,
+          "expectancy_r": 0.054,
+          "profit_factor": 1.096
         },
         "chart:TIA|1d": {
           "closed": 222,
@@ -1460,45 +1460,45 @@
         "sells_only"
       ]
     },
-    "trades_considered": 12953,
+    "trades_considered": 12934,
     "variants": {
       "baseline": {
         "control": false,
         "kept_pct": 100,
         "in_sample": {
-          "n": 6841,
-          "expectancy_r": -0.018,
+          "n": 6819,
+          "expectancy_r": -0.019,
           "ci95_r": [
             -0.085,
             0.047
           ],
-          "days": 687
+          "days": 684
         },
         "out_of_sample": {
-          "n": 6112,
-          "expectancy_r": -0.006,
+          "n": 6115,
+          "expectancy_r": -0.007,
           "ci95_r": [
-            -0.107,
+            -0.11,
             0.094
           ],
-          "days": 456
+          "days": 457
         },
         "oos_by_timeframe": {
           "1h": {
-            "n": 1765,
+            "n": 1785,
             "expectancy_r": 0.007,
             "ci95_r": [
-              -0.22,
-              0.216
+              -0.206,
+              0.225
             ],
             "days": 25
           },
           "4h": {
-            "n": 2217,
-            "expectancy_r": -0.049,
+            "n": 2200,
+            "expectancy_r": -0.05,
             "ci95_r": [
-              -0.183,
-              0.082
+              -0.185,
+              0.08
             ],
             "days": 99
           },
@@ -1515,40 +1515,40 @@
       },
       "ema200": {
         "control": false,
-        "kept_pct": 54.3,
+        "kept_pct": 54.2,
         "in_sample": {
-          "n": 3754,
-          "expectancy_r": 0.058,
+          "n": 3744,
+          "expectancy_r": 0.053,
           "ci95_r": [
-            -0.051,
-            0.172
+            -0.056,
+            0.165
           ],
-          "days": 547
+          "days": 542
         },
         "out_of_sample": {
-          "n": 3276,
-          "expectancy_r": 0.149,
+          "n": 3264,
+          "expectancy_r": 0.158,
           "ci95_r": [
-            -0.04,
-            0.342
+            -0.035,
+            0.35
           ],
-          "days": 368
+          "days": 369
         },
         "oos_by_timeframe": {
           "1h": {
             "n": 965,
-            "expectancy_r": 0.151,
+            "expectancy_r": 0.182,
             "ci95_r": [
-              -0.243,
-              0.529
+              -0.213,
+              0.557
             ],
             "days": 25
           },
           "4h": {
-            "n": 1184,
-            "expectancy_r": 0.211,
+            "n": 1172,
+            "expectancy_r": 0.21,
             "ci95_r": [
-              -0.035,
+              -0.037,
               0.465
             ],
             "days": 96
@@ -1566,41 +1566,41 @@
       },
       "ema_stack": {
         "control": false,
-        "kept_pct": 36.4,
+        "kept_pct": 36.2,
         "in_sample": {
-          "n": 2476,
-          "expectancy_r": 0.066,
+          "n": 2460,
+          "expectancy_r": 0.052,
           "ci95_r": [
-            -0.074,
-            0.206
+            -0.086,
+            0.196
           ],
-          "days": 448
+          "days": 444
         },
         "out_of_sample": {
-          "n": 2240,
-          "expectancy_r": 0.193,
+          "n": 2227,
+          "expectancy_r": 0.198,
           "ci95_r": [
-            -0.015,
-            0.406
+            -0.006,
+            0.417
           ],
-          "days": 313
+          "days": 314
         },
         "oos_by_timeframe": {
           "1h": {
-            "n": 604,
-            "expectancy_r": 0.26,
+            "n": 594,
+            "expectancy_r": 0.284,
             "ci95_r": [
-              -0.214,
-              0.66
+              -0.173,
+              0.675
             ],
             "days": 25
           },
           "4h": {
-            "n": 881,
-            "expectancy_r": 0.233,
+            "n": 878,
+            "expectancy_r": 0.23,
             "ci95_r": [
-              -0.04,
-              0.522
+              -0.048,
+              0.508
             ],
             "days": 91
           },
@@ -1617,41 +1617,41 @@
       },
       "ema200_adx20": {
         "control": false,
-        "kept_pct": 36.1,
+        "kept_pct": 36,
         "in_sample": {
-          "n": 2496,
-          "expectancy_r": 0.025,
+          "n": 2471,
+          "expectancy_r": 0.021,
           "ci95_r": [
-            -0.084,
-            0.139
+            -0.091,
+            0.141
           ],
-          "days": 487
+          "days": 484
         },
         "out_of_sample": {
-          "n": 2184,
-          "expectancy_r": 0.168,
+          "n": 2182,
+          "expectancy_r": 0.167,
           "ci95_r": [
-            -0.025,
-            0.362
+            -0.027,
+            0.368
           ],
-          "days": 338
+          "days": 339
         },
         "oos_by_timeframe": {
           "1h": {
-            "n": 573,
-            "expectancy_r": 0.085,
+            "n": 577,
+            "expectancy_r": 0.099,
             "ci95_r": [
-              -0.304,
-              0.483
+              -0.289,
+              0.506
             ],
             "days": 25
           },
           "4h": {
-            "n": 809,
-            "expectancy_r": 0.237,
+            "n": 803,
+            "expectancy_r": 0.226,
             "ci95_r": [
-              -0.031,
-              0.507
+              -0.052,
+              0.504
             ],
             "days": 91
           },
@@ -1668,41 +1668,41 @@
       },
       "higher_tf": {
         "control": false,
-        "kept_pct": 52.6,
+        "kept_pct": 52.5,
         "in_sample": {
-          "n": 3632,
-          "expectancy_r": 0.063,
+          "n": 3616,
+          "expectancy_r": 0.057,
           "ci95_r": [
-            -0.051,
-            0.176
+            -0.055,
+            0.169
           ],
-          "days": 546
+          "days": 542
         },
         "out_of_sample": {
-          "n": 3184,
-          "expectancy_r": 0.153,
+          "n": 3170,
+          "expectancy_r": 0.161,
           "ci95_r": [
-            -0.035,
-            0.346
+            -0.03,
+            0.355
           ],
-          "days": 368
+          "days": 369
         },
         "oos_by_timeframe": {
           "1h": {
             "n": 903,
-            "expectancy_r": 0.159,
+            "expectancy_r": 0.19,
             "ci95_r": [
-              -0.243,
-              0.542
+              -0.208,
+              0.569
             ],
             "days": 25
           },
           "4h": {
-            "n": 1154,
-            "expectancy_r": 0.219,
+            "n": 1140,
+            "expectancy_r": 0.218,
             "ci95_r": [
-              -0.024,
-              0.474
+              -0.029,
+              0.473
             ],
             "days": 96
           },
@@ -1719,41 +1719,41 @@
       },
       "higher_tf_and_ema200": {
         "control": false,
-        "kept_pct": 51.4,
+        "kept_pct": 51.2,
         "in_sample": {
-          "n": 3532,
-          "expectancy_r": 0.063,
+          "n": 3518,
+          "expectancy_r": 0.057,
           "ci95_r": [
-            -0.053,
-            0.18
+            -0.056,
+            0.172
           ],
-          "days": 546
+          "days": 542
         },
         "out_of_sample": {
-          "n": 3122,
-          "expectancy_r": 0.158,
+          "n": 3109,
+          "expectancy_r": 0.166,
           "ci95_r": [
-            -0.033,
-            0.355
+            -0.029,
+            0.361
           ],
-          "days": 368
+          "days": 369
         },
         "oos_by_timeframe": {
           "1h": {
-            "n": 895,
-            "expectancy_r": 0.166,
+            "n": 894,
+            "expectancy_r": 0.198,
             "ci95_r": [
-              -0.238,
-              0.549
+              -0.204,
+              0.581
             ],
             "days": 25
           },
           "4h": {
-            "n": 1100,
-            "expectancy_r": 0.229,
+            "n": 1088,
+            "expectancy_r": 0.228,
             "ci95_r": [
-              -0.022,
-              0.494
+              -0.025,
+              0.49
             ],
             "days": 96
           },
@@ -1770,41 +1770,41 @@
       },
       "sells_only": {
         "control": true,
-        "kept_pct": 51.6,
+        "kept_pct": 51.5,
         "in_sample": {
-          "n": 3547,
-          "expectancy_r": 0.142,
+          "n": 3537,
+          "expectancy_r": 0.128,
           "ci95_r": [
-            0.006,
-            0.28
+            -0.012,
+            0.268
           ],
-          "days": 538
+          "days": 533
         },
         "out_of_sample": {
-          "n": 3135,
-          "expectancy_r": 0.255,
+          "n": 3128,
+          "expectancy_r": 0.271,
           "ci95_r": [
-            0.04,
-            0.478
+            0.048,
+            0.489
           ],
-          "days": 366
+          "days": 367
         },
         "oos_by_timeframe": {
           "1h": {
-            "n": 934,
-            "expectancy_r": 0.394,
+            "n": 935,
+            "expectancy_r": 0.424,
             "ci95_r": [
-              -0.028,
-              0.771
+              0.01,
+              0.805
             ],
             "days": 25
           },
           "4h": {
-            "n": 1119,
-            "expectancy_r": 0.235,
+            "n": 1111,
+            "expectancy_r": 0.252,
             "ci95_r": [
-              -0.049,
-              0.51
+              -0.038,
+              0.522
             ],
             "days": 96
           },
@@ -1820,154 +1820,182 @@
         }
       }
     },
-    "chosen": "ema_stack",
+    "chosen": "higher_tf",
     "chosen_out_of_sample": {
-      "n": 2240,
-      "expectancy_r": 0.193,
+      "n": 3170,
+      "expectancy_r": 0.161,
       "ci95_r": [
-        -0.015,
-        0.406
+        -0.03,
+        0.355
       ],
-      "days": 313
+      "days": 369
     },
     "edge_confirmed_out_of_sample": false,
     "baseline_by_side_and_regime": {
       "BUY in uptrend": {
-        "n": 2223,
-        "expectancy_r": -0.154,
+        "n": 2195,
+        "expectancy_r": -0.149,
         "ci95_r": [
-          -0.254,
-          -0.046
+          -0.246,
+          -0.035
         ],
-        "days": 459
+        "days": 457
       },
       "BUY in downtrend": {
-        "n": 4048,
-        "expectancy_r": -0.278,
+        "n": 4074,
+        "expectancy_r": -0.28,
         "ci95_r": [
-          -0.359,
-          -0.183
+          -0.364,
+          -0.188
         ],
-        "days": 551
+        "days": 554
       },
       "SELL in uptrend": {
-        "n": 1875,
-        "expectancy_r": 0.136,
+        "n": 1852,
+        "expectancy_r": 0.142,
         "ci95_r": [
-          -0.015,
-          0.29
+          -0.01,
+          0.296
         ],
-        "days": 481
+        "days": 480
       },
       "SELL in downtrend": {
-        "n": 4807,
-        "expectancy_r": 0.218,
+        "n": 4813,
+        "expectancy_r": 0.216,
         "ci95_r": [
-          0.066,
-          0.378
+          0.058,
+          0.376
         ],
-        "days": 596
+        "days": 591
       }
     }
   },
   "live": {
     "note": "setups observed by the scanner in real time",
     "overall": {
-      "trades": 37,
-      "expectancy_r": -0.76,
+      "trades": 76,
+      "expectancy_r": -0.473,
       "expectancy_95ci_r": [
-        -0.814,
-        -0.314
+        -0.658,
+        0.318
       ],
-      "independent_days": 2,
-      "win_rate_ex_scratch": 8.1,
-      "profit_factor": 0.14,
-      "total_r": -28.13,
-      "max_drawdown_r": 30.03,
+      "independent_days": 3,
+      "win_rate_ex_scratch": 18.4,
+      "profit_factor": 0.4,
+      "total_r": -35.94,
+      "max_drawdown_r": 45.38,
       "verdict": [
         "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
         "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-        "Only 37 closed trades; 300 is a minimum evidence target, not a pass.",
-        "Expectancy 95% CI [-0.814, -0.314] includes zero or below: profitability is NOT established (2 independent days)."
+        "Only 76 closed trades; 300 is a minimum evidence target, not a pass.",
+        "Expectancy 95% CI [-0.658, 0.318] includes zero or below: profitability is NOT established (3 independent days)."
       ],
-      "reached_tp1_pct": 21.6,
-      "reached_tp2_pct": 8.1,
-      "reached_tp3_pct": 5.4,
-      "stopped_before_tp1_pct": 78.4,
+      "reached_tp1_pct": 28.9,
+      "reached_tp2_pct": 18.4,
+      "reached_tp3_pct": 15.8,
+      "stopped_before_tp1_pct": 71.1,
       "time_exit_pct": 0
     },
     "by_grade": {
       "standard": {
-        "trades": 22,
-        "expectancy_r": -0.692,
+        "trades": 52,
+        "expectancy_r": -0.718,
         "expectancy_95ci_r": [
-          -0.776,
-          -0.314
+          -0.841,
+          -0.306
         ],
-        "independent_days": 2,
-        "win_rate_ex_scratch": 9.1,
-        "profit_factor": 0.14,
-        "total_r": -15.22,
-        "max_drawdown_r": 17.12,
+        "independent_days": 3,
+        "win_rate_ex_scratch": 9.6,
+        "profit_factor": 0.16,
+        "total_r": -37.33,
+        "max_drawdown_r": 39.24,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Only 22 closed trades; 300 is a minimum evidence target, not a pass.",
-          "Expectancy 95% CI [-0.776, -0.314] includes zero or below: profitability is NOT established (2 independent days)."
+          "Only 52 closed trades; 300 is a minimum evidence target, not a pass.",
+          "Expectancy 95% CI [-0.841, -0.306] includes zero or below: profitability is NOT established (3 independent days)."
         ],
-        "reached_tp1_pct": 31.8,
-        "reached_tp2_pct": 9.1,
-        "reached_tp3_pct": 4.5,
-        "stopped_before_tp1_pct": 68.2,
+        "reached_tp1_pct": 25,
+        "reached_tp2_pct": 9.6,
+        "reached_tp3_pct": 5.8,
+        "stopped_before_tp1_pct": 75,
         "time_exit_pct": 0
       },
       "plus": {
-        "trades": 15,
-        "expectancy_r": -0.861,
-        "expectancy_95ci_r": null,
-        "independent_days": null,
-        "win_rate_ex_scratch": 6.7,
-        "profit_factor": 0.13,
-        "total_r": -12.91,
+        "trades": 24,
+        "expectancy_r": 0.058,
+        "expectancy_95ci_r": [
+          -0.273,
+          1.317
+        ],
+        "independent_days": 2,
+        "win_rate_ex_scratch": 37.5,
+        "profit_factor": 1.09,
+        "total_r": 1.4,
         "max_drawdown_r": 12.91,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Only 15 closed trades; 300 is a minimum evidence target, not a pass."
+          "Only 24 closed trades; 300 is a minimum evidence target, not a pass.",
+          "Expectancy 95% CI [-0.273, 1.317] includes zero or below: profitability is NOT established (2 independent days)."
         ],
-        "reached_tp1_pct": 6.7,
-        "reached_tp2_pct": 6.7,
-        "reached_tp3_pct": 6.7,
-        "stopped_before_tp1_pct": 93.3,
+        "reached_tp1_pct": 37.5,
+        "reached_tp2_pct": 37.5,
+        "reached_tp3_pct": 37.5,
+        "stopped_before_tp1_pct": 62.5,
         "time_exit_pct": 0
       }
     },
     "by_timeframe": {
-      "1h": {
-        "trades": 36,
-        "expectancy_r": -0.753,
+      "4h": {
+        "trades": 3,
+        "expectancy_r": -0.031,
         "expectancy_95ci_r": [
-          -0.808,
-          -0.314
+          -1.024,
+          0.466
         ],
         "independent_days": 2,
-        "win_rate_ex_scratch": 8.3,
-        "profit_factor": 0.14,
-        "total_r": -27.11,
-        "max_drawdown_r": 29.01,
+        "win_rate_ex_scratch": 33.3,
+        "profit_factor": 0.95,
+        "total_r": -0.09,
+        "max_drawdown_r": 2.05,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Only 36 closed trades; 300 is a minimum evidence target, not a pass.",
-          "Expectancy 95% CI [-0.808, -0.314] includes zero or below: profitability is NOT established (2 independent days)."
+          "Only 3 closed trades; 300 is a minimum evidence target, not a pass.",
+          "Expectancy 95% CI [-1.024, 0.466] includes zero or below: profitability is NOT established (2 independent days)."
         ],
-        "reached_tp1_pct": 22.2,
-        "reached_tp2_pct": 8.3,
-        "reached_tp3_pct": 5.6,
-        "stopped_before_tp1_pct": 77.8,
+        "reached_tp1_pct": 33.3,
+        "reached_tp2_pct": 33.3,
+        "reached_tp3_pct": 33.3,
+        "stopped_before_tp1_pct": 66.7,
         "time_exit_pct": 0
       },
-      "4h": {
+      "1h": {
+        "trades": 72,
+        "expectancy_r": -0.484,
+        "expectancy_95ci_r": [
+          -0.652,
+          0.422
+        ],
+        "independent_days": 3,
+        "win_rate_ex_scratch": 18.1,
+        "profit_factor": 0.39,
+        "total_r": -34.83,
+        "max_drawdown_r": 44.36,
+        "verdict": [
+          "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
+          "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
+          "Only 72 closed trades; 300 is a minimum evidence target, not a pass.",
+          "Expectancy 95% CI [-0.652, 0.422] includes zero or below: profitability is NOT established (3 independent days)."
+        ],
+        "reached_tp1_pct": 29.2,
+        "reached_tp2_pct": 18.1,
+        "reached_tp3_pct": 15.3,
+        "stopped_before_tp1_pct": 70.8,
+        "time_exit_pct": 0
+      },
+      "1d": {
         "trades": 1,
         "note": "too few closed trades to score",
         "reached_tp1_pct": 0,
@@ -1978,513 +2006,266 @@
       }
     },
     "by_kind": {
-      "breakdown": {
-        "trades": 12,
-        "expectancy_r": -0.699,
+      "support bounce": {
+        "trades": 39,
+        "expectancy_r": -1.018,
         "expectancy_95ci_r": [
-          -0.936,
+          -1.056,
+          -1.007
+        ],
+        "independent_days": 3,
+        "win_rate_ex_scratch": 0,
+        "profit_factor": 0,
+        "total_r": -39.71,
+        "max_drawdown_r": 39.71,
+        "verdict": [
+          "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
+          "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
+          "Only 39 closed trades; 300 is a minimum evidence target, not a pass.",
+          "Expectancy 95% CI [-1.056, -1.007] includes zero or below: profitability is NOT established (3 independent days)."
+        ],
+        "reached_tp1_pct": 5.1,
+        "reached_tp2_pct": 0,
+        "reached_tp3_pct": 0,
+        "stopped_before_tp1_pct": 94.9,
+        "time_exit_pct": 0
+      },
+      "breakdown": {
+        "trades": 18,
+        "expectancy_r": 0.008,
+        "expectancy_95ci_r": [
+          -0.699,
           1.902
         ],
-        "independent_days": 2,
-        "win_rate_ex_scratch": 8.3,
-        "profit_factor": 0.18,
-        "total_r": -8.39,
+        "independent_days": 3,
+        "win_rate_ex_scratch": 33.3,
+        "profit_factor": 1.01,
+        "total_r": 0.14,
         "max_drawdown_r": 10.29,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Only 12 closed trades; 300 is a minimum evidence target, not a pass.",
-          "Expectancy 95% CI [-0.936, 1.902] includes zero or below: profitability is NOT established (2 independent days)."
+          "Only 18 closed trades; 300 is a minimum evidence target, not a pass.",
+          "Expectancy 95% CI [-0.699, 1.902] includes zero or below: profitability is NOT established (3 independent days)."
         ],
-        "reached_tp1_pct": 25,
-        "reached_tp2_pct": 8.3,
-        "reached_tp3_pct": 8.3,
-        "stopped_before_tp1_pct": 75,
-        "time_exit_pct": 0
-      },
-      "support bounce": {
-        "trades": 15,
-        "expectancy_r": -1.045,
-        "expectancy_95ci_r": [
-          -1.053,
-          -1.043
-        ],
-        "independent_days": 2,
-        "win_rate_ex_scratch": 0,
-        "profit_factor": 0,
-        "total_r": -15.68,
-        "max_drawdown_r": 15.68,
-        "verdict": [
-          "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
-          "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Only 15 closed trades; 300 is a minimum evidence target, not a pass.",
-          "Expectancy 95% CI [-1.053, -1.043] includes zero or below: profitability is NOT established (2 independent days)."
-        ],
-        "reached_tp1_pct": 0,
-        "reached_tp2_pct": 0,
-        "reached_tp3_pct": 0,
-        "stopped_before_tp1_pct": 100,
+        "reached_tp1_pct": 44.4,
+        "reached_tp2_pct": 33.3,
+        "reached_tp3_pct": 33.3,
+        "stopped_before_tp1_pct": 55.6,
         "time_exit_pct": 0
       },
       "resistance rejection": {
-        "trades": 4,
-        "expectancy_r": -0.321,
-        "expectancy_95ci_r": null,
-        "independent_days": null,
-        "win_rate_ex_scratch": 25,
-        "profit_factor": 0.6,
-        "total_r": -1.28,
+        "trades": 9,
+        "expectancy_r": 0.932,
+        "expectancy_95ci_r": [
+          0.648,
+          1.923
+        ],
+        "independent_days": 2,
+        "win_rate_ex_scratch": 66.7,
+        "profit_factor": 3.6,
+        "total_r": 8.39,
         "max_drawdown_r": 3.22,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Only 4 closed trades; 300 is a minimum evidence target, not a pass."
+          "Only 9 closed trades; 300 is a minimum evidence target, not a pass.",
+          "Expectancy 95% CI [0.648, 1.923] is above zero across 2 trading days."
         ],
-        "reached_tp1_pct": 25,
-        "reached_tp2_pct": 25,
-        "reached_tp3_pct": 25,
-        "stopped_before_tp1_pct": 75,
+        "reached_tp1_pct": 66.7,
+        "reached_tp2_pct": 66.7,
+        "reached_tp3_pct": 66.7,
+        "stopped_before_tp1_pct": 33.3,
         "time_exit_pct": 0
       },
       "breakout": {
-        "trades": 6,
-        "expectancy_r": -0.463,
+        "trades": 10,
+        "expectancy_r": -0.475,
         "expectancy_95ci_r": null,
         "independent_days": null,
-        "win_rate_ex_scratch": 16.7,
-        "profit_factor": 0.17,
-        "total_r": -2.78,
-        "max_drawdown_r": 2.78,
+        "win_rate_ex_scratch": 20,
+        "profit_factor": 0.2,
+        "total_r": -4.75,
+        "max_drawdown_r": 4.75,
         "verdict": [
           "PnL unit is R: totals, thresholds and drawdown are in that unit, not verified dollars or percent.",
           "No scratch threshold applied because the PnL unit is not verified; pass --scratch to set one.",
-          "Only 6 closed trades; 300 is a minimum evidence target, not a pass."
+          "Only 10 closed trades; 300 is a minimum evidence target, not a pass."
         ],
-        "reached_tp1_pct": 66.7,
-        "reached_tp2_pct": 16.7,
+        "reached_tp1_pct": 60,
+        "reached_tp2_pct": 20,
         "reached_tp3_pct": 0,
-        "stopped_before_tp1_pct": 33.3,
+        "stopped_before_tp1_pct": 40,
         "time_exit_pct": 0
       }
     },
     "by_asset": [
       {
         "asset": "LINK",
-        "n": 5,
+        "n": 6,
         "win_ex_scratch": 0,
-        "expectancy": -0.939,
-        "total": -4.69
-      },
-      {
-        "asset": "ETH",
-        "n": 5,
-        "win_ex_scratch": 0,
-        "expectancy": -0.927,
-        "total": -4.63
+        "expectancy": -0.966,
+        "total": -5.79
       },
       {
         "asset": "DOGE",
-        "n": 4,
+        "n": 5,
         "win_ex_scratch": 0,
-        "expectancy": -1.061,
-        "total": -4.25
-      },
-      {
-        "asset": "BNB",
-        "n": 3,
-        "win_ex_scratch": 0,
-        "expectancy": -0.837,
-        "total": -2.51
+        "expectancy": -1.074,
+        "total": -5.37
       },
       {
         "asset": "TIA",
-        "n": 3,
+        "n": 5,
         "win_ex_scratch": 0,
-        "expectancy": -0.815,
-        "total": -2.45
+        "expectancy": -0.913,
+        "total": -4.56
+      },
+      {
+        "asset": "ETH",
+        "n": 7,
+        "win_ex_scratch": 14.3,
+        "expectancy": -0.539,
+        "total": -3.77
       },
       {
         "asset": "AVAX",
+        "n": 6,
+        "win_ex_scratch": 16.7,
+        "expectancy": -0.562,
+        "total": -3.37
+      },
+      {
+        "asset": "BTC",
+        "n": 3,
+        "win_ex_scratch": 0,
+        "expectancy": -1.079,
+        "total": -3.24
+      },
+      {
+        "asset": "ARB",
+        "n": 6,
+        "win_ex_scratch": 16.7,
+        "expectancy": -0.532,
+        "total": -3.19
+      },
+      {
+        "asset": "XRP",
+        "n": 6,
+        "win_ex_scratch": 16.7,
+        "expectancy": -0.458,
+        "total": -2.75
+      },
+      {
+        "asset": "DOT",
+        "n": 5,
+        "win_ex_scratch": 20,
+        "expectancy": -0.476,
+        "total": -2.38
+      },
+      {
+        "asset": "APT",
+        "n": 7,
+        "win_ex_scratch": 28.6,
+        "expectancy": -0.196,
+        "total": -1.37
+      },
+      {
+        "asset": "BNB",
         "n": 4,
         "win_ex_scratch": 25,
-        "expectancy": -0.32,
-        "total": -1.28
+        "expectancy": -0.142,
+        "total": -0.57
       },
       {
         "asset": "SOL",
-        "n": 3,
-        "win_ex_scratch": 33.3,
-        "expectancy": -0.055,
-        "total": -0.16
+        "n": 5,
+        "win_ex_scratch": 40,
+        "expectancy": 0.14,
+        "total": 0.7
+      },
+      {
+        "asset": "ADA",
+        "n": 5,
+        "win_ex_scratch": 40,
+        "expectancy": 0.148,
+        "total": 0.74
+      },
+      {
+        "asset": "INJ",
+        "n": 4,
+        "win_ex_scratch": 50,
+        "expectancy": 0.265,
+        "total": 1.06
       }
     ],
     "period": [
       "2026-12-09T20:00:00.000Z",
-      "2026-12-10T16:00:00.000Z"
+      "2026-12-11T02:00:00.000Z"
     ],
     "display": {
       "scopes": {
         "all": {
-          "closed": 37,
-          "wins": 3,
-          "losses": 34,
+          "closed": 76,
+          "wins": 14,
+          "losses": 62,
           "scratches": 0,
-          "win_rate_pct": 8.1,
-          "tp1_pct": 21.6,
-          "tp2_pct": 8.1,
-          "tp3_pct": 5.4,
-          "total_r": -28.1332,
-          "expectancy_r": -0.7604,
-          "profit_factor": 0.135,
-          "observed": 111,
-          "awaiting_scored_close": 74
+          "win_rate_pct": 18.4,
+          "tp1_pct": 28.9,
+          "tp2_pct": 18.4,
+          "tp3_pct": 15.8,
+          "total_r": -35.9379,
+          "expectancy_r": -0.4729,
+          "profit_factor": 0.403,
+          "observed": 139,
+          "awaiting_scored_close": 63
         },
-        "asset:TIA": {
-          "closed": 3,
-          "wins": 0,
-          "losses": 3,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 33.3,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -2.445,
-          "expectancy_r": -0.815,
-          "profit_factor": 0,
-          "observed": 8,
-          "awaiting_scored_close": 5
-        },
-        "tf:1h": {
-          "closed": 36,
-          "wins": 3,
-          "losses": 33,
-          "scratches": 0,
-          "win_rate_pct": 8.3,
-          "tp1_pct": 22.2,
-          "tp2_pct": 8.3,
-          "tp3_pct": 5.6,
-          "total_r": -27.109,
-          "expectancy_r": -0.753,
-          "profit_factor": 0.14,
-          "observed": 95,
-          "awaiting_scored_close": 59
-        },
-        "grade:standard": {
-          "closed": 22,
+        "asset:APT": {
+          "closed": 7,
           "wins": 2,
-          "losses": 20,
-          "scratches": 0,
-          "win_rate_pct": 9.1,
-          "tp1_pct": 31.8,
-          "tp2_pct": 9.1,
-          "tp3_pct": 4.5,
-          "total_r": -15.2218,
-          "expectancy_r": -0.6919,
-          "profit_factor": 0.139,
-          "observed": 57,
-          "awaiting_scored_close": 35
-        },
-        "chart:TIA|1h": {
-          "closed": 3,
-          "wins": 0,
-          "losses": 3,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 33.3,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -2.445,
-          "expectancy_r": -0.815,
-          "profit_factor": 0,
-          "observed": 8,
-          "awaiting_scored_close": 5
-        },
-        "asset:AVAX": {
-          "closed": 4,
-          "wins": 1,
-          "losses": 3,
-          "scratches": 0,
-          "win_rate_pct": 25,
-          "tp1_pct": 25,
-          "tp2_pct": 25,
-          "tp3_pct": 25,
-          "total_r": -1.2804,
-          "expectancy_r": -0.3201,
-          "profit_factor": 0.598,
-          "observed": 8,
-          "awaiting_scored_close": 4
-        },
-        "chart:AVAX|1h": {
-          "closed": 4,
-          "wins": 1,
-          "losses": 3,
-          "scratches": 0,
-          "win_rate_pct": 25,
-          "tp1_pct": 25,
-          "tp2_pct": 25,
-          "tp3_pct": 25,
-          "total_r": -1.2804,
-          "expectancy_r": -0.3201,
-          "profit_factor": 0.598,
-          "observed": 7,
-          "awaiting_scored_close": 3
-        },
-        "asset:INJ": {
-          "closed": 2,
-          "wins": 1,
-          "losses": 1,
-          "scratches": 0,
-          "win_rate_pct": 50,
-          "tp1_pct": 100,
-          "tp2_pct": 50,
-          "tp3_pct": 0,
-          "total_r": 0.1918,
-          "expectancy_r": 0.0959,
-          "profit_factor": 1.516,
-          "observed": 4,
-          "awaiting_scored_close": 2
-        },
-        "chart:INJ|1h": {
-          "closed": 2,
-          "wins": 1,
-          "losses": 1,
-          "scratches": 0,
-          "win_rate_pct": 50,
-          "tp1_pct": 100,
-          "tp2_pct": 50,
-          "tp3_pct": 0,
-          "total_r": 0.1918,
-          "expectancy_r": 0.0959,
-          "profit_factor": 1.516,
-          "observed": 4,
-          "awaiting_scored_close": 2
-        },
-        "asset:LINK": {
-          "closed": 5,
-          "wins": 0,
           "losses": 5,
           "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 20,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -4.6932,
-          "expectancy_r": -0.9386,
-          "profit_factor": 0,
-          "observed": 7,
-          "awaiting_scored_close": 2
-        },
-        "chart:LINK|1h": {
-          "closed": 5,
-          "wins": 0,
-          "losses": 5,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 20,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -4.6932,
-          "expectancy_r": -0.9386,
-          "profit_factor": 0,
-          "observed": 7,
-          "awaiting_scored_close": 2
-        },
-        "asset:XRP": {
-          "closed": 2,
-          "wins": 0,
-          "losses": 2,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 0,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -2.1147,
-          "expectancy_r": -1.0574,
-          "profit_factor": 0,
-          "observed": 7,
-          "awaiting_scored_close": 5
-        },
-        "chart:XRP|1h": {
-          "closed": 2,
-          "wins": 0,
-          "losses": 2,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 0,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -2.1147,
-          "expectancy_r": -1.0574,
-          "profit_factor": 0,
-          "observed": 7,
-          "awaiting_scored_close": 5
-        },
-        "asset:DOT": {
-          "closed": 2,
-          "wins": 0,
-          "losses": 2,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 0,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -2.099,
-          "expectancy_r": -1.0495,
-          "profit_factor": 0,
-          "observed": 7,
-          "awaiting_scored_close": 5
-        },
-        "grade:plus": {
-          "closed": 15,
-          "wins": 1,
-          "losses": 14,
-          "scratches": 0,
-          "win_rate_pct": 6.7,
-          "tp1_pct": 6.7,
-          "tp2_pct": 6.7,
-          "tp3_pct": 6.7,
-          "total_r": -12.9114,
-          "expectancy_r": -0.8608,
-          "profit_factor": 0.131,
-          "observed": 54,
-          "awaiting_scored_close": 39
-        },
-        "chart:DOT|1h": {
-          "closed": 2,
-          "wins": 0,
-          "losses": 2,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 0,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -2.099,
-          "expectancy_r": -1.0495,
-          "profit_factor": 0,
-          "observed": 7,
-          "awaiting_scored_close": 5
-        },
-        "asset:BNB": {
-          "closed": 3,
-          "wins": 0,
-          "losses": 3,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 33.3,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -2.5095,
-          "expectancy_r": -0.8365,
-          "profit_factor": 0,
-          "observed": 7,
+          "win_rate_pct": 28.6,
+          "tp1_pct": 28.6,
+          "tp2_pct": 28.6,
+          "tp3_pct": 28.6,
+          "total_r": -1.369,
+          "expectancy_r": -0.1956,
+          "profit_factor": 0.736,
+          "observed": 11,
           "awaiting_scored_close": 4
-        },
-        "chart:BNB|1h": {
-          "closed": 3,
-          "wins": 0,
-          "losses": 3,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 33.3,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -2.5095,
-          "expectancy_r": -0.8365,
-          "profit_factor": 0,
-          "observed": 7,
-          "awaiting_scored_close": 4
-        },
-        "asset:DOGE": {
-          "closed": 4,
-          "wins": 0,
-          "losses": 4,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 0,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -4.2454,
-          "expectancy_r": -1.0614,
-          "profit_factor": 0,
-          "observed": 9,
-          "awaiting_scored_close": 5
-        },
-        "chart:DOGE|1h": {
-          "closed": 4,
-          "wins": 0,
-          "losses": 4,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 0,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -4.2454,
-          "expectancy_r": -1.0614,
-          "profit_factor": 0,
-          "observed": 8,
-          "awaiting_scored_close": 4
-        },
-        "asset:ETH": {
-          "closed": 5,
-          "wins": 0,
-          "losses": 5,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 20,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -4.6341,
-          "expectancy_r": -0.9268,
-          "profit_factor": 0,
-          "observed": 10,
-          "awaiting_scored_close": 5
-        },
-        "chart:ETH|1h": {
-          "closed": 4,
-          "wins": 0,
-          "losses": 4,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 25,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -3.6099,
-          "expectancy_r": -0.9025,
-          "profit_factor": 0,
-          "observed": 7,
-          "awaiting_scored_close": 3
-        },
-        "asset:SOL": {
-          "closed": 3,
-          "wins": 1,
-          "losses": 2,
-          "scratches": 0,
-          "win_rate_pct": 33.3,
-          "tp1_pct": 33.3,
-          "tp2_pct": 33.3,
-          "tp3_pct": 33.3,
-          "total_r": -0.1645,
-          "expectancy_r": -0.0548,
-          "profit_factor": 0.922,
-          "observed": 6,
-          "awaiting_scored_close": 3
-        },
-        "chart:SOL|1h": {
-          "closed": 3,
-          "wins": 1,
-          "losses": 2,
-          "scratches": 0,
-          "win_rate_pct": 33.3,
-          "tp1_pct": 33.3,
-          "tp2_pct": 33.3,
-          "tp3_pct": 33.3,
-          "total_r": -0.1645,
-          "expectancy_r": -0.0548,
-          "profit_factor": 0.922,
-          "observed": 5,
-          "awaiting_scored_close": 2
         },
         "tf:4h": {
+          "closed": 3,
+          "wins": 1,
+          "losses": 2,
+          "scratches": 0,
+          "win_rate_pct": 33.3,
+          "tp1_pct": 33.3,
+          "tp2_pct": 33.3,
+          "tp3_pct": 33.3,
+          "total_r": -0.093,
+          "expectancy_r": -0.031,
+          "profit_factor": 0.955,
+          "observed": 12,
+          "awaiting_scored_close": 9
+        },
+        "grade:standard": {
+          "closed": 52,
+          "wins": 5,
+          "losses": 47,
+          "scratches": 0,
+          "win_rate_pct": 9.6,
+          "tp1_pct": 25,
+          "tp2_pct": 9.6,
+          "tp3_pct": 5.8,
+          "total_r": -37.3343,
+          "expectancy_r": -0.718,
+          "profit_factor": 0.157,
+          "observed": 67,
+          "awaiting_scored_close": 15
+        },
+        "chart:APT|4h": {
           "closed": 1,
           "wins": 0,
           "losses": 1,
@@ -2493,11 +2274,446 @@
           "tp1_pct": 0,
           "tp2_pct": 0,
           "tp3_pct": 0,
-          "total_r": -1.0242,
-          "expectancy_r": -1.0242,
+          "total_r": -1.0222,
+          "expectancy_r": -1.0222,
           "profit_factor": 0,
+          "observed": 3,
+          "awaiting_scored_close": 2
+        },
+        "asset:ADA": {
+          "closed": 5,
+          "wins": 2,
+          "losses": 3,
+          "scratches": 0,
+          "win_rate_pct": 40,
+          "tp1_pct": 40,
+          "tp2_pct": 40,
+          "tp3_pct": 40,
+          "total_r": 0.7423,
+          "expectancy_r": 0.1485,
+          "profit_factor": 1.236,
           "observed": 11,
-          "awaiting_scored_close": 10
+          "awaiting_scored_close": 6
+        },
+        "tf:1h": {
+          "closed": 72,
+          "wins": 13,
+          "losses": 59,
+          "scratches": 0,
+          "win_rate_pct": 18.1,
+          "tp1_pct": 29.2,
+          "tp2_pct": 18.1,
+          "tp3_pct": 15.3,
+          "total_r": -34.8279,
+          "expectancy_r": -0.4837,
+          "profit_factor": 0.391,
+          "observed": 120,
+          "awaiting_scored_close": 48
+        },
+        "chart:ADA|1h": {
+          "closed": 5,
+          "wins": 2,
+          "losses": 3,
+          "scratches": 0,
+          "win_rate_pct": 40,
+          "tp1_pct": 40,
+          "tp2_pct": 40,
+          "tp3_pct": 40,
+          "total_r": 0.7423,
+          "expectancy_r": 0.1485,
+          "profit_factor": 1.236,
+          "observed": 9,
+          "awaiting_scored_close": 4
+        },
+        "asset:BNB": {
+          "closed": 4,
+          "wins": 1,
+          "losses": 3,
+          "scratches": 0,
+          "win_rate_pct": 25,
+          "tp1_pct": 50,
+          "tp2_pct": 25,
+          "tp3_pct": 25,
+          "total_r": -0.5692,
+          "expectancy_r": -0.1423,
+          "profit_factor": 0.773,
+          "observed": 9,
+          "awaiting_scored_close": 5
+        },
+        "chart:BNB|1h": {
+          "closed": 4,
+          "wins": 1,
+          "losses": 3,
+          "scratches": 0,
+          "win_rate_pct": 25,
+          "tp1_pct": 50,
+          "tp2_pct": 25,
+          "tp3_pct": 25,
+          "total_r": -0.5692,
+          "expectancy_r": -0.1423,
+          "profit_factor": 0.773,
+          "observed": 9,
+          "awaiting_scored_close": 5
+        },
+        "asset:TIA": {
+          "closed": 5,
+          "wins": 0,
+          "losses": 5,
+          "scratches": 0,
+          "win_rate_pct": 0,
+          "tp1_pct": 20,
+          "tp2_pct": 0,
+          "tp3_pct": 0,
+          "total_r": -4.5636,
+          "expectancy_r": -0.9127,
+          "profit_factor": 0,
+          "observed": 10,
+          "awaiting_scored_close": 5
+        },
+        "chart:TIA|1h": {
+          "closed": 5,
+          "wins": 0,
+          "losses": 5,
+          "scratches": 0,
+          "win_rate_pct": 0,
+          "tp1_pct": 20,
+          "tp2_pct": 0,
+          "tp3_pct": 0,
+          "total_r": -4.5636,
+          "expectancy_r": -0.9127,
+          "profit_factor": 0,
+          "observed": 10,
+          "awaiting_scored_close": 5
+        },
+        "asset:AVAX": {
+          "closed": 6,
+          "wins": 1,
+          "losses": 5,
+          "scratches": 0,
+          "win_rate_pct": 16.7,
+          "tp1_pct": 16.7,
+          "tp2_pct": 16.7,
+          "tp3_pct": 16.7,
+          "total_r": -3.3749,
+          "expectancy_r": -0.5625,
+          "profit_factor": 0.36,
+          "observed": 11,
+          "awaiting_scored_close": 5
+        },
+        "chart:AVAX|1h": {
+          "closed": 6,
+          "wins": 1,
+          "losses": 5,
+          "scratches": 0,
+          "win_rate_pct": 16.7,
+          "tp1_pct": 16.7,
+          "tp2_pct": 16.7,
+          "tp3_pct": 16.7,
+          "total_r": -3.3749,
+          "expectancy_r": -0.5625,
+          "profit_factor": 0.36,
+          "observed": 9,
+          "awaiting_scored_close": 3
+        },
+        "asset:INJ": {
+          "closed": 4,
+          "wins": 2,
+          "losses": 2,
+          "scratches": 0,
+          "win_rate_pct": 50,
+          "tp1_pct": 75,
+          "tp2_pct": 50,
+          "tp3_pct": 25,
+          "total_r": 1.0599,
+          "expectancy_r": 0.265,
+          "profit_factor": 1.755,
+          "observed": 6,
+          "awaiting_scored_close": 2
+        },
+        "chart:INJ|1h": {
+          "closed": 4,
+          "wins": 2,
+          "losses": 2,
+          "scratches": 0,
+          "win_rate_pct": 50,
+          "tp1_pct": 75,
+          "tp2_pct": 50,
+          "tp3_pct": 25,
+          "total_r": 1.0599,
+          "expectancy_r": 0.265,
+          "profit_factor": 1.755,
+          "observed": 6,
+          "awaiting_scored_close": 2
+        },
+        "asset:LINK": {
+          "closed": 6,
+          "wins": 0,
+          "losses": 6,
+          "scratches": 0,
+          "win_rate_pct": 0,
+          "tp1_pct": 16.7,
+          "tp2_pct": 0,
+          "tp3_pct": 0,
+          "total_r": -5.7932,
+          "expectancy_r": -0.9655,
+          "profit_factor": 0,
+          "observed": 9,
+          "awaiting_scored_close": 3
+        },
+        "chart:LINK|1h": {
+          "closed": 6,
+          "wins": 0,
+          "losses": 6,
+          "scratches": 0,
+          "win_rate_pct": 0,
+          "tp1_pct": 16.7,
+          "tp2_pct": 0,
+          "tp3_pct": 0,
+          "total_r": -5.7932,
+          "expectancy_r": -0.9655,
+          "profit_factor": 0,
+          "observed": 9,
+          "awaiting_scored_close": 3
+        },
+        "asset:XRP": {
+          "closed": 6,
+          "wins": 1,
+          "losses": 5,
+          "scratches": 0,
+          "win_rate_pct": 16.7,
+          "tp1_pct": 33.3,
+          "tp2_pct": 16.7,
+          "tp3_pct": 16.7,
+          "total_r": -2.7504,
+          "expectancy_r": -0.4584,
+          "profit_factor": 0.412,
+          "observed": 8,
+          "awaiting_scored_close": 2
+        },
+        "chart:XRP|1h": {
+          "closed": 6,
+          "wins": 1,
+          "losses": 5,
+          "scratches": 0,
+          "win_rate_pct": 16.7,
+          "tp1_pct": 33.3,
+          "tp2_pct": 16.7,
+          "tp3_pct": 16.7,
+          "total_r": -2.7504,
+          "expectancy_r": -0.4584,
+          "profit_factor": 0.412,
+          "observed": 8,
+          "awaiting_scored_close": 2
+        },
+        "asset:DOT": {
+          "closed": 5,
+          "wins": 1,
+          "losses": 4,
+          "scratches": 0,
+          "win_rate_pct": 20,
+          "tp1_pct": 60,
+          "tp2_pct": 20,
+          "tp3_pct": 0,
+          "total_r": -2.379,
+          "expectancy_r": -0.4758,
+          "profit_factor": 0.199,
+          "observed": 9,
+          "awaiting_scored_close": 4
+        },
+        "grade:plus": {
+          "closed": 24,
+          "wins": 9,
+          "losses": 15,
+          "scratches": 0,
+          "win_rate_pct": 37.5,
+          "tp1_pct": 37.5,
+          "tp2_pct": 37.5,
+          "tp3_pct": 37.5,
+          "total_r": 1.3964,
+          "expectancy_r": 0.0582,
+          "profit_factor": 1.088,
+          "observed": 72,
+          "awaiting_scored_close": 48
+        },
+        "chart:DOT|1h": {
+          "closed": 5,
+          "wins": 1,
+          "losses": 4,
+          "scratches": 0,
+          "win_rate_pct": 20,
+          "tp1_pct": 60,
+          "tp2_pct": 20,
+          "tp3_pct": 0,
+          "total_r": -2.379,
+          "expectancy_r": -0.4758,
+          "profit_factor": 0.199,
+          "observed": 9,
+          "awaiting_scored_close": 4
+        },
+        "chart:APT|1h": {
+          "closed": 6,
+          "wins": 2,
+          "losses": 4,
+          "scratches": 0,
+          "win_rate_pct": 33.3,
+          "tp1_pct": 33.3,
+          "tp2_pct": 33.3,
+          "tp3_pct": 33.3,
+          "total_r": -0.3468,
+          "expectancy_r": -0.0578,
+          "profit_factor": 0.917,
+          "observed": 8,
+          "awaiting_scored_close": 2
+        },
+        "asset:DOGE": {
+          "closed": 5,
+          "wins": 0,
+          "losses": 5,
+          "scratches": 0,
+          "win_rate_pct": 0,
+          "tp1_pct": 0,
+          "tp2_pct": 0,
+          "tp3_pct": 0,
+          "total_r": -5.3692,
+          "expectancy_r": -1.0738,
+          "profit_factor": 0,
+          "observed": 10,
+          "awaiting_scored_close": 5
+        },
+        "chart:DOGE|1h": {
+          "closed": 5,
+          "wins": 0,
+          "losses": 5,
+          "scratches": 0,
+          "win_rate_pct": 0,
+          "tp1_pct": 0,
+          "tp2_pct": 0,
+          "tp3_pct": 0,
+          "total_r": -5.3692,
+          "expectancy_r": -1.0738,
+          "profit_factor": 0,
+          "observed": 8,
+          "awaiting_scored_close": 3
+        },
+        "asset:ETH": {
+          "closed": 7,
+          "wins": 1,
+          "losses": 6,
+          "scratches": 0,
+          "win_rate_pct": 14.3,
+          "tp1_pct": 28.6,
+          "tp2_pct": 14.3,
+          "tp3_pct": 14.3,
+          "total_r": -3.7733,
+          "expectancy_r": -0.539,
+          "profit_factor": 0.335,
+          "observed": 13,
+          "awaiting_scored_close": 6
+        },
+        "chart:ETH|1h": {
+          "closed": 6,
+          "wins": 1,
+          "losses": 5,
+          "scratches": 0,
+          "win_rate_pct": 16.7,
+          "tp1_pct": 33.3,
+          "tp2_pct": 16.7,
+          "tp3_pct": 16.7,
+          "total_r": -2.7491,
+          "expectancy_r": -0.4582,
+          "profit_factor": 0.409,
+          "observed": 9,
+          "awaiting_scored_close": 3
+        },
+        "asset:ARB": {
+          "closed": 6,
+          "wins": 1,
+          "losses": 5,
+          "scratches": 0,
+          "win_rate_pct": 16.7,
+          "tp1_pct": 16.7,
+          "tp2_pct": 16.7,
+          "tp3_pct": 16.7,
+          "total_r": -3.1892,
+          "expectancy_r": -0.5315,
+          "profit_factor": 0.38,
+          "observed": 10,
+          "awaiting_scored_close": 4
+        },
+        "chart:ARB|1h": {
+          "closed": 5,
+          "wins": 1,
+          "losses": 4,
+          "scratches": 0,
+          "win_rate_pct": 20,
+          "tp1_pct": 20,
+          "tp2_pct": 20,
+          "tp3_pct": 20,
+          "total_r": -2.1722,
+          "expectancy_r": -0.4344,
+          "profit_factor": 0.473,
+          "observed": 7,
+          "awaiting_scored_close": 2
+        },
+        "asset:SOL": {
+          "closed": 5,
+          "wins": 2,
+          "losses": 3,
+          "scratches": 0,
+          "win_rate_pct": 40,
+          "tp1_pct": 40,
+          "tp2_pct": 40,
+          "tp3_pct": 40,
+          "total_r": 0.7009,
+          "expectancy_r": 0.1402,
+          "profit_factor": 1.22,
+          "observed": 8,
+          "awaiting_scored_close": 3
+        },
+        "chart:SOL|1h": {
+          "closed": 4,
+          "wins": 1,
+          "losses": 3,
+          "scratches": 0,
+          "win_rate_pct": 25,
+          "tp1_pct": 25,
+          "tp2_pct": 25,
+          "tp3_pct": 25,
+          "total_r": -1.2525,
+          "expectancy_r": -0.3131,
+          "profit_factor": 0.608,
+          "observed": 7,
+          "awaiting_scored_close": 3
+        },
+        "tf:1d": {
+          "closed": 1,
+          "wins": 0,
+          "losses": 1,
+          "scratches": 0,
+          "win_rate_pct": 0,
+          "tp1_pct": 0,
+          "tp2_pct": 0,
+          "tp3_pct": 0,
+          "total_r": -1.017,
+          "expectancy_r": -1.017,
+          "profit_factor": 0,
+          "observed": 7,
+          "awaiting_scored_close": 6
+        },
+        "chart:ARB|1d": {
+          "closed": 1,
+          "wins": 0,
+          "losses": 1,
+          "scratches": 0,
+          "win_rate_pct": 0,
+          "tp1_pct": 0,
+          "tp2_pct": 0,
+          "tp3_pct": 0,
+          "total_r": -1.017,
+          "expectancy_r": -1.017,
+          "profit_factor": 0,
+          "observed": 2,
+          "awaiting_scored_close": 1
         },
         "chart:ETH|4h": {
           "closed": 1,
@@ -2511,40 +2727,40 @@
           "total_r": -1.0242,
           "expectancy_r": -1.0242,
           "profit_factor": 0,
-          "observed": 2,
-          "awaiting_scored_close": 1
+          "observed": 3,
+          "awaiting_scored_close": 2
         },
-        "asset:ARB": {
+        "chart:SOL|4h": {
           "closed": 1,
-          "wins": 0,
-          "losses": 1,
+          "wins": 1,
+          "losses": 0,
           "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 0,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -1.0258,
-          "expectancy_r": -1.0258,
-          "profit_factor": 0,
-          "observed": 9,
-          "awaiting_scored_close": 8
-        },
-        "chart:ARB|1h": {
-          "closed": 1,
-          "wins": 0,
-          "losses": 1,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 0,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -1.0258,
-          "expectancy_r": -1.0258,
-          "profit_factor": 0,
-          "observed": 6,
-          "awaiting_scored_close": 5
+          "win_rate_pct": 100,
+          "tp1_pct": 100,
+          "tp2_pct": 100,
+          "tp3_pct": 100,
+          "total_r": 1.9534,
+          "expectancy_r": 1.9534,
+          "profit_factor": null,
+          "observed": 1,
+          "awaiting_scored_close": 0
         },
         "asset:OP": {
+          "closed": 2,
+          "wins": 0,
+          "losses": 2,
+          "scratches": 0,
+          "win_rate_pct": 0,
+          "tp1_pct": 0,
+          "tp2_pct": 0,
+          "tp3_pct": 0,
+          "total_r": -2.073,
+          "expectancy_r": -1.0365,
+          "profit_factor": 0,
+          "observed": 8,
+          "awaiting_scored_close": 6
+        },
+        "chart:OP|1h": {
           "closed": 2,
           "wins": 0,
           "losses": 2,
@@ -2559,80 +2775,35 @@
           "observed": 6,
           "awaiting_scored_close": 4
         },
-        "chart:OP|1h": {
-          "closed": 2,
+        "asset:BTC": {
+          "closed": 3,
           "wins": 0,
-          "losses": 2,
+          "losses": 3,
           "scratches": 0,
           "win_rate_pct": 0,
           "tp1_pct": 0,
           "tp2_pct": 0,
           "tp3_pct": 0,
-          "total_r": -2.073,
-          "expectancy_r": -1.0365,
+          "total_r": -3.237,
+          "expectancy_r": -1.079,
           "profit_factor": 0,
-          "observed": 4,
-          "awaiting_scored_close": 2
+          "observed": 6,
+          "awaiting_scored_close": 3
         },
-        "asset:APT": {
-          "closed": 1,
+        "chart:BTC|1h": {
+          "closed": 3,
           "wins": 0,
-          "losses": 1,
+          "losses": 3,
           "scratches": 0,
           "win_rate_pct": 0,
           "tp1_pct": 0,
           "tp2_pct": 0,
           "tp3_pct": 0,
-          "total_r": -1.0404,
-          "expectancy_r": -1.0404,
+          "total_r": -3.237,
+          "expectancy_r": -1.079,
           "profit_factor": 0,
-          "observed": 10,
-          "awaiting_scored_close": 9
-        },
-        "chart:APT|1h": {
-          "closed": 1,
-          "wins": 0,
-          "losses": 1,
-          "scratches": 0,
-          "win_rate_pct": 0,
-          "tp1_pct": 0,
-          "tp2_pct": 0,
-          "tp3_pct": 0,
-          "total_r": -1.0404,
-          "expectancy_r": -1.0404,
-          "profit_factor": 0,
-          "observed": 7,
-          "awaiting_scored_close": 6
-        },
-        "asset:ADA": {
-          "closed": 0,
-          "wins": 0,
-          "losses": 0,
-          "scratches": 0,
-          "win_rate_pct": null,
-          "tp1_pct": null,
-          "tp2_pct": null,
-          "tp3_pct": null,
-          "total_r": null,
-          "expectancy_r": null,
-          "profit_factor": null,
-          "observed": 9,
-          "awaiting_scored_close": 9
-        },
-        "tf:1d": {
-          "closed": 0,
-          "wins": 0,
-          "losses": 0,
-          "scratches": 0,
-          "win_rate_pct": null,
-          "tp1_pct": null,
-          "tp2_pct": null,
-          "tp3_pct": null,
-          "total_r": null,
-          "expectancy_r": null,
-          "profit_factor": null,
-          "observed": 5,
-          "awaiting_scored_close": 5
+          "observed": 6,
+          "awaiting_scored_close": 3
         },
         "chart:ADA|1d": {
           "closed": 0,
@@ -2649,21 +2820,6 @@
           "observed": 1,
           "awaiting_scored_close": 1
         },
-        "chart:ARB|1d": {
-          "closed": 0,
-          "wins": 0,
-          "losses": 0,
-          "scratches": 0,
-          "win_rate_pct": null,
-          "tp1_pct": null,
-          "tp2_pct": null,
-          "tp3_pct": null,
-          "total_r": null,
-          "expectancy_r": null,
-          "profit_factor": null,
-          "observed": 2,
-          "awaiting_scored_close": 2
-        },
         "chart:ETH|1d": {
           "closed": 0,
           "wins": 0,
@@ -2679,36 +2835,6 @@
           "observed": 1,
           "awaiting_scored_close": 1
         },
-        "chart:APT|4h": {
-          "closed": 0,
-          "wins": 0,
-          "losses": 0,
-          "scratches": 0,
-          "win_rate_pct": null,
-          "tp1_pct": null,
-          "tp2_pct": null,
-          "tp3_pct": null,
-          "total_r": null,
-          "expectancy_r": null,
-          "profit_factor": null,
-          "observed": 3,
-          "awaiting_scored_close": 3
-        },
-        "chart:ADA|1h": {
-          "closed": 0,
-          "wins": 0,
-          "losses": 0,
-          "scratches": 0,
-          "win_rate_pct": null,
-          "tp1_pct": null,
-          "tp2_pct": null,
-          "tp3_pct": null,
-          "total_r": null,
-          "expectancy_r": null,
-          "profit_factor": null,
-          "observed": 7,
-          "awaiting_scored_close": 7
-        },
         "chart:ADA|4h": {
           "closed": 0,
           "wins": 0,
@@ -2723,36 +2849,6 @@
           "profit_factor": null,
           "observed": 1,
           "awaiting_scored_close": 1
-        },
-        "asset:BTC": {
-          "closed": 0,
-          "wins": 0,
-          "losses": 0,
-          "scratches": 0,
-          "win_rate_pct": null,
-          "tp1_pct": null,
-          "tp2_pct": null,
-          "tp3_pct": null,
-          "total_r": null,
-          "expectancy_r": null,
-          "profit_factor": null,
-          "observed": 4,
-          "awaiting_scored_close": 4
-        },
-        "chart:BTC|1h": {
-          "closed": 0,
-          "wins": 0,
-          "losses": 0,
-          "scratches": 0,
-          "win_rate_pct": null,
-          "tp1_pct": null,
-          "tp2_pct": null,
-          "tp3_pct": null,
-          "total_r": null,
-          "expectancy_r": null,
-          "profit_factor": null,
-          "observed": 4,
-          "awaiting_scored_close": 4
         },
         "chart:DOGE|4h": {
           "closed": 0,
@@ -2799,21 +2895,6 @@
           "observed": 1,
           "awaiting_scored_close": 1
         },
-        "chart:SOL|4h": {
-          "closed": 0,
-          "wins": 0,
-          "losses": 0,
-          "scratches": 0,
-          "win_rate_pct": null,
-          "tp1_pct": null,
-          "tp2_pct": null,
-          "tp3_pct": null,
-          "total_r": null,
-          "expectancy_r": null,
-          "profit_factor": null,
-          "observed": 1,
-          "awaiting_scored_close": 1
-        },
         "chart:ARB|4h": {
           "closed": 0,
           "wins": 0,
@@ -2843,10 +2924,40 @@
           "profit_factor": null,
           "observed": 1,
           "awaiting_scored_close": 1
+        },
+        "chart:AVAX|1d": {
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "scratches": 0,
+          "win_rate_pct": null,
+          "tp1_pct": null,
+          "tp2_pct": null,
+          "tp3_pct": null,
+          "total_r": null,
+          "expectancy_r": null,
+          "profit_factor": null,
+          "observed": 1,
+          "awaiting_scored_close": 1
+        },
+        "chart:DOGE|1d": {
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "scratches": 0,
+          "win_rate_pct": null,
+          "tp1_pct": null,
+          "tp2_pct": null,
+          "tp3_pct": null,
+          "total_r": null,
+          "expectancy_r": null,
+          "profit_factor": null,
+          "observed": 1,
+          "awaiting_scored_close": 1
         }
       },
-      "archive_through": "2026-12-10T20:02:01.343Z",
-      "unmatched_terminal": 38,
+      "archive_through": "2026-12-11T02:05:14.467Z",
+      "unmatched_terminal": 39,
       "reconstructed": 63
     }
   }
