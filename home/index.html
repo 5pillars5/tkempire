@@ -122,7 +122,7 @@ h1 .ch{display:inline-block}
 .marquee div{display:inline-block;animation:run 40s linear infinite;font-weight:700;font-size:14px}
 .marquee span{margin-right:34px}.marquee em{font-style:normal;color:var(--cy);margin-right:6px}
 @keyframes run{to{transform:translateX(-50%)}}
-.src{font-size:13px;color:var(--dim);margin-top:10px}
+.src{font-size:13px;color:var(--dim);margin-top:10px;min-height:3.2em} /* room for the longest status, so updates never push the page */
 .up-t{color:var(--up)}.dn-t{color:var(--dn)}
 </style>
 <section class="band" id="pulse">
@@ -422,6 +422,6 @@ const onMotion=e=>{RM=e.matches;if(RM){finishAnims();document.querySelectorAll('
 if(MQ.addEventListener)MQ.addEventListener('change',onMotion);else if(MQ.addListener)MQ.addListener(onMotion);
 }
 </script>
-<script src="/assets/js/empire-grid.js?v=3" defer></script>
+<script src="/assets/js/empire-grid.js?v=4" defer></script>
 </body>
 </html>

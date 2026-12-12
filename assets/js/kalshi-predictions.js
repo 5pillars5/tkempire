@@ -179,8 +179,12 @@
   // Keep the list's height while it has no fresh content, so the page never collapses under a reader.
   function holdHeight(){const box=$('markets');if(!box||!box.style||typeof box.getBoundingClientRect!=='function')return;const h=box.getBoundingClientRect().height;if(h>0)box.style.minHeight=Math.round(h)+'px';}
   function releaseHeight(){const box=$('markets');if(box&&box.style)box.style.minHeight='';}
+  // Background refreshes keep the order the reader is looking at: known contracts stay where they are and
+  // new ones go to the end. Changing sort, filters or category, or tapping Refresh, re-sorts normally.
+  let shownOrder=null,keepOrder=false;
   function render(){
     if(state!=='ready')return;
+    const sticky=keepOrder&&shownOrder;keepOrder=false;
     if(now()-fetchedAt>90000){expire();return;}
     const currentTime=now();markets=markets.filter(m=>Date.parse(m.closes_at)>currentTime);
     const volume=m=>typeof m.volume_24h_contracts==='number'&&Number.isFinite(m.volume_24h_contracts)?m.volume_24h_contracts:-1;
@@ -196,6 +200,8 @@
     const byVolume=(a,b)=>volume(b)-volume(a),byClose=(a,b)=>Date.parse(a.closes_at)-Date.parse(b.closes_at);
     const soonest=$('sort').value==='closing';
     list.sort((a,b)=>(soonest?byClose(a,b)||byVolume(a,b):byVolume(a,b)||byClose(a,b))||a.ticker.localeCompare(b.ticker));
+    if(sticky){const pos=t=>shownOrder.has(t)?shownOrder.get(t):Infinity;list.sort((a,b)=>pos(a.ticker)-pos(b.ticker));}  // stable sort keeps the normal order among new contracts
+    shownOrder=new Map(list.map((m,i)=>[m.ticker,i]));
     $('sortStatus').textContent='Showing '+list.length+' of '+markets.length+' contracts · '+(soonest?'soonest closing first':'highest 24-hour volume first')+' within this sample.'+(minimum!==null?' Minimum 24-hour volume: '+minimum.toLocaleString()+' contracts.':'')+(withinDay?' Closing within the next 24 hours.':'')+($('favoritesOnly').checked?' Favorites only.':'');
     $('markets').replaceChildren();releaseHeight();
     weatherCards=[];
@@ -264,7 +270,7 @@
       if(current!==request||state!=='ready')return;
       const stamp=Date.parse(data.snapshot_fetched_at),age=now()-stamp;
       if(!validSnapshot(data,category,asset,stamp,age))throw Error('invalid');
-      markets=data.markets;fetchedAt=stamp;matchingWeather=new Map();weatherExpiry=Infinity;render();
+      markets=data.markets;fetchedAt=stamp;matchingWeather=new Map();weatherExpiry=Infinity;keepOrder=true;render();
       if(category==='weather')void loadMatchingWeather(current,activeController);
       $('feedStatus').textContent=(data.partial?'Partial feed · '+data.unavailable_series+' series unavailable · ':'')+categories[category]+' · Kalshi snapshot fetched '+time(data.snapshot_fetched_at)+' · '+markets.length+' sampled contracts';
     }catch{/* keep the current snapshot until it expires; expiry is still enforced */}

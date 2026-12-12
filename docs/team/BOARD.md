@@ -4,6 +4,13 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-11 — Claude
+**PR #114, live-data follow-up 2.**
+- **Kalshi:** a background refresh no longer re-sorts the list under the reader. Known contracts keep their place and new ones go to the end; changing sort, filters or category, or tapping Refresh, re-sorts.
+- **Grid skin:** only cards still below the screen get the entrance animation. Re-rendered cards already in view appear instantly; before, every live refresh made visible cards fade and slide back in. Cache key bumped to `empire-grid.js?v=4`.
+- **Homepage:** the market status line reserves room for its longest text, so the 20 px nudge on first data is gone.
+- **Probe:** if a re-render replaces the reader's element, the probe judges movement by the nearest container with an id and re-anchors at the same screen point. Replacement alone is reported as information, not counted as movement.
+
+## 2026-12-11 — Claude
 **PR #114, live-data follow-up.** CI with production data surfaced data-driven glitches the offline tests could not see. They are fixed at the source:
 - **Kalshi:** a snapshot expired at 90 s with no refresh, and expiry replaced all 60 cards with one line, so the page collapsed (reader moved about 16,600 px). Now a silent background refresh starts at 60 s through the same validation gate (`validSnapshot`), and the current cards stay until a validated snapshot replaces them in one synchronous render. If refresh fails, expiry still removes the quotes but holds the list height.
 - **Dashboard:** `replaceBrainLine(/^Signals tracked:/)` never matched the "Trades tracked" line it wrote, so it appended a line every 5 s. In addition, `loadEaiV3` wiped the whole feed every 30 s. Now the legacy line is renamed in place and never appended, and the 30 s note has its own slot (`.v3-brain-note`).

@@ -59,12 +59,23 @@ function recorder(){
   const layoutTop=el=>{let y=0;for(let e=el;e;e=e.offsetParent)y+=e.offsetTop;return y-scrollY};
   const pickAnchor=()=>{let el=document.elementFromPoint(innerWidth/2,innerHeight*0.45);
     while(el&&el!==document.body&&el.getBoundingClientRect().height<12)el=el.parentElement;
-    anchor=el&&el!==document.body&&el!==document.documentElement?{el,top:layoutTop(el),desc:desc(el)}:null};
+    if(!el||el===document.body||el===document.documentElement){anchor=null;return}
+    // the nearest ancestor with an id survives list re-renders; it locates the reader when the fine element is replaced
+    let box=el.parentElement;while(box&&box!==document.body&&!box.id)box=box.parentElement;
+    if(box===document.body)box=null;
+    anchor={el,top:layoutTop(el),desc:desc(el),box,boxTop:box?layoutTop(box):null}};
   const checkAnchor=why=>{if(!anchor||R.userScroll)return;
-    if(!anchor.el.isConnected){R.events.push({t:at(),type:'visual-jump',why,removed:true,anchor:anchor.desc,changed:culprits()});pickAnchor();return}
+    if(!anchor.el.isConnected){
+      // A re-render replaced the element (often with identical content). That alone is not movement:
+      // judge by the surviving container, then re-anchor at the same point on screen.
+      const b=anchor.box,moved=b&&b.isConnected?layoutTop(b)-anchor.boxTop:null;
+      if(moved===null||Math.abs(moved)>2)R.events.push({t:at(),type:'visual-jump',why,removed:true,containerMoved:moved,anchor:anchor.desc,changed:culprits()});
+      else R.events.push({t:at(),type:'replaced',anchor:anchor.desc});
+      pickAnchor();return}
     const top=layoutTop(anchor.el),d=top-anchor.top;
     if(Math.abs(d)>2){R.events.push({t:at(),type:'visual-jump',why,delta:Math.round(d),anchor:anchor.desc,scrollY:Math.round(scrollY),changed:culprits()});anchor.top=top}};
-  window.__probeAnchorTop=()=>anchor&&anchor.el.isConnected?layoutTop(anchor.el):null;
+  // reading displacement: fine element if it survived, otherwise its container
+  window.__probeAnchorTop=()=>!anchor?null:anchor.el.isConnected?layoutTop(anchor.el)-anchor.top:anchor.box&&anchor.box.isConnected?layoutTop(anchor.box)-anchor.boxTop:'removed';
   setInterval(()=>checkAnchor('interval'),250);
   window.__probeLedger=()=>{ledger=snapLedger();pickAnchor()};
   addEventListener('scroll',()=>{const y=scrollY,dy=y-R.lastY;R.lastY=y;
@@ -132,7 +143,7 @@ async function runOne(browser,{origin,page:pathName,width,seconds,data,fixtures,
   const ev=res.events;
   const visual=ev.filter(e=>e.type==='visual-jump');
   return {page:pathName,width,startY:Math.round(startY),afterRead:Math.round(afterRead),readDrift:Math.round(afterRead-startY),scrollMaxDeviation:Math.round(maxDev),
-    visualJumps:visual,readDisplacement:anchorStart===null?null:anchorEnd===null?'anchor-removed':Math.round(anchorEnd-anchorStart),
+    visualJumps:visual,replaced:ev.filter(e=>e.type==='replaced').length,readDisplacement:anchorStart===null?null:anchorEnd==='removed'||anchorEnd===null?'anchor-removed':Math.round(anchorEnd),
     navigations:navs.length-navBase,reloads:ev.filter(e=>e.type==='beforeunload').length,
     scrollJumps:ev.filter(e=>e.type==='scroll-jump'),toTop:ev.filter(e=>e.toTop).length,
     focus:ev.filter(e=>e.type==='focus'),heightCollapses:ev.filter(e=>e.type==='height-collapse'),

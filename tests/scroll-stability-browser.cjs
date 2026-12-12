@@ -94,6 +94,7 @@ for(const w of WIDTHS){
 // 3b. Kalshi: snapshots expire after 90 s. Live data showed the whole 60-card list being replaced by a
 // one-line "expired" message, collapsing the page under a reader. Silent refresh must keep the reader's
 // place; and if refresh fails, expiry must remove quotes without collapsing the page.
+// Each refresh reverses the volume ranking (calls%2), the worst case for re-sorting under a reader.
 async function kalshiRun(width,refreshOk){
   const T=Date.parse('2026-12-11T20:00:00Z');let calls=0;
   const ctx=await browser.newContext({viewport:{width,height:Math.round(width*2.05)},deviceScaleFactor:3,isMobile:true,hasTouch:true,serviceWorkers:'block'});
@@ -102,7 +103,7 @@ async function kalshiRun(width,refreshOk){
     if(u.pathname==='/api/kalshi-predictions'){calls++;
       if(calls>1&&!refreshOk)return r.fulfill({status:503,contentType:'application/json',body:'{"status":"unavailable"}'});
       const now=await pg.evaluate(()=>Date.now()).catch(()=>T),cat=u.searchParams.get('category')||'crypto',asset=cat==='crypto'?(u.searchParams.get('asset')||'btc'):null;
-      const markets=Array.from({length:60},(_,i)=>({category:cat,series_title:'BTC',series_ticker:'KXBTCD',event_ticker:'KXBTCD-QA',title:'Bitcoin above $'+(90000+i*500)+'?',outcome:'$'+(90000+i*500)+' or above',ticker:'KXBTCD-QA-T'+i,closes_at:new Date(now+6*3600000).toISOString(),yes_bid:.4,yes_ask:.45,last_price:.42,volume_24h_contracts:100000-i*1000-calls,rules:'Rules'}));
+      const markets=Array.from({length:60},(_,i)=>({category:cat,series_title:'BTC',series_ticker:'KXBTCD',event_ticker:'KXBTCD-QA',title:'Bitcoin above $'+(90000+i*500)+'?',outcome:'$'+(90000+i*500)+' or above',ticker:'KXBTCD-QA-T'+i,closes_at:new Date(now+6*3600000).toISOString(),yes_bid:.4,yes_ask:.45,last_price:.42,volume_24h_contracts:calls%2?100000-i*1000:1000+i*1000,rules:'Rules'}));
       return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({schema_version:2,status:'ok',source:'Kalshi public market data',category:cat,asset,partial:false,series_sampled:1,execution_enabled:false,snapshot_fetched_at:new Date(now).toISOString(),markets})})}
     return u.origin===srv.origin&&!u.pathname.startsWith('/api/')?r.continue():r.abort()});
   pg=await ctx.newPage();await ctx.addInitScript(()=>{});
@@ -113,17 +114,23 @@ async function kalshiRun(width,refreshOk){
   const target=await pg.evaluate(()=>{const c=document.querySelectorAll('#markets article.market')[30];return Math.round(c.getBoundingClientRect().top+scrollY-200)});
   await pg.evaluate(y=>scrollTo({top:y,behavior:'instant'}),target);
   const y0=await pg.evaluate(()=>scrollY),h0=await pg.evaluate(()=>document.documentElement.scrollHeight);
+  const reading=await pg.evaluate(()=>{const el=document.elementFromPoint(innerWidth/2,innerHeight*0.45);const card=el&&el.closest('article.market');const lt=e=>{let y=0;for(let x=e;x;x=x.offsetParent)y+=x.offsetTop;return Math.round(y-scrollY)};return card?{t:card.querySelector('h3').textContent,top:lt(card)}:null});
   let minH=h0,maxMove=0,toTop=false;
   for(let t=0;t<200000;t+=500){await pg.clock.runFor(500);await sleep(6);
     const m=await pg.evaluate(()=>[scrollY,document.documentElement.scrollHeight]);minH=Math.min(minH,m[1]);maxMove=Math.max(maxMove,Math.abs(m[0]-y0));if(m[0]<200)toTop=true}
-  const end=await pg.evaluate(()=>({cards:document.querySelectorAll('#markets article.market').length,status:document.getElementById('feedStatus').textContent}));
-  await ctx.close();return {n,calls,y0,h0,minH,maxMove,toTop,end};
+  const end=await pg.evaluate(t=>{const card=[...document.querySelectorAll('#markets article.market')].find(c=>c.querySelector('h3').textContent===t);
+    const lt=e=>{let y=0;for(let x=e;x;x=x.offsetParent)y+=x.offsetTop;return Math.round(y-scrollY)};
+    return {cards:document.querySelectorAll('#markets article.market').length,status:document.getElementById('feedStatus').textContent,readingTop:card?lt(card):null,hidden:document.querySelectorAll('#markets article.market.eg-hide').length,inView:[...document.querySelectorAll('#markets article.market')].filter(c=>{const r=c.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight}).filter(c=>c.classList.contains('eg-hide')).length}},reading&&reading.t);
+  await ctx.close();return {n,calls,y0,h0,minH,maxMove,toTop,end,reading};
 }
 test('Kalshi: silent refresh keeps the reader in place across expiry windows',async()=>{
   for(const w of WIDTHS){const r=await kalshiRun(w,true);
     assert.equal(r.n,60,'60 cards rendered');assert.ok(r.calls>=3,`refreshed in the background (${r.calls} calls)`);
     assert.equal(r.toTop,false);assert.ok(r.maxMove<=2,`reader moved ${r.maxMove}px at ${w}px`);
-    assert.ok(r.minH>=r.h0-2,`page never shrank (${r.h0} -> ${r.minH})`);assert.equal(r.end.cards,60);assert.doesNotMatch(r.end.status,/expired/i)}
+    assert.ok(r.minH>=r.h0-2,`page never shrank (${r.h0} -> ${r.minH})`);assert.equal(r.end.cards,60);assert.doesNotMatch(r.end.status,/expired/i);
+    assert.ok(r.reading,'a market card is under the reader');
+    assert.equal(r.end.readingTop,r.reading.top,`the market being read (${r.reading.t}) stayed in place although the ranking reversed`);
+    assert.equal(r.end.inView,0,'cards re-rendered on screen are not hidden for an entrance animation (no refresh flicker)')}
 });
 test('Kalshi: if refresh fails, expiry removes quotes but never collapses the page',async()=>{
   for(const w of WIDTHS){const r=await kalshiRun(w,false);
