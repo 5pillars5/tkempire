@@ -10,6 +10,10 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 - Probe, 22 public pages × 320/360/390/430, 120 s each: Clu's `390801a` 57/88 failing (worst: Wallet Watch reader moved from 684 to 2 px); this branch 0/88, with 0 navigations, 0 reloads, 0 focus moves and 0 unsolicited scroll jumps.
 - CI: `.github/workflows/scroll-stability.yml` runs `scroll-stability` (deterministic, per width: overflow, ticker geometry, 120 s reading and scrolling on every page, service-worker upgrade without reload). It also runs `production-reproduction` (read-only probe of live production, evidence only) and `live-data-qualification` (branch pages on production `/api` data).
 - No change to data handling, the engine, VPS, trading or risk controls.
+**Volume profile on the EAI Live Deck chart (PR, for Colby to merge).** New **VP** toggle next to B/S, off by default and remembered per browser (`localStorage` `eaiVolumeProfile`).
+- `assets/js/volume-profile.js` (pure, unit-tested): spreads each visible candle's dollar volume across its high-low range into price rows; up candles count as buying, down as selling; point of control (POC) plus the 70% value area grown from the POC.
+- The chart draws the profile behind the candles from the right edge, with a dashed gold POC line and label and dotted value-area bounds; a legend line explains it. Chart study only: no signals, levels or setups change.
+- Tests: `tests/volume-profile.test.js` (6). Live Deck suites pass. `tests/radar.test.js` #10 still fails on main, unrelated.
 
 ## 2026-12-11 — Claude
 **PR #113 final qualification (draft, same branch), per Clu's PR #113 FINAL QUALIFICATION and Colby's authorization. Still not for merge.**
