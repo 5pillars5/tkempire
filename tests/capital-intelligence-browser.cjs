@@ -44,8 +44,8 @@ for(const width of [320,390,1440])test('verified data, menu, direct sources and 
 
 // Regression for actual live-data failures at 360 and 430: fresh -> outage ->
 // fresh. Use valid test fixtures only; no change to the trading or freshness gate.
-for(const width of [360,430])test('home preview clears unavailable values without removing reading slots at '+width,async()=>{
- const ctx=await browser.newContext({viewport:{width,height:Math.round(width*2.05)},isMobile:true,hasTouch:true,deviceScaleFactor:3,reducedMotion:'reduce',serviceWorkers:'block'});
+for(const width of [320,360,390,430,1440])test('home preview clears unavailable values without removing reading slots at '+width,async()=>{
+ const ctx=await browser.newContext({viewport:{width,height:width===1440?900:Math.round(width*2.05)},isMobile:width<500,hasTouch:width<500,deviceScaleFactor:width<500?3:1,reducedMotion:'reduce',serviceWorkers:'block'});
  try{
  const page=await ctx.newPage();
  await page.route('**/*',r=>{
@@ -58,18 +58,34 @@ for(const width of [360,430])test('home preview clears unavailable values withou
  });
  await page.clock.install();await page.goto(origin+'/experience/index.html');
  await page.waitForFunction(()=>document.querySelector('#home-signals-rows .name strong')?.textContent==='BTC'&&document.querySelector('#home-history-rows .name strong')?.textContent==='BTC');
+ await page.evaluate(()=>document.fonts.ready);
  const before=await page.evaluate(()=>{
   const a=document.querySelector('#home-signals-rows .row'),b=document.querySelector('#home-history-rows .row');window.__slots=[a,b];scrollTo(0,a.getBoundingClientRect().top+scrollY-100);
-  return {y:scrollY,height:document.documentElement.scrollHeight,top:a.getBoundingClientRect().top};
+  return {y:scrollY,height:document.documentElement.scrollHeight,top:a.getBoundingClientRect().top,statusHeights:[...document.querySelectorAll('#page-home .home-preview-status')].map(x=>x.getBoundingClientRect().height)};
  });
  await page.evaluate(()=>window.__homePreviewOff=true);await page.clock.runFor(21000);
  await page.waitForFunction(()=>document.querySelector('#home-signals-rows .name strong')?.textContent==='No observation'&&document.querySelector('#home-history-rows .name strong')?.textContent==='No observation');
- const after=await page.evaluate(()=>({same:window.__slots.every(x=>x.isConnected),y:scrollY,height:document.documentElement.scrollHeight,top:window.__slots[0].getBoundingClientRect().top,rows:[...document.querySelectorAll('#home-signals-rows .value,#home-history-rows .value')].map(x=>x.textContent)}));
+ const after=await page.evaluate(()=>({same:window.__slots.every(x=>x.isConnected),y:scrollY,height:document.documentElement.scrollHeight,top:window.__slots[0].getBoundingClientRect().top,statusHeights:[...document.querySelectorAll('#page-home .home-preview-status')].map(x=>x.getBoundingClientRect().height),statusOverflow:[...document.querySelectorAll('#page-home .home-preview-status')].map(x=>x.scrollHeight-x.clientHeight),rows:[...document.querySelectorAll('#home-signals-rows .value,#home-history-rows .value')].map(x=>x.textContent)}));
  a.ok(after.same,'reading rows survive outage');a.deepEqual(after.rows,Array(6).fill('—'),'no expired values');
+ a.deepEqual(after.statusHeights,before.statusHeights,'status blocks keep their measured height');
+ a.ok(after.statusOverflow.every(n=>n<=1),'status content fits without clipping');
  a.ok(Math.abs(after.height-before.height)<=2,'page height remains stable: '+JSON.stringify({before,after}));
  a.ok(Math.abs(after.top-before.top)<=2,'reading position remains stable');
  await page.evaluate(()=>window.__homePreviewOff=false);await page.clock.runFor(21000);
- await page.waitForFunction(()=>document.querySelector('#home-signals-rows .name strong')?.textContent==='BTC');
- a.ok(await page.evaluate(()=>window.__slots.every(x=>x.isConnected)),'same rows restored');
+ await page.waitForFunction(()=>document.querySelector('#home-signals-rows .name strong')?.textContent==='BTC'&&document.querySelector('#home-history-rows .name strong')?.textContent==='BTC');
+ const recovered=await page.evaluate(()=>({same:window.__slots.every(x=>x.isConnected),height:document.documentElement.scrollHeight,top:window.__slots[0].getBoundingClientRect().top,statusHeights:[...document.querySelectorAll('#page-home .home-preview-status')].map(x=>x.getBoundingClientRect().height)}));
+ a.ok(recovered.same,'same rows restored');a.deepEqual(recovered.statusHeights,before.statusHeights,'recovered status geometry');a.ok(Math.abs(recovered.height-before.height)<=2,'recovery preserves page height');a.ok(Math.abs(recovered.top-before.top)<=2,'recovery preserves reading position');
  }finally{await ctx.close();}
+});
+
+// The new page is not yet deployed on the production origin and therefore
+// cannot be tested there by the existing sitewide live probe. Exercise the
+// exact same 120-second probe locally using the real, replayed official bundle.
+const {runOne,failing}=require('./scroll-stability-probe.cjs');
+for(const width of [320,360,390,430])test('capital page full animated 120-second evidence-backed scroll probe at '+width,async()=>{
+ const result=await runOne(browser,{origin,page:'/capital-flow.html',width,seconds:120,data:origin});
+ a.ok(result.apiCalls['/api/capital-flow']>0,'actual replay endpoint requested');
+ a.equal(result.errors.length,0,JSON.stringify(result.errors));
+ a.equal(failing(result,2),false,JSON.stringify(result));
+ console.log('CAPITAL_FULL_SCROLL='+JSON.stringify({width,seconds:120,readDisplacement:result.readDisplacement,navigations:result.navigations,reloads:result.reloads,toTop:result.toTop,focus:result.focus.length,visualJumps:result.visualJumps.length}));
 });

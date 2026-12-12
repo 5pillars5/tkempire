@@ -16,7 +16,12 @@ a.tk-sparkle{position:relative;font-weight:700!important;background:linear-gradi
 #page-home .home-preview .value{max-width:none;min-width:0;overflow-wrap:anywhere}
 #page-home .home-preview .name strong{font-size:17px}
 #page-home .home-preview .name span,#page-home .home-preview .value small{font-size:13px}
-#page-home .home-preview-status{min-height:96px;padding:12px 16px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+/* Allow the longest known status copy to wrap without changing the panel height.
+   The 360px outage previously exceeded the 96px minimum by 6.5px per list.
+   Use minimums rather than clipping: larger text remains accessible. */
+#page-home .home-preview-status{min-height:112px;padding:12px 16px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:14px;line-height:20px}
+#page-home .home-preview-status strong{font-size:15px;line-height:20px;margin-bottom:4px}
+@media(max-width:480px){#page-home .home-preview-status{min-height:132px}}
 #page-home #home-status{min-height:42px}
 @media(max-width:480px){#page-home .home-preview .row{min-height:132px;padding:12px;gap:8px}}
 </style><link rel="stylesheet" href="/assets/css/empire-grid.css?v=3">
