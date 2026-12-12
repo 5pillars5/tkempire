@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'lib/capital-intelligence-core.js'
+      - 'lib/capital-publication.js'
+      - 'tests/capital-intelligence-browser.cjs'
       - 'ops/capital-intelligence-v1/**'
       - 'api/capital-flow.js'
       - 'capital-flow.html'
@@ -23,6 +25,7 @@ jobs:
           node-version: '22'
       - run: node --test tests/capital-intelligence.test.js
       - run: node --check assets/js/capital-intelligence-v1.js
+      - run: node --test tests/menu-sync.test.js tests/empire-grid-skin.test.js
   live-contract:
     runs-on: ubuntu-latest
     steps:
@@ -35,3 +38,20 @@ jobs:
       - run: |
           node ops/capital-intelligence-v1/collector.js collect "$RUNNER_TEMP/capital-evidence" "$RUNNER_TEMP/capital-projection.json"
           node -e 'const p=require(process.argv[1]); console.log(p.sources); if(p.status!=="ok")process.exit(1)' "$RUNNER_TEMP/capital-projection.json"
+      - name: Seal and replay exact official evidence
+        run: |
+          node ops/capital-intelligence-v1/collector.js publish "$RUNNER_TEMP/capital-evidence" "$RUNNER_TEMP/capital-publication.json"
+          node -e 'const P=require("./lib/capital-publication");const b=require(process.argv[1]);const p=P.verify(b,new Date().toISOString());console.log(JSON.stringify({publication_sha256:p.publication_sha256,sources:p.sources,observations:p.observations.length,execution_authority:p.execution_authority}));if(p.status!=="ok")process.exit(1)' "$RUNNER_TEMP/capital-publication.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: capital-official-evidence
+          path: |
+            ${{ runner.temp }}/capital-evidence/*.json
+            ${{ runner.temp }}/capital-publication.json
+            ${{ runner.temp }}/capital-projection.json
+          if-no-files-found: error
+      - run: npm install --no-save --ignore-scripts playwright-core@1.56.1
+      - name: Desktop and mobile browser using verified archive
+        env:
+          CAPITAL_TEST_BUNDLE: ${{ runner.temp }}/capital-publication.json
+        run: node --test tests/capital-intelligence-browser.cjs
