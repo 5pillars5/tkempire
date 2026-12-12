@@ -119,7 +119,7 @@ h1 .ch{display:inline-block}
 .tk[data-src=stale]{opacity:.55;border-style:dashed}
 .tk[data-src=stale] .srcTag{color:var(--dn)}
 .marquee{margin-top:16px;border-block:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:11px 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.marquee div{display:inline-block;animation:run 40s linear infinite;font-weight:700;font-size:14px}
+.marquee div{display:inline-block;animation:run 40s linear infinite;font-weight:700;font-size:14px;min-height:1.55em;vertical-align:top} /* one line reserved before prices arrive */
 .marquee span{margin-right:34px}.marquee em{font-style:normal;color:var(--cy);margin-right:6px}
 @keyframes run{to{transform:translateX(-50%)}}
 .src{font-size:13px;color:var(--dim);margin-top:10px;min-height:3.2em} /* room for the longest status, so updates never push the page */
