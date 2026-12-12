@@ -15,5 +15,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Collector core (offline, fake socket and clock)
+        run: node --test research/genesis_auction_v1/collector/core.test.mjs
       - name: Offline deterministic fixtures (no credentials or network data)
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s research/genesis_auction_v1 -p 'test_*.py' -v

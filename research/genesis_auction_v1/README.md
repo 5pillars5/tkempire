@@ -19,8 +19,19 @@ Profiles freeze at the start of the first of two consecutive closed 1-hour confi
 4. Use matched baseline decision IDs and verified realized net returns in bps (fees, slippage, funding as applicable). Report baseline-all, covered baseline, aligned/opposed/neutral subgroup counts, expectancy, win/loss/breakeven and missing coverage. Only observational comparisons; not an alternative strategy P&L. For any future alternative strategy, require independently modeled fills, matching cost and risk assumptions, out-of-sample net expectancy, drawdown and uncertainty (time-block bootstrap), sample-size and regime coverage predeclared. Rejected baseline signals have no realized outcome; cannot infer returns from missing labels. No performance claim on synthetic tests.
 5. Return exact SHA, test logs, data provenance/coverage, frozen selection and holdout boundaries, qualified outcome counts and results. If inputs unavailable, return DATA_NOT_QUALIFIED with exact blockers. Do not relax thresholds or optimize strategy to manufacture a result.
 
+## Research trade collector (code only, not installed)
+
+`collector/` records Hyperliquid public `trades` with collector receipt times, drops wallet identifiers, logs every period without a live subscription as a gap (liveness is proven by pong replies, so a quiet market is not a gap), and writes one hourly attestation per coin after the hour closes plus a 2-minute grace period: `verified` only for gap-free hours, with the SHA-256 of the hour file as it was at that moment. `archive.py` loads a window point-in-time: whole UTC hours, every hour attested by `asof`, attested file prefix hash-checked, later-appended lines ignored. Approved 2026-12-11 as code only; installing or running it anywhere is a separate approved step.
+
+`node research/genesis_auction_v1/collector/run.mjs --out <dir> --coins BTC,ETH,SOL`
+
+## Audit fixes (F1-F6, see QUALIFICATION.md)
+
+Collector clock skew up to `MAX_CLOCK_SKEW_MS` (1 s) is kept and recorded on the profile, beyond it the window is unqualified; a `tid` seen again must agree on time, price and size or it is a conflict; confirmation bars must be UTC-hour aligned; `load_ledger_json` parses ledgers losslessly as Decimal; the holdout reports chronological max drawdown and a day-block bootstrap 95% interval (fixed seed); `select_bin_width` chooses widths from training prices only at an explicit freeze time and `FrozenBinWidths` refuses decisions before the freeze.
+
 ## Run deterministic tests (offline)
 
 `python3 -m unittest discover -s research/genesis_auction_v1 -p 'test_*.py' -v`
+`node --test research/genesis_auction_v1/collector/core.test.mjs`
 
 No automatic live collection or model promotion. No merge or production deployment pending Colby's separate approval and Clu's independent review.

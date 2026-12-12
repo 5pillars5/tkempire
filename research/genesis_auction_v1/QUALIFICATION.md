@@ -1,5 +1,7 @@
 # Genesis Auction Intelligence v1: qualification audit (Claude)
 
+> **Update 2026-12-11 (Colby approved fixes and collector code):** F1-F6 are fixed and their tests are now ordinary acceptance tests (54 tests pass, no expected failures). The research trade collector and point-in-time loader exist as code (`collector/`, `archive.py`) and are tested offline and end to end; nothing is installed or running. Blocker 1 (trade archive) clears only once the collector actually runs and accumulates attested hours, which needs its own approval. Blockers 2 and 3 (baseline and outcome ledgers) are unchanged. **The verdict below therefore stands.**
+
 **Verdict: DATA_NOT_QUALIFIED.** The algorithm passes its fixtures and the extended adversarial suite, but neither input the README requires exists in a qualifiable form. No outcome comparison was run. No result, expectancy or alignment figure is reported, because none could be computed without inferring or inventing data.
 
 - Audited revision: `0c7f306d71dbe036d37c68c025410d0d5ec02e05` (PR #116, draft)

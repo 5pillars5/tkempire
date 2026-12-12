@@ -1,9 +1,8 @@
 """Adversarial coverage for Genesis Auction Intelligence v1 (Claude audit, PR #116).
 Offline, deterministic, synthetic only: no performance claim can be drawn from these fixtures.
 
-Passing tests pin behaviour the README requires. Tests marked expectedFailure document a gap found
-in the audit: they describe the behaviour the README asks for and fail against the current code,
-so CI stays green while each defect stays visible and precise until Clu decides on a fix.
+Tests pin behaviour the README requires. The audit's findings F1-F6 were first pinned as
+expectedFailure tests; after the fixes (Colby approved 2026-12-11) they are ordinary acceptance tests.
 """
 import random
 import unittest
@@ -69,13 +68,18 @@ class LatencyAndClocks(unittest.TestCase):
         self.assertIn(Decimal(200_000), prices)
         self.assertNotIn(Decimal(300_000), prices)
 
-    @unittest.expectedFailure
-    def test_small_collector_clock_skew_is_tolerated_or_bounded(self):
-        # Finding F1: one trade whose collector receive time is 1 ms earlier than exchange time
-        # (normal NTP skew) makes the whole 24h profile Unqualified. The README asks to record clock
-        # skew; a declared tolerance (or excluding and counting skewed rows) is expected instead.
+    def test_small_collector_clock_skew_is_tolerated_and_recorded(self):
+        # F1: skew within the declared tolerance keeps the trade and is recorded on the profile.
         rows = trades_in(T0 - DAY, T0) + [tr(T0 - 5000, 100_000, 1, 99_999, rx=T0 - 5001)]
-        A.build_profile(rows, cov(), T0 - DAY, T0, T0, "10")
+        p = A.build_profile(rows, cov(), T0 - DAY, T0, T0, "10")
+        self.assertEqual((p.skewed_trades, p.max_clock_skew_ms), (1, 1))
+        edge = trades_in(T0 - DAY, T0) + [tr(T0 - 5000, 100_000, 1, 99_999, rx=T0 - 5000 - A.MAX_CLOCK_SKEW_MS)]
+        self.assertEqual(A.build_profile(edge, cov(), T0 - DAY, T0, T0, "10").max_clock_skew_ms, A.MAX_CLOCK_SKEW_MS)
+
+    def test_clock_skew_beyond_tolerance_fails(self):
+        rows = trades_in(T0 - DAY, T0) + [tr(T0 - 5000, 100_000, 1, 99_999, rx=T0 - 5001 - A.MAX_CLOCK_SKEW_MS)]
+        with self.assertRaises(Unqualified):
+            A.build_profile(rows, cov(), T0 - DAY, T0, T0, "10")
 
 
 class IncompleteAndMalformedInput(unittest.TestCase):
@@ -98,14 +102,13 @@ class IncompleteAndMalformedInput(unittest.TestCase):
         with self.assertRaises(Unqualified):
             A.build_profile(trades_in(T0 - DAY, T0), cov(), T0 - DAY, T0, T0, 10.0)
 
-    @unittest.expectedFailure
-    def test_same_tid_with_different_timestamps_is_one_trade(self):
-        # Finding F2: identity is (venue, asset, event_ms, tid). If two sources (live socket and an
-        # archive backfill) report the same tid with timestamps differing by 1 ms, the volume is
-        # counted twice. A tid seen twice with different times should be a conflict, not new volume.
+    def test_same_tid_with_different_timestamps_is_a_conflict_not_volume(self):
+        # F2: the same tid with a 1 ms different time is a conflict; it can never add volume.
         rows = [tr(T0 - 5000, 100_000, 2, 42), tr(T0 - 4999, 100_000, 2, 42)]
-        p = A.build_profile(rows, cov(), T0 - DAY, T0, T0, "10")
-        self.assertEqual(p.total_volume, Decimal(2))
+        with self.assertRaises(Unqualified):
+            A.build_profile(rows, cov(), T0 - DAY, T0, T0, "10")
+        same = [tr(T0 - 5000, 100_000, 2, 42), tr(T0 - 5000, 100_000, 2, 42, rx=T0 - 1000)]
+        self.assertEqual(A.build_profile(same, cov(), T0 - DAY, T0, T0, "10").total_volume, Decimal(2))
 
 
 class ConservationOrderAndBins(unittest.TestCase):
@@ -194,10 +197,8 @@ class ConfirmationBars(unittest.TestCase):
         cur = self.bar(T0 + HOUR, val, vah + 10, vah)
         self.assertEqual(A.classify(self.p, prev, cur, T0 + 2 * HOUR + 5000), "ACCEPT_ABOVE")
 
-    @unittest.expectedFailure
     def test_confirmation_bars_must_be_hour_aligned(self):
-        # Finding F3: bars must be the scanner's closed 1h bars, but a bar starting at :30 is
-        # accepted. Misaligned bars would not match the baseline cadence the README specifies.
+        # F3: a bar starting at :30 is not one of the scanner's closed 1h bars.
         off = T0 + 30 * 60_000
         with self.assertRaises(Unqualified):
             A.classify(self.p, self.bar(off, 1, 2, 1), self.bar(off + HOUR, 1, 2, 1), off + 2 * HOUR + 5000)
@@ -222,31 +223,62 @@ class HoldoutAccounting(unittest.TestCase):
         r = A.evaluate_holdout([late], [], T0, T0 + DAY, T0 + 2 * DAY)
         self.assertEqual(r["unresolved_outcomes"], 1)
 
-    @unittest.expectedFailure
-    def test_json_ledger_numbers_are_accepted_exactly(self):
-        # Finding F4: ledgers exported as JSON carry net_bps as numbers. evaluate_holdout rejects
-        # every float (only str/int/Decimal), so a real ledger fails unless a lossless, documented
-        # conversion (for example parsing JSON with parse_float=Decimal) is part of the loader.
-        A.evaluate_holdout([self.row("a", T0 + 10, 12.5)], [], T0, T0 + DAY, T0 + 2 * DAY)
+    def test_json_ledger_numbers_are_loaded_exactly(self):
+        # F4: the loader parses numbers as Decimal; floats are still refused if passed directly.
+        import json as _json
+        text = _json.dumps([self.row("a", T0 + 10, 12.5), self.row("b", T0 + 20, -0.1)])
+        rows = A.load_ledger_json(text)
+        self.assertEqual(rows[0]["net_bps"], Decimal("12.5"))
+        r = A.evaluate_holdout(rows, [], T0, T0 + DAY, T0 + 2 * DAY)
+        self.assertEqual(r["groups"]["BASELINE_ALL"]["net_bps_sum"], "12.4")
+        with self.assertRaises(Unqualified):
+            A.evaluate_holdout([self.row("a", T0 + 10, 12.5)], [], T0, T0 + DAY, T0 + 2 * DAY)
+        for bad in ('[{"net_bps": NaN}]', '{bad', 12):
+            with self.assertRaises(Unqualified):
+                A.load_ledger_json(bad)
 
-    @unittest.expectedFailure
-    def test_holdout_reports_drawdown_and_uncertainty(self):
-        # Finding F5: Clu's priority list includes drawdown and out-of-sample uncertainty, and the
-        # README requires time-block bootstrap intervals for any alternative-strategy claim. The
-        # holdout report has counts, sums and means only; there is no drawdown, interval or
-        # selection-period report to compare against.
-        r = A.evaluate_holdout([self.row("a", T0 + 10, "5")], [], T0, T0 + DAY, T0 + 2 * DAY)
-        self.assertIn("max_drawdown_bps", r["groups"]["BASELINE_ALL"])
-        self.assertIn("bootstrap_ci_95", r["groups"]["BASELINE_ALL"])
+    def test_holdout_reports_chronological_drawdown_and_block_bootstrap(self):
+        # F5: drawdown in cumulative net bps, in decision-time order regardless of row order.
+        seq = ["10", "-30", "5", "-10", "20"]
+        rows = [self.row(str(i), T0 + i * 7 * HOUR, v) for i, v in enumerate(seq)]
+        r = A.evaluate_holdout(list(reversed(rows)), [], T0, T0 + 3 * DAY, T0 + 4 * DAY)
+        g = r["groups"]["BASELINE_ALL"]
+        self.assertEqual(g["max_drawdown_bps"], "35")
+        lo, hi = map(Decimal, g["bootstrap_ci_95"])
+        self.assertTrue(lo <= Decimal(g["mean_net_bps"]) <= hi)
+        again = A.evaluate_holdout(rows, [], T0, T0 + 3 * DAY, T0 + 4 * DAY)["groups"]["BASELINE_ALL"]
+        self.assertEqual(again["bootstrap_ci_95"], g["bootstrap_ci_95"], "deterministic for a seed")
+        one_day = A.evaluate_holdout([self.row("a", T0 + 10, "5")], [], T0, T0 + DAY, T0 + 2 * DAY)
+        self.assertIsNone(one_day["groups"]["BASELINE_ALL"]["bootstrap_ci_95"], "no interval from one block")
+        with self.assertRaises(Unqualified):
+            A.block_bootstrap_mean([(T0, Decimal(1))], iterations=10)
 
 
 class Preregistration(unittest.TestCase):
-    @unittest.expectedFailure
-    def test_bin_width_selection_is_frozen_from_training_data_only(self):
-        # Finding F6: the README requires a preregistered per-instrument bin width chosen from the
-        # training interval only, frozen before the holdout. The module takes any width per call and
-        # has no selection or freeze record, so nothing prevents choosing it on holdout results.
-        self.assertTrue(hasattr(A, "select_bin_width") or hasattr(A, "FROZEN_BIN_WIDTHS"))
+    def test_bin_width_is_selected_from_training_prices_only(self):
+        # F6: median daily price range / target bins, from whole training days only.
+        train = trades_in(T0 - 10 * DAY, T0 - 2 * DAY, n=4000, seed=5)   # ranges ~1000
+        wild = [tr(T0 - DAY + i, 100_000 + (i % 2) * 90_000, 1, 50_000 + i) for i in range(100)]
+        cands = ["1", "5", "10", "20", "50", "100"]
+        w = A.select_bin_width(train + wild, cov(), T0 - 10 * DAY, T0 - 2 * DAY, T0, cands, target_bins=50)
+        self.assertEqual(w, Decimal("20"))
+        self.assertEqual(w, A.select_bin_width(train, cov(), T0 - 10 * DAY, T0 - 2 * DAY, T0, cands, 50),
+                         "data after the training interval cannot change the width")
+        with self.assertRaises(Unqualified):
+            A.select_bin_width(train, cov(), T0 - 10 * DAY, T0 - 10 * DAY + HOUR, T0, cands)
+        with self.assertRaises(Unqualified):   # selection cannot predate the end of training
+            A.select_bin_width(train, cov(), T0 - 10 * DAY, T0 - 2 * DAY, T0 - 3 * DAY, cands)
+
+    def test_frozen_widths_refuse_decisions_before_the_freeze(self):
+        f = A.FrozenBinWidths(((V, M, "20"),), T0 - 10 * DAY, T0 - 2 * DAY, T0 - DAY, "median_daily_range/50")
+        self.assertEqual(f.width_for(V, M, T0), Decimal("20"))
+        with self.assertRaises(Unqualified):
+            f.width_for(V, M, T0 - DAY - 1)
+        with self.assertRaises(Unqualified):
+            f.width_for(V, "ETH", T0)
+        bad = A.FrozenBinWidths(((V, M, "20"),), T0 - 10 * DAY, T0, T0 - DAY, "x")  # frozen before training ended
+        with self.assertRaises(Unqualified):
+            bad.width_for(V, M, T0 + DAY)
 
 
 if __name__ == "__main__":
