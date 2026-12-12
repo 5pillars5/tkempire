@@ -108,7 +108,7 @@ h1 .ch{display:inline-block}
 .tk{position:relative;padding:18px 18px 12px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(160deg,#07131dcc,#03060bcc);overflow:hidden;transition:border-color .3s,box-shadow .3s}
 .tk.up{border-color:#3dffa8aa;box-shadow:0 0 28px #3dffa833}
 .tk.dn{border-color:#ff4d7aaa;box-shadow:0 0 28px #ff4d7a33}
-.tk .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tk .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:nowrap;white-space:nowrap} /* status changes never wrap the row */
 .tk b{font:800 15px Orbitron,sans-serif;letter-spacing:.14em;color:var(--cy)}
 .tk .ch{font-weight:800;font-size:14px}
 .px{font:800 clamp(30px,4.4vw,42px)/1.15 Orbitron,sans-serif;margin:6px 0 4px;transition:color .4s}

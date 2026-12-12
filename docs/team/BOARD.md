@@ -4,6 +4,13 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-11 — Claude
+**PR #114, live-data verdict.**
+- **Settle phase:** the probe waits until the page's first data requests have settled (no `/api` request in flight for 2 s, at most 30 s) before parking the reader. First-load layout shift is reported separately as `firstLoadCls`.
+- **Live job severity:** the live-data job fails on navigation, reload, scroll to top, focus theft, or the reader's text moving more than 100 px (`PROBE_MOVE_LIMIT`). Smaller moves print as WARN. The deterministic job keeps its 2 px limit.
+- **Homepage:** card status rows no longer wrap.
+- **Known residual (WARN tier):** Kalshi rebuilds all cards on refresh, so when card heights above the reader change, Chrome cannot anchor across the replaced nodes (24–48 px about once a minute). Proper fix: update cards in place, keyed by ticker. Genesis Signals has one 44 px move about every 120 s with no attributable source yet.
+
+## 2026-12-11 — Claude
 **PR #114, live-data follow-up 2.**
 - **Kalshi:** a background refresh no longer re-sorts the list under the reader. Known contracts keep their place and new ones go to the end; changing sort, filters or category, or tapping Refresh, re-sorts.
 - **Grid skin:** only cards still below the screen get the entrance animation. Re-rendered cards already in view appear instantly; before, every live refresh made visible cards fade and slide back in. Cache key bumped to `empire-grid.js?v=4`.

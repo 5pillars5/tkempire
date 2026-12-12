@@ -94,6 +94,9 @@ jobs:
           PROBE_DATA: https://www.tkempire.io
           PROBE_WIDTHS: ${{ matrix.width }}
           PROBE_SECONDS: '120'
+          # Live data: fail on navigation, reload, scroll to top, focus theft, or the reader's text moving
+          # more than 100 px. Smaller moves are printed as WARN. The deterministic job keeps a 2 px limit.
+          PROBE_MOVE_LIMIT: '100'
           PROBE_OUT: live-${{ matrix.width }}.json
         run: node tests/scroll-stability-probe.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

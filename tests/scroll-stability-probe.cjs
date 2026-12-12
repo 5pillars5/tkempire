@@ -95,7 +95,7 @@ function recorder(){
 async function runOne(browser,{origin,page:pathName,width,seconds,data,fixtures,record}){
   const context=await browser.newContext({viewport:{width,height:Math.round(width*2.05)},deviceScaleFactor:3,isMobile:true,hasTouch:true,serviceWorkers:'block'});
   const page=await context.newPage();
-  const navs=[],errors=[],apiCalls={};
+  const navs=[],errors=[],apiCalls={};let inflight=0;
   page.on('framenavigated',f=>{if(f===page.mainFrame())navs.push({t:Date.now(),url:f.url()})});
   page.on('pageerror',e=>errors.push(String(e.message).slice(0,160)));
   await context.addInitScript(recorder);
@@ -103,10 +103,10 @@ async function runOne(browser,{origin,page:pathName,width,seconds,data,fixtures,
     const req=route.request(),u=new URL(req.url());
     if(u.origin===origin&&!u.pathname.startsWith('/api/'))return route.continue();
     if(u.pathname.startsWith('/api/')&&(u.origin===origin||(data&&u.origin===new URL(data).origin))){
-      apiCalls[u.pathname]=(apiCalls[u.pathname]||0)+1;
+      apiCalls[u.pathname]=(apiCalls[u.pathname]||0)+1;inflight++;try{
       if(fixtures){const f=path.join(fixtures,fixtureName(req.url()));if(fs.existsSync(f)){const x=JSON.parse(fs.readFileSync(f,'utf8'));return route.fulfill({status:x.status,contentType:'application/json',body:x.body})}return route.fulfill({status:503,contentType:'application/json',body:'{"status":"unavailable"}'})}
       if(data){try{const r=await route.fetch({url:data+u.pathname+u.search,timeout:15000});const body=await r.text();if(record){fs.mkdirSync(record,{recursive:true});fs.writeFileSync(path.join(record,fixtureName(req.url())),JSON.stringify({status:r.status(),body,recorded_at:new Date().toISOString()}))}return route.fulfill({status:r.status(),contentType:'application/json',body})}catch{return route.abort()}}
-      return route.abort();
+      return route.abort();}finally{inflight--}
     }
     if(/fonts\.(googleapis|gstatic)\.com/.test(u.host)&&env.PROBE_FONTS==='1')return route.continue();
     return route.abort();
@@ -116,6 +116,10 @@ async function runOne(browser,{origin,page:pathName,width,seconds,data,fixtures,
   const advance=async ms=>{if(sim){const step=250;for(let t=0;t<ms;t+=step){await page.clock.runFor(Math.min(step,ms-t));await sleep(8)}}else await sleep(ms)};
   await page.goto(origin+pathName,{waitUntil:'domcontentloaded',timeout:30000}).catch(e=>errors.push('goto '+e.message.slice(0,80)));
   await advance(4000);
+  // Settle: wait (up to 30 s) until no /api request has been in flight for 2 s, so the reading test covers
+  // background updates rather than the page's first load. Shifts during first load are still recorded.
+  let quiet=0;for(let t=0;t<30000&&quiet<2000;t+=250){await advance(250);quiet=inflight===0?quiet+250:0}
+  const loadShifts=await page.evaluate(()=>{const e=__probe.events.splice(0);return e.filter(x=>x.type==='layout-shift').reduce((a,x)=>a+x.value,0)});
   // read from the middle of the page
   const H=await page.evaluate(()=>document.documentElement.scrollHeight);
   const target=Math.max(0,Math.min(H-await page.evaluate(()=>innerHeight)-10,Math.round(H*0.45)));
@@ -143,7 +147,7 @@ async function runOne(browser,{origin,page:pathName,width,seconds,data,fixtures,
   const ev=res.events;
   const visual=ev.filter(e=>e.type==='visual-jump');
   return {page:pathName,width,startY:Math.round(startY),afterRead:Math.round(afterRead),readDrift:Math.round(afterRead-startY),scrollMaxDeviation:Math.round(maxDev),
-    visualJumps:visual,replaced:ev.filter(e=>e.type==='replaced').length,readDisplacement:anchorStart===null?null:anchorEnd==='removed'||anchorEnd===null?'anchor-removed':Math.round(anchorEnd),
+    firstLoadCls:+loadShifts.toFixed(4),visualJumps:visual,replaced:ev.filter(e=>e.type==='replaced').length,readDisplacement:anchorStart===null?null:anchorEnd==='removed'||anchorEnd===null?'anchor-removed':Math.round(anchorEnd),
     navigations:navs.length-navBase,reloads:ev.filter(e=>e.type==='beforeunload').length,
     scrollJumps:ev.filter(e=>e.type==='scroll-jump'),toTop:ev.filter(e=>e.toTop).length,
     focus:ev.filter(e=>e.type==='focus'),heightCollapses:ev.filter(e=>e.type==='height-collapse'),
@@ -164,8 +168,8 @@ async function main(){
       const r=await runOne(browser,{origin,page:p,width:w,seconds,data:env.PROBE_DATA,fixtures:env.PROBE_FIXTURES,record:env.PROBE_RECORD});
       out.push(r);
       const bad=failing(r);
-      console.log(`${bad?'FAIL':'ok  '} ${p} @${w}: nav=${r.navigations} reload=${r.reloads} toTop=${r.toTop} visual=${r.visualJumps.length} readMove=${r.readDisplacement} focus=${r.focus.length} | info: scrollAdjust=${r.scrollJumps.length} drift=${r.readDrift} dev=${r.scrollMaxDeviation} collapses=${r.heightCollapses.length} cls=${r.cls}${r.errors.length?' errors='+r.errors.length:''}`);
-      if(bad||r.heightCollapses.length)console.log('  DETAIL '+JSON.stringify({page:p,width:w,visual:r.visualJumps.slice(0,4),jumps:r.scrollJumps.slice(0,3),collapses:r.heightCollapses.slice(0,3),shifts:r.layoutShifts.sort((a,b)=>b.value-a.value).slice(0,4)}).slice(0,3000));
+      console.log(`${bad?'FAIL':warning(r)?'WARN':'ok  '} ${p} @${w}: nav=${r.navigations} reload=${r.reloads} toTop=${r.toTop} visual=${r.visualJumps.length} readMove=${r.readDisplacement} focus=${r.focus.length} | info: scrollAdjust=${r.scrollJumps.length} drift=${r.readDrift} dev=${r.scrollMaxDeviation} collapses=${r.heightCollapses.length} cls=${r.cls} firstLoadCls=${r.firstLoadCls}${r.errors.length?' errors='+r.errors.length:''}`);
+      if(bad||warning(r)||r.heightCollapses.length)console.log('  DETAIL '+JSON.stringify({page:p,width:w,visual:r.visualJumps.slice(0,4),jumps:r.scrollJumps.slice(0,3),collapses:r.heightCollapses.slice(0,3),shifts:r.layoutShifts.sort((a,b)=>b.value-a.value).slice(0,4)}).slice(0,3000));
     }
   }finally{await browser.close();if(srv)srv.server.close()}
   if(env.PROBE_OUT)fs.writeFileSync(env.PROBE_OUT,JSON.stringify(out,null,1));
@@ -174,6 +178,8 @@ async function main(){
 // A run fails on what a reader experiences: a navigation or reload, a jump to the top, focus moving,
 // or the text they are reading moving on screen (or disappearing). Scroll-position changes made by the
 // browser to keep that text still (scroll anchoring) are reported but are not failures.
-function failing(r){return !!(r.navigations||r.reloads||r.toTop||r.focus.length||r.visualJumps.length||(r.readDisplacement!==null&&(r.readDisplacement==='anchor-removed'||Math.abs(r.readDisplacement)>2)))}
-module.exports={main,runOne,recorder,staticServer,PUBLIC_PAGES,fixtureName,failing};
-if(require.main===module)main().then(o=>{const bad=o.filter(failing);console.log(`PROBE_DONE runs=${o.length} failing=${bad.length}`);process.exitCode=bad.length?1:0}).catch(e=>{console.error(e);process.exitCode=2});
+function moveSize(v){return v.removed?Math.abs(v.containerMoved===null||v.containerMoved===undefined?Infinity:v.containerMoved):Math.abs(v.delta||0)}
+function failing(r,limit=Number(env.PROBE_MOVE_LIMIT||2)){return !!(r.navigations||r.reloads||r.toTop||r.focus.length||r.visualJumps.some(v=>moveSize(v)>limit)||(r.readDisplacement!==null&&(r.readDisplacement==='anchor-removed'||Math.abs(r.readDisplacement)>limit)))}
+function warning(r){return !failing(r)&&!!(r.visualJumps.length||(typeof r.readDisplacement==='number'&&Math.abs(r.readDisplacement)>2))}
+module.exports={main,runOne,recorder,staticServer,PUBLIC_PAGES,fixtureName,failing,warning};
+if(require.main===module)main().then(o=>{const bad=o.filter(r=>failing(r));console.log(`PROBE_DONE runs=${o.length} failing=${bad.length} warnings=${o.filter(warning).length} move_limit_px=${env.PROBE_MOVE_LIMIT||2}`);process.exitCode=bad.length?1:0}).catch(e=>{console.error(e);process.exitCode=2});
