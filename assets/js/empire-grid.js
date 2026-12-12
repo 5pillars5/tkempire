@@ -130,7 +130,9 @@
       if (/^(DIV|SECTION|ARTICLE|ASIDE|LI|DETAILS|FIGURE)$/.test(tn) && rad >= 8 && w >= 110 && h >= 50 && w < vw * .99 && (dark(bg) || hasGrad) && (bw > 0 || cs.boxShadow !== 'none')) {
         if (el.parentElement && el.parentElement.closest('.eg-panel')) continue; // outermost card only
         el.classList.add('eg-panel');
-        if (io) { var r = el.getBoundingClientRect(); if (!first || r.top > innerHeight) { el.classList.add('eg-hide'); io.observe(el); } }
+        // Only cards still below the screen get the entrance. Cards re-rendered where the reader is looking
+        // (live lists refresh in place) must appear instantly, or every refresh would flicker them.
+        if (io) { var r = el.getBoundingClientRect(); if (r.top > innerHeight) { el.classList.add('eg-hide'); io.observe(el); } }
       }
     }
     first = false;

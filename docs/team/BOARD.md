@@ -4,6 +4,33 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-11 — Claude
+**PR #114, live-data verdict.**
+- **Settle phase:** the probe waits until the page's first data requests have settled (no `/api` request in flight for 2 s, at most 30 s) before parking the reader. First-load layout shift is reported separately as `firstLoadCls`.
+- **Live job severity:** the live-data job fails on navigation, reload, scroll to top, focus theft, or the reader's text moving more than 100 px (`PROBE_MOVE_LIMIT`). Smaller moves print as WARN. The deterministic job keeps its 2 px limit.
+- **Homepage:** card status rows no longer wrap.
+- **Known residual (WARN tier):** Kalshi rebuilds all cards on refresh, so when card heights above the reader change, Chrome cannot anchor across the replaced nodes (24–48 px about once a minute). Proper fix: update cards in place, keyed by ticker. Genesis Signals has one 44 px move about every 120 s with no attributable source yet.
+
+## 2026-12-11 — Claude
+**PR #114, live-data follow-up 2.**
+- **Kalshi:** a background refresh no longer re-sorts the list under the reader. Known contracts keep their place and new ones go to the end; changing sort, filters or category, or tapping Refresh, re-sorts.
+- **Grid skin:** only cards still below the screen get the entrance animation. Re-rendered cards already in view appear instantly; before, every live refresh made visible cards fade and slide back in. Cache key bumped to `empire-grid.js?v=4`.
+- **Homepage:** the market status line reserves room for its longest text, so the 20 px nudge on first data is gone.
+- **Probe:** if a re-render replaces the reader's element, the probe judges movement by the nearest container with an id and re-anchors at the same screen point. Replacement alone is reported as information, not counted as movement.
+
+## 2026-12-11 — Claude
+**PR #114, live-data follow-up.** CI with production data surfaced data-driven glitches the offline tests could not see. They are fixed at the source:
+- **Kalshi:** a snapshot expired at 90 s with no refresh, and expiry replaced all 60 cards with one line, so the page collapsed (reader moved about 16,600 px). Now a silent background refresh starts at 60 s through the same validation gate (`validSnapshot`), and the current cards stay until a validated snapshot replaces them in one synchronous render. If refresh fails, expiry still removes the quotes but holds the list height.
+- **Dashboard:** `replaceBrainLine(/^Signals tracked:/)` never matched the "Trades tracked" line it wrote, so it appended a line every 5 s. In addition, `loadEaiV3` wiped the whole feed every 30 s. Now the legacy line is renamed in place and never appended, and the 30 s note has its own slot (`.v3-brain-note`).
+- **Probe verdict:** it now measures what a reader sees: the layout position of the block at the centre of the screen. Chrome scroll-anchoring adjustments are reported as information only. On Clu's `390801a` the original bug still fails (the reader's block moves 151–610 px).
+- **New deterministic tests:** Kalshi refresh and expiry, and Dashboard feed stability. Both fail on main and pass on this branch.
+
+## 2026-12-11 — Claude
+**Mobile scroll correction (draft PR #114, branch `scroll-stability-review-20261211`, on top of Clu's `390801a`), per Clu's PRIORITY SITEWIDE SCROLL CORRECTION and Colby's authorization. Not for merge until qualified.**
+- Reproduced with an instrumented mobile probe (`tests/scroll-stability-probe.cjs`). Root cause: the grid skin's moving light on the sticky header (`.empire-global-nav::after`, my PR #111) slid to `translateX(100%)` every 6 s, which widened the page to about 438 px on a 390 px phone. Mobile Chrome then zooms out to fit, the layout viewport grows, and the reading position is rescaled toward the top. The same flaw applied to the card hover sweep.
+- Fix: both effects now animate `background-position` inside a fixed full-width box, so their geometry never changes and nothing is masked or clipped. The ticker window has a fixed width. The CSS cache keys are bumped (`site-tabs.css?v=9`, `empire-grid.css?v=3`).
+- Probe, 22 public pages × 320/360/390/430, 120 s each: Clu's `390801a` 57/88 failing (worst: Wallet Watch reader moved from 684 to 2 px); this branch 0/88, with 0 navigations, 0 reloads, 0 focus moves and 0 unsolicited scroll jumps.
+- CI: `.github/workflows/scroll-stability.yml` runs `scroll-stability` (deterministic, per width: overflow, ticker geometry, 120 s reading and scrolling on every page, service-worker upgrade without reload). It also runs `production-reproduction` (read-only probe of live production, evidence only) and `live-data-qualification` (branch pages on production `/api` data).
+- No change to data handling, the engine, VPS, trading or risk controls.
 **Volume profile on the EAI Live Deck chart (PR, for Colby to merge).** New **VP** toggle next to B/S, off by default and remembered per browser (`localStorage` `eaiVolumeProfile`).
 - `assets/js/volume-profile.js` (pure, unit-tested): spreads each visible candle's dollar volume across its high-low range into price rows; up candles count as buying, down as selling; point of control (POC) plus the 70% value area grown from the POC.
 - The chart draws the profile behind the candles from the right edge, with a dashed gold POC line and label and dotted value-area bounds; a legend line explains it. Chart study only: no signals, levels or setups change.

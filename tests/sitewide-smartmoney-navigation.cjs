@@ -31,7 +31,7 @@ async function run(){
  for(const file of FILES){
   const source=fs.readFileSync(path.join(ROOT,file),'utf8');
   assert.match(source,/site-tabs\.js\?v=13/,file+' must load current navigation JS');
-  assert.match(source,/site-tabs\.css\?v=8/,file+' must load current navigation CSS');
+  assert.match(source,/site-tabs\.css\?v=9/,file+' must load current navigation CSS');
  }
  for(const file of ['smart-money.html','smart-money-signals.html','smart-money-flow.html','wallet-watch.html','genesis-signals.html'])assert.ok(sitemap.includes(file));
  assert.match(css,/@media\(max-width:1120px\)/);

@@ -538,9 +538,9 @@ body.private-mode .view-private{display:block;}
 </style>
 
 <link rel="stylesheet" href="assets/css/genesis-brain.css?v=3"/>
-<link rel="stylesheet" href="/assets/css/site-tabs.css?v=8"/>
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=9"/>
 <link rel="stylesheet" href="/assets/css/empire-unified.css?v=3">
-<link rel="stylesheet" href="/assets/css/empire-grid.css?v=2">
+<link rel="stylesheet" href="/assets/css/empire-grid.css?v=3">
 </head>
 <body>
 
@@ -598,7 +598,7 @@ const TK_API_DASHBOARD = '/api/genesis/status';
   <div class="v3-grid2">
     <div class="v3-panel">
       <div class="v3-kicker">AI Brain Feed</div>
-      <div id="v3BrainFeed" style="margin-top:12px;">Loading EAI thoughts...</div>
+      <div id="v3BrainFeed" style="margin-top:12px;"><div class="v3-brain-note">Loading EAI thoughts...</div></div>
     </div>
 
     <div class="v3-panel">
@@ -1325,7 +1325,7 @@ async function loadEaiV3(){
       // LIVE_HEALTH_REGIME_SYNC: managed by loadEmpireOperations()
       // LIVE_HEALTH_REGIME_SYNC: managed by loadEmpireOperations()
     const brain=document.getElementById('v3BrainFeed');
-    if(brain) brain.textContent='Private research reasoning is not published. The figures shown are aggregate paper-validation data.';
+    if(brain) setBrainNote(brain,'Private research reasoning is not published. The figures shown are aggregate paper-validation data.');
 
     const open=document.getElementById('v3OpenSignals');
     if(open){
@@ -1349,9 +1349,12 @@ async function loadEaiV3(){
       if(el) el.textContent='—';
     }
     const brain=document.getElementById('v3BrainFeed');
-    if(brain) brain.textContent='Paper validation summary unavailable.';
+    if(brain) setBrainNote(brain,'Paper validation summary unavailable.');
   }
 }
+// Update only the note slot: replacing the whole feed used to wipe the live lines every 30 s and
+// regrow them 5 s later, shifting everything below it.
+function setBrainNote(brain,text){let n=brain.querySelector('.v3-brain-note');if(!n){n=document.createElement('div');n.className='v3-brain-note';brain.prepend(n);}n.textContent=text;}
 loadEaiV3();
 setInterval(loadEaiV3,30000);
 </script>
@@ -1505,8 +1508,17 @@ async function loadEngineHealth(){
       `).join('');
     }
   }catch(e){
+    // Same tiles, every value "Unavailable": nothing stale is shown and the panel keeps its size, so a
+    // failed refresh never collapses the page under a reader (it used to swap 8 tiles for one line).
     const grid = document.getElementById('engineHealthGrid');
-    if(grid) grid.innerHTML = '<div style="color:#9ca3af;">Engine health unavailable.</div>';
+    const score = document.getElementById('engineHealthScore');
+    if(score) score.textContent = '--';
+    if(grid) grid.innerHTML = ['Engine','Learning','Regime','Reported Paper Open','Paper Trades','Paper Win Rate','Strategy Threshold','Last Update'].map(label => `
+        <div style="background:#090916;border:1px solid #2a2347;border-radius:16px;padding:16px;">
+          <div style="color:#9ca3af;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">${label}</div>
+          <div style="color:#9ca3af;font-size:18px;font-weight:900;">Unavailable</div>
+        </div>
+      `).join('');
   }
 }
 loadEngineHealth();
@@ -1951,11 +1963,10 @@ setInterval(loadDecisionTimeline, 30000);
       // Brain Activity
       const brain = document.getElementById('v3BrainFeed');
 
-      replaceBrainLine(
-        brain,
-        /^Signals tracked:/i,
-        'Trades tracked: ' + trades
-      );
+      // Legacy label: rename it in place if present; never create a second line.
+      Array.from(brain ? brain.querySelectorAll('.v3-brain-line, div') : [])
+        .filter(el => /^Signals tracked:/i.test((el.textContent || '').trim()))
+        .forEach(el => { el.textContent = 'Trades tracked: ' + trades; });
 
       replaceBrainLine(
         brain,
@@ -2030,6 +2041,6 @@ setInterval(loadDecisionTimeline, 30000);
 <script src="/assets/js/genesis-connection.js?v=1" defer></script>
 <script src="/assets/js/site-tabs.js?v=13" defer></script>
 <script src="/assets/js/empire-unified.js?v=5" defer></script>
-<script src="/assets/js/empire-grid.js?v=3" defer></script>
+<script src="/assets/js/empire-grid.js?v=4" defer></script>
 </body>
 </html>

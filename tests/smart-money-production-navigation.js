@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const BASE='https://www.tkempire.io';
 const SLEEP_MS=4000,MAX_ATTEMPTS=35;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const paths=['/index.html','/research.html','/dashboard.html','/smart-money.html','/smart-money-signals.html','/smart-money-flow.html','/assets/js/site-tabs.js?v=13','/assets/css/site-tabs.css?v=8'];
+const paths=['/index.html','/research.html','/dashboard.html','/smart-money.html','/smart-money-signals.html','/smart-money-flow.html','/assets/js/site-tabs.js?v=13','/assets/css/site-tabs.css?v=9'];
 async function pull(p){
  const r=await fetch(BASE+p+(p.includes('?')?'&':'?')+'ci_check='+Date.now(),
    {cache:'no-store',redirect:'error',headers:{Accept:'text/html, text/css, application/javascript'},signal:AbortSignal.timeout(15000)});
@@ -15,7 +15,7 @@ async function pull(p){
 function verify(files){
  for(const p of paths.slice(0,6)){
   assert.ok(files[p].includes('site-tabs.js?v=13'),p+': old shared navigation JS');
-  assert.ok(files[p].includes('site-tabs.css?v=8'),p+': old shared navigation CSS');
+  assert.ok(files[p].includes('site-tabs.css?v=9'),p+': old shared navigation CSS');
  }
  const home=files['/index.html'],research=files['/research.html'],dash=files['/dashboard.html'];
  for(const needle of ['href="smart-money-flow.html"','href="smart-money.html"','href="smart-money-signals.html"'])
@@ -33,7 +33,7 @@ function verify(files){
  assert.ok(js.includes("['Wallet Positions','/smart-money.html'"),'live JS missing wallet link');
  assert.ok(js.includes("['Wallet Signals','/smart-money-signals.html'"),'live JS missing signals link');
  assert.ok(js.includes('statusNodes'),'live JS missing dashboard status preservation');
- const css=files['/assets/css/site-tabs.css?v=8'];
+ const css=files['/assets/css/site-tabs.css?v=9'];
  assert.ok(css.includes('@media(max-width:1120px)'), 'live CSS missing tablet menu');
  console.log('PRODUCTION_NAVIGATION=PASS 6 HTML pages, canonical JS+CSS, Flow Map/research/dashboard links, accessible tablet menu');
 }

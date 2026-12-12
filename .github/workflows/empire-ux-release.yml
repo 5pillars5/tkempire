@@ -6,6 +6,10 @@ on:
       - '*.html'
       - 'assets/css/**'
       - 'assets/js/site-tabs.js'
+      - 'assets/js/ticker.js'
+      - 'sw.js'
+      - 'tests/service-worker-freshness.test.js'
+      - 'tests/sitewide-scroll-browser.cjs'
       - 'assets/js/empire-unified.js'
       - 'assets/js/kalshi-predictions.js'
       - 'api/kalshi-predictions.js'
@@ -40,6 +44,10 @@ on:
       - '*.html'
       - 'assets/css/**'
       - 'assets/js/site-tabs.js'
+      - 'assets/js/ticker.js'
+      - 'sw.js'
+      - 'tests/service-worker-freshness.test.js'
+      - 'tests/sitewide-scroll-browser.cjs'
       - 'assets/js/empire-unified.js'
       - 'assets/js/kalshi-predictions.js'
       - 'api/kalshi-predictions.js'
@@ -84,6 +92,8 @@ jobs:
       - name: Check browser JavaScript syntax
         run: |
           node --check assets/js/site-tabs.js
+          node --check sw.js
+          node --check assets/js/ticker.js
           node --check assets/js/empire-grid.js
           node --check assets/js/empire-unified.js
           node --check assets/js/kalshi-predictions.js
@@ -138,6 +148,6 @@ jobs:
       - name: Install pinned browser driver
         run: npm install --no-save --ignore-scripts playwright-core@1.56.1
       - name: Homepage and grid skin static checks
-        run: node --test tests/home-grid.test.js tests/empire-grid-skin.test.js tests/home-redirect-audit.test.js
+        run: node --test tests/home-grid.test.js tests/empire-grid-skin.test.js tests/home-redirect-audit.test.js tests/service-worker-freshness.test.js
       - name: Homepage market and Genesis integrity (browser, mocked feeds and clock)
         run: node --test --test-concurrency=1 tests/home-integrity-browser.cjs

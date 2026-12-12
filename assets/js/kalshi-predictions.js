@@ -173,8 +173,18 @@
       }
     }));
   }
+  // One validation gate for both the visible load and the silent background refresh.
+  function validSnapshot(data,category,asset,stamp,age){return !(data.status!=='ok'||data.schema_version!==2||data.source!=='Kalshi public market data'||data.category!==category||data.asset!==asset||data.execution_enabled!==false||typeof data.partial!=='boolean'||!Array.isArray(data.markets)||data.markets.length>60||data.markets.some(m=>!m||m.category!==category)||!Number.isFinite(stamp)||age>90000||age < -30000);}
+  let backgroundBusy=false;
+  // Keep the list's height while it has no fresh content, so the page never collapses under a reader.
+  function holdHeight(){const box=$('markets');if(!box||!box.style||typeof box.getBoundingClientRect!=='function')return;const h=box.getBoundingClientRect().height;if(h>0)box.style.minHeight=Math.round(h)+'px';}
+  function releaseHeight(){const box=$('markets');if(box&&box.style)box.style.minHeight='';}
+  // Background refreshes keep the order the reader is looking at: known contracts stay where they are and
+  // new ones go to the end. Changing sort, filters or category, or tapping Refresh, re-sorts normally.
+  let shownOrder=null,keepOrder=false;
   function render(){
     if(state!=='ready')return;
+    const sticky=keepOrder&&shownOrder;keepOrder=false;
     if(now()-fetchedAt>90000){expire();return;}
     const currentTime=now();markets=markets.filter(m=>Date.parse(m.closes_at)>currentTime);
     const volume=m=>typeof m.volume_24h_contracts==='number'&&Number.isFinite(m.volume_24h_contracts)?m.volume_24h_contracts:-1;
@@ -190,8 +200,10 @@
     const byVolume=(a,b)=>volume(b)-volume(a),byClose=(a,b)=>Date.parse(a.closes_at)-Date.parse(b.closes_at);
     const soonest=$('sort').value==='closing';
     list.sort((a,b)=>(soonest?byClose(a,b)||byVolume(a,b):byVolume(a,b)||byClose(a,b))||a.ticker.localeCompare(b.ticker));
+    if(sticky){const pos=t=>shownOrder.has(t)?shownOrder.get(t):Infinity;list.sort((a,b)=>pos(a.ticker)-pos(b.ticker));}  // stable sort keeps the normal order among new contracts
+    shownOrder=new Map(list.map((m,i)=>[m.ticker,i]));
     $('sortStatus').textContent='Showing '+list.length+' of '+markets.length+' contracts · '+(soonest?'soonest closing first':'highest 24-hour volume first')+' within this sample.'+(minimum!==null?' Minimum 24-hour volume: '+minimum.toLocaleString()+' contracts.':'')+(withinDay?' Closing within the next 24 hours.':'')+($('favoritesOnly').checked?' Favorites only.':'');
-    $('markets').replaceChildren();
+    $('markets').replaceChildren();releaseHeight();
     weatherCards=[];
     if(!list.length){$('markets').append(el('p',markets.length?($('favoritesOnly').checked?'No saved favorites match this sample and its filters. Turn off Favorites only to save contracts; try another category or asset to find other favorites.':'No matching contracts in this sample. Adjust the filters or search to see more results.'):'No open contracts were returned in this sample.','empty'));return;}
     for(const m of list){
@@ -216,12 +228,15 @@
   }
   function expire(){
     markets=[];fetchedAt=0;state='expired';matchingWeather.clear();weatherCards=[];weatherExpiry=Infinity;controller?.abort();
+    holdHeight();
     $('markets').replaceChildren(el('p','This snapshot has expired. Refresh to retrieve a new exchange snapshot.','empty'));
     $('feedStatus').textContent='Snapshot expired · refresh for new data';
     $('sortStatus').textContent='Refresh to sort a new sample.';
   }
-  async function load(){
+  async function load(options){
+    const background=!!(options&&options.background)&&state==='ready';
     const current=++request,category=$('category').value,asset=category==='crypto'?$('asset').value:null;controller?.abort();controller=new AbortController();
+    if(background)return refreshInBackground(current,category,asset);
     $('assetControl').hidden=category!=='crypto';$('asset').disabled=category!=='crypto';$('marketHeading').textContent=categories[category]+' contracts';
     state='loading';markets=[];fetchedAt=0;matchingWeather=new Map();weatherCards=[];weatherExpiry=Infinity;$('coverage').textContent='A bounded sample of public Kalshi '+categories[category].toLowerCase()+' contracts.';$('markets').replaceChildren(el('p','Loading public market data…','empty'));
     $('sortStatus').textContent='Sorting applies to the current sample.';
@@ -234,7 +249,7 @@
       if(!response.ok)throw Error('unavailable');const data=await response.json();
       if(current!==request)return;
       const stamp=Date.parse(data.snapshot_fetched_at),age=now()-stamp;
-      if(data.status!=='ok'||data.schema_version!==2||data.source!=='Kalshi public market data'||data.category!==category||data.asset!==asset||data.execution_enabled!==false||typeof data.partial!=='boolean'||!Array.isArray(data.markets)||data.markets.length>60||data.markets.some(m=>!m||m.category!==category)||!Number.isFinite(stamp)||age>90000||age < -30000)throw Error('invalid_snapshot');
+      if(!validSnapshot(data,category,asset,stamp,age))throw Error('invalid_snapshot');
       markets=data.markets;fetchedAt=stamp;state='ready';render();
       if(category==='weather')void loadMatchingWeather(current,activeController);
       $('feedStatus').textContent=(data.partial?'Partial feed · '+data.unavailable_series+' series unavailable · ':'')+categories[category]+' · Kalshi snapshot fetched '+time(data.snapshot_fetched_at)+' · '+markets.length+' sampled contracts';
@@ -244,6 +259,22 @@
       state='error';markets=[];fetchedAt=0;$('markets').replaceChildren(el('p','Market data is unavailable. Try Refresh, or browse Kalshi directly.','empty'));
       $('feedStatus').textContent='Feed unavailable · no current quotes displayed';
     }finally{clearTimeout(timeout);if(current===request){$('refresh').disabled=false;$('markets').setAttribute('aria-busy','false');}}
+  }
+  // Silent refresh before the 90 s expiry: the current cards stay until a validated snapshot replaces
+  // them in one synchronous render, so a reader's place in the list is never lost to a reload.
+  async function refreshInBackground(current,category,asset){
+    const activeController=controller,timeout=setTimeout(()=>activeController.abort(),15000);
+    try{
+      const response=await fetch('/api/kalshi-predictions?category='+encodeURIComponent(category)+(asset?'&asset='+encodeURIComponent(asset):''),{cache:'no-store',signal:activeController.signal});
+      if(!response.ok)throw Error('unavailable');const data=await response.json();
+      if(current!==request||state!=='ready')return;
+      const stamp=Date.parse(data.snapshot_fetched_at),age=now()-stamp;
+      if(!validSnapshot(data,category,asset,stamp,age))throw Error('invalid');
+      markets=data.markets;fetchedAt=stamp;matchingWeather=new Map();weatherExpiry=Infinity;keepOrder=true;render();
+      if(category==='weather')void loadMatchingWeather(current,activeController);
+      $('feedStatus').textContent=(data.partial?'Partial feed · '+data.unavailable_series+' series unavailable · ':'')+categories[category]+' · Kalshi snapshot fetched '+time(data.snapshot_fetched_at)+' · '+markets.length+' sampled contracts';
+    }catch{/* keep the current snapshot until it expires; expiry is still enforced */}
+    finally{clearTimeout(timeout);}
   }
   $('category').addEventListener('change',()=>{rememberPreferences();return load();});$('asset').addEventListener('change',()=>{rememberPreferences();return load();});$('refresh').addEventListener('click',load);$('search').addEventListener('input',()=>{clearShareFeedback();syncSharedUrl();render();});$('sort').addEventListener('change',()=>{rememberPreferences();render();});
   $('minVolume').addEventListener('input',()=>{rememberPreferences();render();});$('within24h').addEventListener('change',()=>{rememberPreferences();render();});
@@ -261,6 +292,7 @@
   setInterval(()=>{if(state==='ready'){
     if(now()>=weatherExpiry)updateWeatherCards();
     if(now()-fetchedAt>90000)expire();
+    else if(now()-fetchedAt>60000&&!document.hidden&&!backgroundBusy){backgroundBusy=true;load({background:true}).finally(()=>{backgroundBusy=false;});}
     else if(markets.some(m=>Date.parse(m.closes_at)<=now())||$('within24h').checked&&markets.some(m=>Date.parse(m.closes_at)>lastClosingCutoff&&Date.parse(m.closes_at)<=now()+DAY))render();
   }},1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state==='ready')render();});
