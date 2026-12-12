@@ -4,6 +4,15 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-11 — Claude
+**Research trade collector: install package (Colby approved starting it, 2026-12-11).** Claude has no server access, so this is a ready-to-run package for the operator: `research/genesis_auction_v1/collector/deploy/`.
+- **Service:** `genesis-trade-collector.service` uses DynamicUser and writes only `/var/lib/genesis-trade-collector`. ProtectSystem=strict, ProtectHome, no capabilities, 256 MB / 20% CPU, Nice 10.
+- **Installer:** `install.sh` is a dry run by default. `--apply` runs preflight (Node 22 on the system PATH, Python, at least 5 GB free, Hyperliquid reachable), writes a checkpoint of Genesis/EAI service states, installs to `/opt` with hash verification, enables and starts the service, then reads back (active, live subscriptions, engine service states identical to the checkpoint) and prints `INSTALL=PASS`.
+- **Readback:** `collector_status.py` reports verified hours, gaps, the newest sealed hour and a hash re-check through `archive.load_window`, ending `COLLECTOR_STATUS=HEALTHY`.
+- **Removal:** `uninstall.sh` keeps data unless `--purge-data` is given.
+- **CI:** new job `collector-live-smoke` runs the real collector against Hyperliquid's public feed for 150 s. Plus `test_collector_deploy.py`.
+- **Not installed by this change.** The operator runs `install.sh --apply` on the server, then adds the checkpoint readback to the milestone registry.
+
+## 2026-12-11 — Claude
 **PR #114, live-data verdict.**
 - **Settle phase:** the probe waits until the page's first data requests have settled (no `/api` request in flight for 2 s, at most 30 s) before parking the reader. First-load layout shift is reported separately as `firstLoadCls`.
 - **Live job severity:** the live-data job fails on navigation, reload, scroll to top, focus theft, or the reader's text moving more than 100 px (`PROBE_MOVE_LIMIT`). Smaller moves print as WARN. The deterministic job keeps its 2 px limit.

@@ -1,0 +1,47 @@
+[Unit]
+Description=Genesis Auction v1 research trade collector (public Hyperliquid trades, read-only)
+Documentation=file:///opt/genesis-trade-collector/RUNBOOK.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Unprivileged throwaway user; no access to the Genesis engine, its keys, ledgers or home directories.
+DynamicUser=yes
+StateDirectory=genesis-trade-collector
+StateDirectoryMode=0750
+EnvironmentFile=-/etc/genesis-trade-collector.env
+Environment=COLLECTOR_COINS=BNB,SOL,APT
+ExecStart=/usr/bin/env node /opt/genesis-trade-collector/collector/run.mjs --out /var/lib/genesis-trade-collector --coins ${COLLECTOR_COINS}
+Restart=always
+RestartSec=10
+
+# Sandbox: the only writable path is its own state directory.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=no
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+UMask=0027
+# Bounded resources so it can never starve the trading engine.
+MemoryMax=256M
+CPUQuota=20%
+TasksMax=32
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
