@@ -20,6 +20,11 @@ class AuctionTests(unittest.TestCase):
     def profile(self, rows, cov=None):
         return build_profile(rows, cov or self.cov, self.start, self.end, self.end, "10")
 
+    def profiles(self):
+        rows = self.rows + [Trade("hyperliquid", "BTC", self.start-DAY+1,
+                                  self.start-DAY+2, 99, "90", "2")]
+        return reference_profiles(rows, self.cov, self.end, "10")
+
     def bars(self, a="105", b="125", low="100", high="130"):
         return (Bar("hyperliquid", "BTC", self.end, self.end + HOUR,
                     self.end + HOUR, a, a, a, True),
@@ -89,9 +94,7 @@ class AuctionTests(unittest.TestCase):
                 classify(p, a, b, t)
 
     def test_reference_windows_and_poc_migration(self):
-        rows = self.rows + [Trade("hyperliquid", "BTC", self.start-DAY+1,
-                                  self.start-DAY+2, 99, "90", "2")]
-        profiles = reference_profiles(rows, self.cov, self.end, "10")
+        profiles = self.profiles()
         self.assertEqual(profiles["rolling_7d"].start_ms, self.end - 7 * DAY)
         self.assertEqual(profiles["previous_utc_day"].end_ms, self.end)
         self.assertEqual(poc_migration(profiles["rolling_24h"], profiles["prior_24h"]), "UP")
@@ -100,19 +103,36 @@ class AuctionTests(unittest.TestCase):
 
     def test_shadow_is_observation_only(self):
         prev, curr = self.bars("125", "126", "124", "130")
-        prior = replace(self.p, start_ms=self.start-DAY, end_ms=self.start, poc=Decimal(95))
         row = shadow_record("baseline-1", "BUY", curr.end_ms,
-                            {"rolling_24h": self.p, "prior_24h": prior}, prev, curr)
+                            self.profiles(), prev, curr)
         self.assertEqual((row["authority"], row["alignment"], row["poc_migration"]),
                          ("RESEARCH_ONLY", "ALIGNED", "UP"))
         for forbidden in ("score", "execute", "order", "size", "allow_trade"):
             self.assertNotIn(forbidden, row)
 
+    def test_shadow_requires_all_frozen_same_market_windows(self):
+        prev, curr = self.bars("125", "126", "124", "130")
+        p = self.profiles()
+        row = shadow_record("id", "BUY", curr.end_ms, p, prev, curr)
+        self.assertEqual(set(row["window_patterns"]),
+                         {"rolling_24h", "previous_utc_day", "rolling_7d"})
+        for bad in [
+            {k:v for k,v in p.items() if k != "rolling_7d"},
+            dict(p, rolling_7d=replace(p["rolling_7d"], asset="ETH")),
+            dict(p, previous_utc_day=replace(p["previous_utc_day"], asof_ms=self.end+1)),
+            dict(p, prior_24h=replace(p["prior_24h"], end_ms=self.start+1))]:
+            with self.assertRaises(Unqualified):
+                shadow_record("id", "BUY", curr.end_ms, bad, prev, curr)
+
+    def test_migration_flat_and_down(self):
+        prior = self.profiles()["prior_24h"]
+        self.assertEqual(poc_migration(self.p, replace(prior, poc=self.p.poc)), "FLAT")
+        self.assertEqual(poc_migration(self.p, replace(prior, poc=Decimal(115))), "DOWN")
+
     def test_holdout_keeps_missing_and_unresolved_explicit(self):
         prev, curr = self.bars("125", "126", "124", "130")
-        prior = replace(self.p, start_ms=self.start-DAY, end_ms=self.start, poc=Decimal(95))
         t = curr.end_ms
-        tag = shadow_record("a", "BUY", t, {"rolling_24h": self.p, "prior_24h": prior}, prev, curr)
+        tag = shadow_record("a", "BUY", t, self.profiles(), prev, curr)
         base = dict(decision_id="a", decision_ms=t, closed_ms=t+1, side="BUY", asset="BTC",
                     venue="hyperliquid", net_bps="4", outcome_verified=True)
         rows = [base, dict(base, decision_id="b", net_bps="-2"),

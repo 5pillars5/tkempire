@@ -229,16 +229,31 @@ def shadow_record(decision_id, baseline_side, decision_ms, profiles, previous, c
     """Attach research tags only; never modify a baseline score or decision."""
     if not isinstance(decision_id, str) or not decision_id or baseline_side not in ("BUY", "SELL"):
         raise Unqualified("invalid baseline identity")
+    cutoff = ms(previous.start_ms)
+    day = cutoff // DAY * DAY
+    expected = {"rolling_24h": (cutoff - DAY, cutoff),
+                "previous_utc_day": (day - DAY, day),
+                "rolling_7d": (cutoff - 7 * DAY, cutoff),
+                "prior_24h": (cutoff - 2 * DAY, cutoff - DAY)}
+    if set(profiles) != set(expected):
+        raise Unqualified("all four frozen profiles required")
     profile = profiles["rolling_24h"]
-    if (profile.end_ms != previous.start_ms or profile.asof_ms != previous.start_ms
-            or profile.end_ms - profile.start_ms != DAY):
-        raise Unqualified("24h reference was not frozen at first bar open")
-    pattern = classify(profile, previous, current, decision_ms)
+    for key, (start, end) in expected.items():
+        item = profiles[key]
+        if ((item.venue, item.asset, item.bin_width)
+                != (profile.venue, profile.asset, profile.bin_width)
+                or (item.start_ms, item.end_ms, item.asof_ms) != (start, end, cutoff)
+                or not item.evidence_id):
+            raise Unqualified("inconsistent frozen profile")
+    patterns = {k: classify(profiles[k], previous, current, decision_ms)
+                for k in ("rolling_24h", "previous_utc_day", "rolling_7d")}
+    pattern = patterns["rolling_24h"]
     direction = {"ACCEPT_ABOVE": "BUY", "REJECT_VAL": "BUY",
                  "ACCEPT_BELOW": "SELL", "REJECT_VAH": "SELL"}.get(pattern)
     return {"authority": AUTHORITY, "decision_id": decision_id, "decision_ms": decision_ms,
             "baseline_side": baseline_side, "venue": profile.venue, "asset": profile.asset,
-            "pattern": pattern, "poc_migration": poc_migration(profile, profiles["prior_24h"]),
+            "pattern": pattern, "window_patterns": patterns,
+            "poc_migration": poc_migration(profile, profiles["prior_24h"]),
             "alignment": "NEUTRAL" if direction is None else
                          "ALIGNED" if direction == baseline_side else "OPPOSED",
             "profile_asof_ms": profile.asof_ms,
