@@ -22,3 +22,37 @@ jobs:
         run: node --test research/genesis_auction_v1/collector/core.test.mjs
       - name: Offline deterministic fixtures (no credentials or network data)
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s research/genesis_auction_v1 -p 'test_*.py' -v
+  collector-live-smoke:
+    # Runs the real collector against Hyperliquid's public feed for 150 s (read-only public data,
+    # no credentials) and checks it reached live subscriptions, recorded trades and dropped wallets.
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Collect public trades for 150 s
+        run: |
+          out="$RUNNER_TEMP/archive"
+          timeout -s INT 150 node research/genesis_auction_v1/collector/run.mjs --out "$out" --coins BNB,SOL,APT || true
+          echo "--- events"; cat "$out/events.jsonl"
+          live=$(grep -c '"type":"live"' "$out/events.jsonl" || true)
+          files=$(find "$out/trades" -name '*.jsonl' | wc -l)
+          lines=$(cat "$out"/trades/*/*.jsonl 2>/dev/null | wc -l)
+          echo "LIVE_EVENTS=$live TRADE_FILES=$files TRADE_LINES=$lines"
+          head -n 3 "$out"/trades/SOL/*.jsonl || true
+          test "$live" -ge 1
+          test "$lines" -ge 1
+          ! grep -rqE '"users"|"hash"|0x[0-9a-fA-F]{40}' "$out/trades"
+          node -e '
+            const fs=require("fs"),p=require("path"),root=process.argv[1];let n=0;
+            for(const c of fs.readdirSync(p.join(root,"trades")))for(const f of fs.readdirSync(p.join(root,"trades",c)))
+              for(const l of fs.readFileSync(p.join(root,"trades",c,f),"utf8").split("\n").filter(Boolean)){
+                const t=JSON.parse(l);n++;
+                if(Object.keys(t).sort().join()!=="asset,event_ms,price,received_ms,size,tid,venue")throw Error("unexpected fields "+l);
+                if(!(t.received_ms>=t.event_ms-1000))throw Error("clock skew beyond 1 s "+l);
+              }
+            console.log("SMOKE=PASS trades_checked="+n);' "$out"
