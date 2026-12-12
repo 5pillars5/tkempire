@@ -598,7 +598,7 @@ const TK_API_DASHBOARD = '/api/genesis/status';
   <div class="v3-grid2">
     <div class="v3-panel">
       <div class="v3-kicker">AI Brain Feed</div>
-      <div id="v3BrainFeed" style="margin-top:12px;">Loading EAI thoughts...</div>
+      <div id="v3BrainFeed" style="margin-top:12px;"><div class="v3-brain-note">Loading EAI thoughts...</div></div>
     </div>
 
     <div class="v3-panel">
@@ -1325,7 +1325,7 @@ async function loadEaiV3(){
       // LIVE_HEALTH_REGIME_SYNC: managed by loadEmpireOperations()
       // LIVE_HEALTH_REGIME_SYNC: managed by loadEmpireOperations()
     const brain=document.getElementById('v3BrainFeed');
-    if(brain) brain.textContent='Private research reasoning is not published. The figures shown are aggregate paper-validation data.';
+    if(brain) setBrainNote(brain,'Private research reasoning is not published. The figures shown are aggregate paper-validation data.');
 
     const open=document.getElementById('v3OpenSignals');
     if(open){
@@ -1349,9 +1349,12 @@ async function loadEaiV3(){
       if(el) el.textContent='—';
     }
     const brain=document.getElementById('v3BrainFeed');
-    if(brain) brain.textContent='Paper validation summary unavailable.';
+    if(brain) setBrainNote(brain,'Paper validation summary unavailable.');
   }
 }
+// Update only the note slot: replacing the whole feed used to wipe the live lines every 30 s and
+// regrow them 5 s later, shifting everything below it.
+function setBrainNote(brain,text){let n=brain.querySelector('.v3-brain-note');if(!n){n=document.createElement('div');n.className='v3-brain-note';brain.prepend(n);}n.textContent=text;}
 loadEaiV3();
 setInterval(loadEaiV3,30000);
 </script>
@@ -1951,11 +1954,10 @@ setInterval(loadDecisionTimeline, 30000);
       // Brain Activity
       const brain = document.getElementById('v3BrainFeed');
 
-      replaceBrainLine(
-        brain,
-        /^Signals tracked:/i,
-        'Trades tracked: ' + trades
-      );
+      // Legacy label: rename it in place if present; never create a second line.
+      Array.from(brain ? brain.querySelectorAll('.v3-brain-line, div') : [])
+        .filter(el => /^Signals tracked:/i.test((el.textContent || '').trim()))
+        .forEach(el => { el.textContent = 'Trades tracked: ' + trades; });
 
       replaceBrainLine(
         brain,

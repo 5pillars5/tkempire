@@ -50,9 +50,25 @@ function recorder(){
   const snapLedger=()=>{const m=new Map();for(const el of blocks())m.set(el,Math.round(el.getBoundingClientRect().height));return m};
   const culprits=()=>{const now=snapLedger(),out=[];for(const [el,h] of now){const was=ledger.get(el);if(was!==undefined&&was!==h)out.push({node:desc(el),from:was,to:h})}
     for(const [el,h] of ledger)if(!el.isConnected)out.push({node:desc(el),removed:true,from:h});ledger=now;return out.sort((a,b)=>Math.abs((b.to||0)-b.from)-Math.abs((a.to||0)-a.from)).slice(0,5)};
-  window.__probeLedger=()=>{ledger=snapLedger()};
+  // Reading anchor: the block at the centre of the screen after the reader's last scroll. What a reader
+  // feels is whether THIS moves on screen. Chrome's scroll anchoring may change scrollY to keep it still
+  // when content above changes height; that is not a glitch. A visible move or its removal is.
+  let anchor=null;
+  // Layout position on screen (offsetTop chain minus scroll): transform-only entrance animations, such as
+  // a card easing in after the reader scrolls it into view, are not displacement of the page layout.
+  const layoutTop=el=>{let y=0;for(let e=el;e;e=e.offsetParent)y+=e.offsetTop;return y-scrollY};
+  const pickAnchor=()=>{let el=document.elementFromPoint(innerWidth/2,innerHeight*0.45);
+    while(el&&el!==document.body&&el.getBoundingClientRect().height<12)el=el.parentElement;
+    anchor=el&&el!==document.body&&el!==document.documentElement?{el,top:layoutTop(el),desc:desc(el)}:null};
+  const checkAnchor=why=>{if(!anchor||R.userScroll)return;
+    if(!anchor.el.isConnected){R.events.push({t:at(),type:'visual-jump',why,removed:true,anchor:anchor.desc,changed:culprits()});pickAnchor();return}
+    const top=layoutTop(anchor.el),d=top-anchor.top;
+    if(Math.abs(d)>2){R.events.push({t:at(),type:'visual-jump',why,delta:Math.round(d),anchor:anchor.desc,scrollY:Math.round(scrollY),changed:culprits()});anchor.top=top}};
+  window.__probeAnchorTop=()=>anchor&&anchor.el.isConnected?layoutTop(anchor.el):null;
+  setInterval(()=>checkAnchor('interval'),250);
+  window.__probeLedger=()=>{ledger=snapLedger();pickAnchor()};
   addEventListener('scroll',()=>{const y=scrollY,dy=y-R.lastY;R.lastY=y;
-    if(R.userScroll===0&&Math.abs(dy)>2)R.events.push({t:at(),type:'scroll-jump',from:Math.round(y-dy),to:Math.round(y),toTop:y<40&&y-dy>200,docH:document.documentElement.scrollHeight,changed:culprits()});
+    if(R.userScroll===0&&Math.abs(dy)>2){R.events.push({t:at(),type:'scroll-jump',from:Math.round(y-dy),to:Math.round(y),toTop:y<40&&y-dy>200,docH:document.documentElement.scrollHeight,changed:culprits()});checkAnchor('scroll')}
     else if(R.userScroll)ledger=snapLedger();
   },{passive:true,capture:true});
   addEventListener('focusin',e=>{if(!R.userFocus)R.events.push({t:at(),type:'focus',target:desc(e.target)})},true);
@@ -95,11 +111,13 @@ async function runOne(browser,{origin,page:pathName,width,seconds,data,fixtures,
   await page.evaluate(y=>{__probeUserScroll(1);scrollTo({top:y,behavior:'instant'});__probe.lastY=scrollY;__probeLedger();setTimeout(()=>__probeUserScroll(0),0)},target);
   await advance(300);
   const startY=await page.evaluate(()=>scrollY);
+  const anchorStart=await page.evaluate(()=>__probeAnchorTop());
   const navBase=navs.length;
   // stationary reading for 60% of the time, then scrolling (with touch-style wheel steps) for 40%
   const readMs=Math.round(seconds*1000*0.6),scrollMs=seconds*1000-readMs;
   await advance(readMs);
   const afterRead=await page.evaluate(()=>scrollY);
+  const anchorEnd=await page.evaluate(()=>__probeAnchorTop());
   let expected=afterRead,dir=1,maxDev=0;
   for(let t=0;t<scrollMs;t+=500){
     const room=await page.evaluate(()=>[scrollY,document.documentElement.scrollHeight-innerHeight]);
@@ -112,7 +130,9 @@ async function runOne(browser,{origin,page:pathName,width,seconds,data,fixtures,
   const res=await page.evaluate(()=>({events:__probe.events,finalY:Math.round(scrollY),active:document.activeElement&&document.activeElement.tagName,unload:(()=>{try{return sessionStorage.getItem('__probeUnload')}catch{return null}})()}));
   await context.close();
   const ev=res.events;
+  const visual=ev.filter(e=>e.type==='visual-jump');
   return {page:pathName,width,startY:Math.round(startY),afterRead:Math.round(afterRead),readDrift:Math.round(afterRead-startY),scrollMaxDeviation:Math.round(maxDev),
+    visualJumps:visual,readDisplacement:anchorStart===null?null:anchorEnd===null?'anchor-removed':Math.round(anchorEnd-anchorStart),
     navigations:navs.length-navBase,reloads:ev.filter(e=>e.type==='beforeunload').length,
     scrollJumps:ev.filter(e=>e.type==='scroll-jump'),toTop:ev.filter(e=>e.toTop).length,
     focus:ev.filter(e=>e.type==='focus'),heightCollapses:ev.filter(e=>e.type==='height-collapse'),
@@ -132,13 +152,17 @@ async function main(){
     for(const p of pages)for(const w of widths){
       const r=await runOne(browser,{origin,page:p,width:w,seconds,data:env.PROBE_DATA,fixtures:env.PROBE_FIXTURES,record:env.PROBE_RECORD});
       out.push(r);
-      const bad=r.navigations||r.reloads||r.toTop||r.focus.length||Math.abs(r.readDrift)>2||r.scrollMaxDeviation>2;
-      console.log(`${bad?'FAIL':'ok  '} ${p} @${w}: nav=${r.navigations} reload=${r.reloads} toTop=${r.toTop} jumps=${r.scrollJumps.length} drift=${r.readDrift} dev=${r.scrollMaxDeviation} focus=${r.focus.length} collapses=${r.heightCollapses.length} cls=${r.cls}${r.errors.length?' errors='+r.errors.length:''}`);
-      if(bad||r.heightCollapses.length)console.log('  DETAIL '+JSON.stringify({page:p,width:w,jumps:r.scrollJumps.slice(0,4),collapses:r.heightCollapses.slice(0,3),shifts:r.layoutShifts.sort((a,b)=>b.value-a.value).slice(0,4)}).slice(0,3000));
+      const bad=failing(r);
+      console.log(`${bad?'FAIL':'ok  '} ${p} @${w}: nav=${r.navigations} reload=${r.reloads} toTop=${r.toTop} visual=${r.visualJumps.length} readMove=${r.readDisplacement} focus=${r.focus.length} | info: scrollAdjust=${r.scrollJumps.length} drift=${r.readDrift} dev=${r.scrollMaxDeviation} collapses=${r.heightCollapses.length} cls=${r.cls}${r.errors.length?' errors='+r.errors.length:''}`);
+      if(bad||r.heightCollapses.length)console.log('  DETAIL '+JSON.stringify({page:p,width:w,visual:r.visualJumps.slice(0,4),jumps:r.scrollJumps.slice(0,3),collapses:r.heightCollapses.slice(0,3),shifts:r.layoutShifts.sort((a,b)=>b.value-a.value).slice(0,4)}).slice(0,3000));
     }
   }finally{await browser.close();if(srv)srv.server.close()}
   if(env.PROBE_OUT)fs.writeFileSync(env.PROBE_OUT,JSON.stringify(out,null,1));
   return out;
 }
-module.exports={main,runOne,recorder,staticServer,PUBLIC_PAGES,fixtureName};
-if(require.main===module)main().then(o=>{const bad=o.filter(r=>r.navigations||r.reloads||r.toTop||r.focus.length||Math.abs(r.readDrift)>2||r.scrollMaxDeviation>2);console.log(`PROBE_DONE runs=${o.length} failing=${bad.length}`);process.exitCode=bad.length?1:0}).catch(e=>{console.error(e);process.exitCode=2});
+// A run fails on what a reader experiences: a navigation or reload, a jump to the top, focus moving,
+// or the text they are reading moving on screen (or disappearing). Scroll-position changes made by the
+// browser to keep that text still (scroll anchoring) are reported but are not failures.
+function failing(r){return !!(r.navigations||r.reloads||r.toTop||r.focus.length||r.visualJumps.length||(r.readDisplacement!==null&&(r.readDisplacement==='anchor-removed'||Math.abs(r.readDisplacement)>2)))}
+module.exports={main,runOne,recorder,staticServer,PUBLIC_PAGES,fixtureName,failing};
+if(require.main===module)main().then(o=>{const bad=o.filter(failing);console.log(`PROBE_DONE runs=${o.length} failing=${bad.length}`);process.exitCode=bad.length?1:0}).catch(e=>{console.error(e);process.exitCode=2});

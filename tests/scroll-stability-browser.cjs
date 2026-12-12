@@ -84,11 +84,77 @@ for(const w of WIDTHS){
       if(Math.abs(r.readDrift)>2)problems.push('reading drift='+r.readDrift);
       if(r.scrollMaxDeviation>2)problems.push('scroll deviation='+r.scrollMaxDeviation);
       if(r.focus.length)problems.push('focus moved to '+r.focus.map(f=>f.target).join(','));
+      if(r.visualJumps.length)problems.push('reading position moved on screen '+JSON.stringify(r.visualJumps.slice(0,2)));
       if(problems.length)bad.push(p+': '+problems.join('; '));
     }
     assert.deepEqual(bad,[]);
   });
 }
+
+// 3b. Kalshi: snapshots expire after 90 s. Live data showed the whole 60-card list being replaced by a
+// one-line "expired" message, collapsing the page under a reader. Silent refresh must keep the reader's
+// place; and if refresh fails, expiry must remove quotes without collapsing the page.
+async function kalshiRun(width,refreshOk){
+  const T=Date.parse('2026-12-11T20:00:00Z');let calls=0;
+  const ctx=await browser.newContext({viewport:{width,height:Math.round(width*2.05)},deviceScaleFactor:3,isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  let pg;
+  await ctx.route('**/*',async r=>{const u=new URL(r.request().url());
+    if(u.pathname==='/api/kalshi-predictions'){calls++;
+      if(calls>1&&!refreshOk)return r.fulfill({status:503,contentType:'application/json',body:'{"status":"unavailable"}'});
+      const now=await pg.evaluate(()=>Date.now()).catch(()=>T),cat=u.searchParams.get('category')||'crypto',asset=cat==='crypto'?(u.searchParams.get('asset')||'btc'):null;
+      const markets=Array.from({length:60},(_,i)=>({category:cat,series_title:'BTC',series_ticker:'KXBTCD',event_ticker:'KXBTCD-QA',title:'Bitcoin above $'+(90000+i*500)+'?',outcome:'$'+(90000+i*500)+' or above',ticker:'KXBTCD-QA-T'+i,closes_at:new Date(now+6*3600000).toISOString(),yes_bid:.4,yes_ask:.45,last_price:.42,volume_24h_contracts:100000-i*1000-calls,rules:'Rules'}));
+      return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({schema_version:2,status:'ok',source:'Kalshi public market data',category:cat,asset,partial:false,series_sampled:1,execution_enabled:false,snapshot_fetched_at:new Date(now).toISOString(),markets})})}
+    return u.origin===srv.origin&&!u.pathname.startsWith('/api/')?r.continue():r.abort()});
+  pg=await ctx.newPage();await ctx.addInitScript(()=>{});
+  await pg.clock.install({time:T});
+  await pg.goto(srv.origin+'/kalshi-predictions.html',{waitUntil:'domcontentloaded'});
+  for(let i=0;i<20;i++){await pg.clock.runFor(200);await sleep(20)}
+  const n=await pg.evaluate(()=>document.querySelectorAll('#markets article.market').length);
+  const target=await pg.evaluate(()=>{const c=document.querySelectorAll('#markets article.market')[30];return Math.round(c.getBoundingClientRect().top+scrollY-200)});
+  await pg.evaluate(y=>scrollTo({top:y,behavior:'instant'}),target);
+  const y0=await pg.evaluate(()=>scrollY),h0=await pg.evaluate(()=>document.documentElement.scrollHeight);
+  let minH=h0,maxMove=0,toTop=false;
+  for(let t=0;t<200000;t+=500){await pg.clock.runFor(500);await sleep(6);
+    const m=await pg.evaluate(()=>[scrollY,document.documentElement.scrollHeight]);minH=Math.min(minH,m[1]);maxMove=Math.max(maxMove,Math.abs(m[0]-y0));if(m[0]<200)toTop=true}
+  const end=await pg.evaluate(()=>({cards:document.querySelectorAll('#markets article.market').length,status:document.getElementById('feedStatus').textContent}));
+  await ctx.close();return {n,calls,y0,h0,minH,maxMove,toTop,end};
+}
+test('Kalshi: silent refresh keeps the reader in place across expiry windows',async()=>{
+  for(const w of WIDTHS){const r=await kalshiRun(w,true);
+    assert.equal(r.n,60,'60 cards rendered');assert.ok(r.calls>=3,`refreshed in the background (${r.calls} calls)`);
+    assert.equal(r.toTop,false);assert.ok(r.maxMove<=2,`reader moved ${r.maxMove}px at ${w}px`);
+    assert.ok(r.minH>=r.h0-2,`page never shrank (${r.h0} -> ${r.minH})`);assert.equal(r.end.cards,60);assert.doesNotMatch(r.end.status,/expired/i)}
+});
+test('Kalshi: if refresh fails, expiry removes quotes but never collapses the page',async()=>{
+  for(const w of WIDTHS){const r=await kalshiRun(w,false);
+    assert.equal(r.end.cards,0,'expired quotes are not shown');assert.match(r.end.status,/expired/i);
+    assert.equal(r.toTop,false,'no jump to the top');assert.ok(r.maxMove<=2,`reader moved ${r.maxMove}px at ${w}px`);
+    assert.ok(r.minH>=r.h0-100,`page height held, no collapse (${r.h0} -> ${r.minH})`)}  // a status line may shorten; the list keeps its height
+});
+
+// 3c. Dashboard: live data showed the "brain feed" growing by one line every 5 s (a matcher that never
+// matched the line it wrote) and being wiped every 30 s, shifting everything below it.
+test('Dashboard brain feed keeps a fixed set of lines and a stable height with live updates',async()=>{
+  const T=Date.parse('2026-12-11T20:00:00Z');
+  const ctx=await browser.newContext({viewport:{width:390,height:800},deviceScaleFactor:3,isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  let pg,k=0;
+  await ctx.route('**/*',async r=>{const u=new URL(r.request().url());
+    if(u.pathname==='/api/genesis/status'){k++;const now=await pg.evaluate(()=>Date.now()).catch(()=>T);
+      return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({schema_version:1,status:'paper_validation',source:'GENESIS_PAPER_AGGREGATE',updated_at:new Date(now).toISOString(),engine:{mode:'paper',running:true},performance:{trades:185+k,wins:107,losses:78+k,win_rate:57.8,total_pnl:12.5},positions:{open:2}})})}
+    if(u.pathname==='/api/health')return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({status:'ok',engine:{regime:k%2?'BULL':'RANGE'}})});
+    return u.origin===srv.origin&&!u.pathname.startsWith('/api/')?r.continue():r.abort()});
+  pg=await ctx.newPage();await pg.clock.install({time:T});
+  await pg.goto(srv.origin+'/dashboard.html',{waitUntil:'load'});
+  const sample=()=>pg.evaluate(()=>{const b=document.getElementById('v3BrainFeed');return b?{lines:b.querySelectorAll('.v3-brain-line').length,h:Math.round(b.getBoundingClientRect().height)}:null});
+  for(let i=0;i<80;i++){await pg.clock.runFor(250);await sleep(15)}   // first fills (20 s)
+  const first=await sample();assert.ok(first&&first.lines>=1,'feed filled: '+JSON.stringify(first));
+  const seen=[];
+  for(let i=0;i<120;i++){await pg.clock.runFor(1000);await sleep(15);seen.push(await sample())}  // 2 more minutes
+  assert.ok(k>=5,'status refreshed '+k+' times');
+  assert.deepEqual([...new Set(seen.map(x=>x.lines))],[first.lines],'line count constant');
+  assert.deepEqual([...new Set(seen.map(x=>x.h))],[first.h],'feed height constant');
+  await ctx.close();
+});
 
 // 4. A service-worker upgrade while a tab is open never reloads or moves it.
 test('service worker upgrade activates without reloading or scrolling the open tab',async()=>{

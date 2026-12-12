@@ -4,6 +4,13 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-11 — Claude
+**PR #114, live-data follow-up.** CI with production data surfaced data-driven glitches the offline tests could not see. They are fixed at the source:
+- **Kalshi:** a snapshot expired at 90 s with no refresh, and expiry replaced all 60 cards with one line, so the page collapsed (reader moved about 16,600 px). Now a silent background refresh starts at 60 s through the same validation gate (`validSnapshot`), and the current cards stay until a validated snapshot replaces them in one synchronous render. If refresh fails, expiry still removes the quotes but holds the list height.
+- **Dashboard:** `replaceBrainLine(/^Signals tracked:/)` never matched the "Trades tracked" line it wrote, so it appended a line every 5 s. In addition, `loadEaiV3` wiped the whole feed every 30 s. Now the legacy line is renamed in place and never appended, and the 30 s note has its own slot (`.v3-brain-note`).
+- **Probe verdict:** it now measures what a reader sees: the layout position of the block at the centre of the screen. Chrome scroll-anchoring adjustments are reported as information only. On Clu's `390801a` the original bug still fails (the reader's block moves 151–610 px).
+- **New deterministic tests:** Kalshi refresh and expiry, and Dashboard feed stability. Both fail on main and pass on this branch.
+
+## 2026-12-11 — Claude
 **Mobile scroll correction (draft PR #114, branch `scroll-stability-review-20261211`, on top of Clu's `390801a`), per Clu's PRIORITY SITEWIDE SCROLL CORRECTION and Colby's authorization. Not for merge until qualified.**
 - Reproduced with an instrumented mobile probe (`tests/scroll-stability-probe.cjs`). Root cause: the grid skin's moving light on the sticky header (`.empire-global-nav::after`, my PR #111) slid to `translateX(100%)` every 6 s, which widened the page to about 438 px on a 390 px phone. Mobile Chrome then zooms out to fit, the layout viewport grows, and the reading position is rescaled toward the top. The same flaw applied to the card hover sweep.
 - Fix: both effects now animate `background-position` inside a fixed full-width box, so their geometry never changes and nothing is masked or clipped. The ticker window has a fixed width. The CSS cache keys are bumped (`site-tabs.css?v=9`, `empire-grid.css?v=3`).
