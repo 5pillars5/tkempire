@@ -1508,8 +1508,17 @@ async function loadEngineHealth(){
       `).join('');
     }
   }catch(e){
+    // Same tiles, every value "Unavailable": nothing stale is shown and the panel keeps its size, so a
+    // failed refresh never collapses the page under a reader (it used to swap 8 tiles for one line).
     const grid = document.getElementById('engineHealthGrid');
-    if(grid) grid.innerHTML = '<div style="color:#9ca3af;">Engine health unavailable.</div>';
+    const score = document.getElementById('engineHealthScore');
+    if(score) score.textContent = '--';
+    if(grid) grid.innerHTML = ['Engine','Learning','Regime','Reported Paper Open','Paper Trades','Paper Win Rate','Strategy Threshold','Last Update'].map(label => `
+        <div style="background:#090916;border:1px solid #2a2347;border-radius:16px;padding:16px;">
+          <div style="color:#9ca3af;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">${label}</div>
+          <div style="color:#9ca3af;font-size:18px;font-weight:900;">Unavailable</div>
+        </div>
+      `).join('');
   }
 }
 loadEngineHealth();
