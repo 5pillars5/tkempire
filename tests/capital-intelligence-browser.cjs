@@ -38,5 +38,38 @@ for(const width of [320,390,1440])test('verified data, menu, direct sources and 
  a.equal(navigations,0);a.ok(Math.abs((await page.evaluate(()=>scrollY))-before)<=2,'unsolicited scroll');
  await page.locator('#filter').selectOption('tga');a.equal(await page.locator('#observations article').count(),1);
  await page.goto(origin+'/experience/index.html');await page.locator('#more summary').click();a.equal(await page.locator('#more a[href="/capital-flow.html"]').count(),1);
+ await page.goto(origin+'/home/index.html');a.equal(await page.locator('a[href="/capital-flow.html"]').count(),1);
  }finally{await context.close();}
+});
+
+// Regression for actual live-data failures at 360 and 430: fresh -> outage ->
+// fresh. Use valid test fixtures only; no change to the trading or freshness gate.
+for(const width of [360,430])test('home preview clears unavailable values without removing reading slots at '+width,async()=>{
+ const ctx=await browser.newContext({viewport:{width,height:Math.round(width*2.05)},isMobile:true,hasTouch:true,deviceScaleFactor:3,reducedMotion:'reduce',serviceWorkers:'block'});
+ try{
+ const page=await ctx.newPage();
+ await page.route('**/*',r=>{
+  const u=new URL(r.request().url());
+  if(u.origin!==origin)return r.abort();
+  if(u.pathname==='/assets/js/empire-data-hub-v1.js')return r.fulfill({contentType:'application/javascript',body:
+   'window.EmpireDataHub={prices:async()=>new Response("{}",{status:503}),dashboard:async()=>{const t=new Date().toISOString(),off=window.__homePreviewOff===true,empty={code:503,body:{status:"unavailable"}},signals={schema_version:1,status:"ok",source:"GENESIS_PUBLIC_SIGNAL_PROJECTION",mode:"PAPER",execution_authority:"none",generated_at:t,signals:[0,1,2].map(i=>({id:"fixture-signal-"+i,asset:["BTC","SOL","BNB"][i],side:"BUY",stage:"QUALIFIED",observed_at:t,levels_embargoed:true,confidence:82}))},history={schema_version:1,status:"ok",source:"GENESIS_VERIFIED_PAPER_HISTORY_V1",mode:"PAPER",execution_authority:"none",pnl_unit:"LEDGER_UNIT_UNVERIFIED",page:1,page_size:50,generated_at:t,revision:"b".repeat(64),verified_count:3,excluded_count:0,total_closed_count:3,has_more:false,closed_trades:[0,1,2].map(i=>({id:String(i).repeat(32),asset:["BTC","SOL","BNB"][i],side:"BUY",stage:"PAPER_CLOSED",paper_position_verified:true,position_evidence:"CANONICAL_PAPER_LEDGER",close_evidence:"CANONICAL_CLOSED_PAPER_LEDGER",pnl_unit:"LEDGER_UNIT_UNVERIFIED",realized_pnl:1,result:"WIN",observed_at:new Date(Date.now()-60000).toISOString(),closed_at:t}))};return {aggregate:empty,health:empty,signals:off?empty:{code:200,body:signals},history:off?empty:{code:200,body:history}}}};'});
+  if(u.pathname.startsWith('/api/'))return r.fulfill({status:503,contentType:'application/json',body:'{}'});
+  return r.continue();
+ });
+ await page.clock.install();await page.goto(origin+'/experience/index.html');
+ await page.waitForFunction(()=>document.querySelector('#home-signals-rows .name strong')?.textContent==='BTC'&&document.querySelector('#home-history-rows .name strong')?.textContent==='BTC');
+ const before=await page.evaluate(()=>{
+  const a=document.querySelector('#home-signals-rows .row'),b=document.querySelector('#home-history-rows .row');window.__slots=[a,b];scrollTo(0,a.getBoundingClientRect().top+scrollY-100);
+  return {y:scrollY,height:document.documentElement.scrollHeight,top:a.getBoundingClientRect().top};
+ });
+ await page.evaluate(()=>window.__homePreviewOff=true);await page.clock.runFor(21000);
+ await page.waitForFunction(()=>document.querySelector('#home-signals-rows .name strong')?.textContent==='No observation'&&document.querySelector('#home-history-rows .name strong')?.textContent==='No observation');
+ const after=await page.evaluate(()=>({same:window.__slots.every(x=>x.isConnected),y:scrollY,height:document.documentElement.scrollHeight,top:window.__slots[0].getBoundingClientRect().top,rows:[...document.querySelectorAll('#home-signals-rows .value,#home-history-rows .value')].map(x=>x.textContent)}));
+ a.ok(after.same,'reading rows survive outage');a.deepEqual(after.rows,Array(6).fill('—'),'no expired values');
+ a.ok(Math.abs(after.height-before.height)<=2,'page height remains stable: '+JSON.stringify({before,after}));
+ a.ok(Math.abs(after.top-before.top)<=2,'reading position remains stable');
+ await page.evaluate(()=>window.__homePreviewOff=false);await page.clock.runFor(21000);
+ await page.waitForFunction(()=>document.querySelector('#home-signals-rows .name strong')?.textContent==='BTC');
+ a.ok(await page.evaluate(()=>window.__slots.every(x=>x.isConnected)),'same rows restored');
+ }finally{await ctx.close();}
 });

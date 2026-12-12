@@ -2,10 +2,10 @@
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const C=require('../lib/capital-intelligence-core'),A=require('../ops/capital-intelligence-v1/collector');
 const NOW='2026-12-12T20:00:00.000Z';
-function fixture(){return JSON.stringify({meta:{count:4,dataTypes:{open_today_bal:'CURRENCY0',record_date:'DATE'}},data:C.ACC.map((account_type,i)=>({account_type,record_date:'2026-12-10',table_nbr:'I',src_line_nbr:String(i+1),close_today_bal:'null',open_today_bal:['100','30','20','110'][i]}))});}
+function fixture(){return JSON.stringify({meta:{count:4,dataTypes:{open_today_bal:'CURRENCY0',record_date:'DATE'},dataFormats:{open_today_bal:'$1,000,000',record_date:'YYYY-MM-DD'}},data:C.ACC.map((account_type,i)=>({account_type,record_date:'2026-12-10',table_nbr:'I',src_line_nbr:String(i+1),close_today_bal:'null',open_today_bal:['100','30','20','110'][i]}))});}
 function cap(raw=fixture(),t=NOW){return {source:'dts',status:'ok',raw,ingested_at:t,evidence_sha256:C.sha(raw),observations:C.parse('dts',raw,t)};}
 test('DTS net cash not gross movement; USD millions scale',()=>{const o=cap().observations[0];a.equal(o.value_usd,10000000);a.equal(o.level_usd,110000000);a.equal(o.destination,'unknown');});
-test('reject incomplete, duplicate, wrong units and unreconciled days',()=>{for(const mutate of [j=>j.data.pop(),j=>j.data[1]=j.data[0],j=>j.meta.dataTypes.open_today_bal='STRING',j=>j.data[3].open_today_bal='999']){const j=JSON.parse(fixture());mutate(j);a.throws(()=>C.parse('dts',JSON.stringify(j),NOW));}});
+test('reject incomplete, duplicate, wrong units and unreconciled days',()=>{for(const mutate of [j=>j.data.pop(),j=>j.data[1]=j.data[0],j=>j.meta.dataTypes.open_today_bal='STRING',j=>j.meta.dataFormats.open_today_bal='$1,000',j=>j.data[3].open_today_bal='999']){const j=JSON.parse(fixture());mutate(j);a.throws(()=>C.parse('dts',JSON.stringify(j),NOW));}});
 test('future dates and unsupported source fail closed',()=>{a.throws(()=>C.parse('dts',fixture().replaceAll('2026-12-10','2027-01-01'),NOW));a.throws(()=>C.parse('other',fixture(),NOW));});
 test('shadow excludes future captures and exposes missing sources',()=>{const s=C.shadow([cap()], '2026-12-12T19:00:00.000Z');a.equal(s.features.tga,null);a.equal(C.shadow([cap()],NOW).features.tga.delta_usd,10000000);a.equal(s.execution_authority,'NONE');});
 test('stale and failure suppress observations',()=>{a.equal(C.project([cap()],'2027-01-01T00:00:00.000Z').observations.length,0);a.equal(C.project([cap(),{source:'dts',status:'unavailable',ingested_at:'2026-12-12T20:01:00.000Z',evidence_sha256:null,observations:[]}],'2026-12-12T20:01:00.000Z').observations.length,0);});
@@ -39,10 +39,11 @@ test('archive API only publishes replayed approved evidence; broken bundle fails
  await make({env:{CAPITAL_PUBLICATION_ENABLED:'true'},clock:()=>NOW,readBundle:()=>({})})({method:'GET'},res);
  a.equal(res.body.observations.length,0);a.equal(res.body.publication_mode,'publication_unavailable');
 });
-test('DTS link references exact observation date, no aggregate destination inferred',()=>{const o=cap().observations[0];a.match(o.source_url,/filter=record_date:eq:2026-12-10$/);a.equal(o.destination,'unknown');});
-test('both site menus contain Capital Intelligence; no automatic reload on page',()=>{
+test('DTS link references exact observation date, no aggregate destination inferred',()=>{const o=cap().observations[0];const u=new URL(o.source_url);a.equal(u.origin,'https://api.fiscaldata.treasury.gov');a.equal(u.pathname,'/services/api/fiscal_service/v1/accounting/dts/operating_cash_balance');a.equal(u.searchParams.get('filter'),'record_date:eq:2026-12-10');a.equal(u.searchParams.get('sort'),'src_line_nbr');a.equal(o.destination,'unknown');});
+test('all three site menus contain Capital Intelligence; no automatic reload on page',()=>{
  const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
  a.match(read('assets/js/site-tabs.js'),/\['Capital Intelligence','\/capital-flow\.html','learn'\]/);
  a.match(read('experience/index.html'),/href="\/capital-flow\.html">Capital Intelligence/);
+ a.match(read('home/index.html'),/href="\/capital-flow\.html">Capital Intelligence/);
  a.doesNotMatch(read('assets/js/capital-intelligence-v1.js'),/setInterval|location\.reload|scrollTo/);
 });

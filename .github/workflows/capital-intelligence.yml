@@ -8,6 +8,9 @@ on:
       - 'ops/capital-intelligence-v1/**'
       - 'api/capital-flow.js'
       - 'capital-flow.html'
+      - 'home/index.html'
+      - 'experience/index.html'
+      - 'assets/js/site-tabs.js'
       - 'assets/js/capital-intelligence-v1.js'
       - 'tests/capital-intelligence.test.js'
       - '.github/workflows/capital-intelligence.yml'
@@ -25,7 +28,7 @@ jobs:
           node-version: '22'
       - run: node --test tests/capital-intelligence.test.js
       - run: node --check assets/js/capital-intelligence-v1.js
-      - run: node --test tests/menu-sync.test.js tests/empire-grid-skin.test.js
+      - run: node --test tests/menu-sync.test.js tests/home-grid.test.js tests/empire-grid-skin.test.js
   live-contract:
     runs-on: ubuntu-latest
     steps:
@@ -50,6 +53,8 @@ jobs:
             ${{ runner.temp }}/capital-publication.json
             ${{ runner.temp }}/capital-projection.json
           if-no-files-found: error
+      - name: Verify exact official source links
+        run: node ops/capital-intelligence-v1/verify-source-links.cjs "$RUNNER_TEMP/capital-publication.json"
       - run: npm install --no-save --ignore-scripts playwright-core@1.56.1
       - name: Desktop and mobile browser using verified archive
         env:
