@@ -1,0 +1,37 @@
+name: Capital Intelligence research qualification
+on:
+  pull_request:
+    paths:
+      - 'lib/capital-intelligence-core.js'
+      - 'ops/capital-intelligence-v1/**'
+      - 'api/capital-flow.js'
+      - 'capital-flow.html'
+      - 'assets/js/capital-intelligence-v1.js'
+      - 'tests/capital-intelligence.test.js'
+      - '.github/workflows/capital-intelligence.yml'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node --test tests/capital-intelligence.test.js
+      - run: node --check assets/js/capital-intelligence-v1.js
+  live-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: |
+          node ops/capital-intelligence-v1/collector.js collect "$RUNNER_TEMP/capital-evidence" "$RUNNER_TEMP/capital-projection.json"
+          node -e 'const p=require(process.argv[1]); console.log(p.sources); if(p.status!=="ok")process.exit(1)' "$RUNNER_TEMP/capital-projection.json"
