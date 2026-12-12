@@ -134,6 +134,7 @@ async function main(){
       out.push(r);
       const bad=r.navigations||r.reloads||r.toTop||r.focus.length||Math.abs(r.readDrift)>2||r.scrollMaxDeviation>2;
       console.log(`${bad?'FAIL':'ok  '} ${p} @${w}: nav=${r.navigations} reload=${r.reloads} toTop=${r.toTop} jumps=${r.scrollJumps.length} drift=${r.readDrift} dev=${r.scrollMaxDeviation} focus=${r.focus.length} collapses=${r.heightCollapses.length} cls=${r.cls}${r.errors.length?' errors='+r.errors.length:''}`);
+      if(bad||r.heightCollapses.length)console.log('  DETAIL '+JSON.stringify({page:p,width:w,jumps:r.scrollJumps.slice(0,4),collapses:r.heightCollapses.slice(0,3),shifts:r.layoutShifts.sort((a,b)=>b.value-a.value).slice(0,4)}).slice(0,3000));
     }
   }finally{await browser.close();if(srv)srv.server.close()}
   if(env.PROBE_OUT)fs.writeFileSync(env.PROBE_OUT,JSON.stringify(out,null,1));
