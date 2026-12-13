@@ -17,11 +17,12 @@ function chromePath(){if(process.env.CHROME_BIN)return process.env.CHROME_BIN;fo
 async function main(){
  const srv=await staticServer(path.resolve(__dirname,'..'));
  const browser=await chromium.launch({headless:true,executablePath:chromePath(),args:['--no-sandbox','--disable-dev-shm-usage']});
- const evidence={width,started_at:new Date().toISOString(),checks:[]};let ctx;
+ const evidence={width,started_at:new Date().toISOString(),checks:[],board_responses:[]};let ctx;
  try{
   ctx=await browser.newContext({viewport:{width,height:width>500?850:Math.round(width*2.05)},deviceScaleFactor:width>500?1:3,isMobile:width<=430,hasTouch:width<=430,serviceWorkers:'block'});
   let board=0,profile=0,fillRequests=0,nav=0;const pg=await ctx.newPage();
   pg.on('framenavigated',f=>{if(f===pg.mainFrame())nav++;});
+  pg.on('response',r=>{const u=new URL(r.url());if(u.origin===srv.origin&&u.pathname==='/api/smart-money'&&!u.searchParams.has('wallet'))evidence.board_responses.push({status:r.status(),at:Date.now()});});
   await ctx.route('**/*',async route=>{
    const u=new URL(route.request().url());
    if(u.origin!==srv.origin)return route.abort();
@@ -72,25 +73,60 @@ async function main(){
   assert.match(await suspect.locator('summary').innerText(),/ZERO VOLUME · UNVERIFIED/);
   await filter.scrollIntoViewIfNeeded();await filter.focus();
   await pg.evaluate(()=>{window.__walletCard=document.querySelector('.wv2-card');window.__walletFilter=window.__walletCard.querySelector('select');});
-  const snapshot=()=>pg.evaluate(()=>{const c=window.__walletCard,f=window.__walletFilter,b=c.querySelector('.wv2-body');return {open:c.open,connected:c.isConnected,same:document.querySelector('.wv2-card')===c,focus:document.activeElement===f,filter:f.value,bodyScroll:b.scrollTop,anchor:f.getBoundingClientRect().top,scrollY,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};});
+  await pg.evaluate(()=>{
+   window.__walletSnapshot=()=>{
+    const c=window.__walletCard,f=window.__walletFilter,b=c.querySelector('.wv2-body');
+    const rect=selector=>{const n=document.querySelector(selector);if(!n)return null;const r=n.getBoundingClientRect();return {top:r.top,height:r.height};};
+    const rank=document.querySelector('.wv2-ranking');
+    return {t:Date.now(),stale:c.dataset.stale==='true',rankDisabled:rank?.querySelector('button')?.disabled===true,open:c.open,connected:c.isConnected,same:document.querySelector('.wv2-card')===c,focus:document.activeElement===f,filter:f.value,bodyScroll:b.scrollTop,anchor:f.getBoundingClientRect().top,scrollY,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,
+      geometry:{header:rect('#smart .hd'),meta:rect('#smMeta'),ranking:rect('.wv2-ranking'),rankStatus:rect('.wv2-rank-status'),rankList:rect('.wv2-ranking ol'),wallets:rect('#smWallets'),card:rect('.wv2-card')}};
+   };
+  });
+  const snapshot=()=>pg.evaluate(()=>window.__walletSnapshot());
   const baseline=await snapshot();evidence.baseline=baseline;assert.equal(baseline.overflow,false);assert.equal(baseline.focus,true);
-  await pg.evaluate(()=>{window.__walletSamples=[];window.__walletSampler=setInterval(()=>{const c=window.__walletCard,f=window.__walletFilter,b=c.querySelector('.wv2-body');window.__walletSamples.push({t:Date.now(),open:c.open,connected:c.isConnected,same:document.querySelector('.wv2-card')===c,focus:document.activeElement===f,filter:f.value,bodyScroll:b.scrollTop,anchor:f.getBoundingClientRect().top,scrollY,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth});},500);});
+  await pg.evaluate(()=>{
+   window.__walletSamples=[];
+   window.__walletTransitions=[];
+   window.__walletSampler=setInterval(()=>window.__walletSamples.push(window.__walletSnapshot()),500);
+   // Capture the completed DOM update at the exact stale-state transition,
+   // independently of the half-second sampler phase.
+   window.__walletObserver=new MutationObserver(records=>{
+    if(records.some(r=>r.type==='attributes'&&r.attributeName==='data-stale')){
+     window.__walletTransitions.push(window.__walletSnapshot());
+    }
+   });
+   window.__walletObserver.observe(window.__walletCard,{attributes:true,attributeFilter:['data-stale']});
+   window.__walletFinish=()=>{clearInterval(window.__walletSampler);window.__walletObserver.disconnect();return {samples:window.__walletSamples,transitions:window.__walletTransitions};};
+  });
   const check=async(label)=>{const s=await snapshot();evidence.checks.push({label,...s,board,profile,fillRequests});assert.equal(s.open,true,label);assert.equal(s.connected,true,label);assert.equal(s.same,true,label);assert.equal(s.focus,true,label);assert.equal(s.filter,'SHORT',label);assert.ok(Math.abs(s.bodyScroll-baseline.bodyScroll)<=2,label+' nested scroll');assert.ok(Math.abs(s.anchor-baseline.anchor)<=2,label+' reader anchor');assert.equal(s.overflow,false,label);assert.equal(nav,1,label+' unsolicited navigation');assert.equal(profile,1,label+' profile refetch');assert.equal(fillRequests,1,label+' fill refetch');};
-  await pg.waitForFunction(()=>document.querySelector('#smMeta')?.textContent.includes('Starts after'),{},{timeout:75000});
+  await pg.waitForFunction(()=>{
+   const cards=[...document.querySelectorAll('.wv2-card')],button=document.querySelector('.wv2-ranking button');
+   return cards.length===2&&cards.every(c=>c.dataset.stale==='true')&&button?.disabled===true;
+  },{},{timeout:75000});
+  assert.equal(board,2,'outage must be the second real board request');
+  assert.deepEqual(evidence.board_responses.map(r=>r.status),[200,503]);
   assert.match(await rank.innerText(),/0 qualified/);assert.match(await rank.innerText(),/Ranking unavailable/);assert.equal(await card.getAttribute('data-stale'),'true');await check('first poll outage');
-  await pg.waitForFunction(()=>document.querySelector('#smMeta')?.textContent.includes('positions live as of'),{},{timeout:75000});
+  await pg.waitForFunction(()=>{
+   const cards=[...document.querySelectorAll('.wv2-card')],button=document.querySelector('.wv2-ranking button');
+   return cards.length===2&&cards.every(c=>!c.hasAttribute('data-stale'))&&button?.disabled===false;
+  },{},{timeout:75000});
+  assert.equal(board,3,'recovery must be the third real board request');
+  assert.deepEqual(evidence.board_responses.map(r=>r.status),[200,503,200]);
+  assert.ok(evidence.board_responses[2].at-evidence.board_responses[0].at>=119000,'two real polling intervals required');
   assert.match(await rank.innerText(),/1 qualified/);await check('second poll recovery');
   assert.ok(board>=3);
-  evidence.samples=await pg.evaluate(()=>{clearInterval(window.__walletSampler);return window.__walletSamples;});
+  Object.assign(evidence,await pg.evaluate(()=>window.__walletFinish()));
+  assert.deepEqual(evidence.transitions.map(s=>s.stale),[true,false],'capture both actual stale-state transitions');
+  assert.ok(evidence.samples.some(s=>s.stale),'continuous samples must include outage state');
   assert.ok(evidence.samples.length>=200,'insufficient continuous samples');
-  for(const s of evidence.samples){assert.ok(s.open&&s.connected&&s.same&&s.focus&&!s.overflow,'reader continuity at '+s.t);assert.equal(s.filter,'SHORT');assert.ok(Math.abs(s.anchor-baseline.anchor)<=2,'sample reader anchor at '+s.t);assert.ok(Math.abs(s.bodyScroll-baseline.bodyScroll)<=2,'sample nested scroll at '+s.t);}
+  for(const s of [...evidence.samples,...evidence.transitions]){assert.ok(s.open&&s.connected&&s.same&&s.focus&&!s.overflow,'reader continuity at '+s.t);assert.equal(s.filter,'SHORT');assert.ok(Math.abs(s.anchor-baseline.anchor)<=2,'sample reader anchor at '+s.t);assert.ok(Math.abs(s.bodyScroll-baseline.bodyScroll)<=2,'sample nested scroll at '+s.t);}
   assert.equal(await card.getAttribute('data-stale'),null,'stale indicator clears on recovery');
   // Exercise the second card only after the stability window, so user-induced layout changes do not contaminate it.
   await suspect.locator('summary').click();await suspect.getByText('Zero-volume profit investigation',{exact:true}).waitFor({timeout:30000});
   assert.match(await suspect.innerText(),/ZERO VOLUME POSITIVE LEADERBOARD/);
   assert.match(await rank.innerText(),/2\/2 inspected · 1 qualified/);
-  evidence.elapsed_ms=Date.now()-T;assert.ok(evidence.elapsed_ms>=119000,'real two-minute observation required');evidence.pass=true;console.log(JSON.stringify(evidence));
- }catch(e){evidence.pass=false;evidence.error=String(e);if(ctx){try{const p=ctx.pages()[0];if(p){evidence.samples=await p.evaluate(()=>{clearInterval(window.__walletSampler);return window.__walletSamples||[];});}}catch{}}throw e;
+  evidence.elapsed_ms=Date.now()-T;assert.ok(evidence.elapsed_ms>=119000,'real two-minute observation required');evidence.pass=true;console.log(JSON.stringify({width,pass:true,elapsed_ms:evidence.elapsed_ms,baseline:evidence.baseline,checks:evidence.checks,board_responses:evidence.board_responses,sample_count:evidence.samples.length,transitions:evidence.transitions,max_anchor_shift:Math.max(...[...evidence.samples,...evidence.transitions].map(s=>Math.abs(s.anchor-baseline.anchor)))}));
+ }catch(e){evidence.pass=false;evidence.error=String(e);if(ctx){try{const p=ctx.pages()[0];if(p){if(!evidence.samples)Object.assign(evidence,await p.evaluate(()=>window.__walletFinish?window.__walletFinish():{samples:[],transitions:[]}));}}catch{}}throw e;
  }finally{
   fs.writeFileSync('wallet-v2-browser-'+width+'.json',JSON.stringify(evidence,null,2));
   if(ctx)await ctx.close();await browser.close();await new Promise(r=>srv.server.close(r));
