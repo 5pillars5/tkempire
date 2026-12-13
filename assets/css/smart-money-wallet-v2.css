@@ -17,9 +17,9 @@
 
 /* Reserve the same geometry in live, stale and recovery states. */
 #smart .hd{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
-#smMeta{display:block;min-height:4.2em;line-height:1.4}
+#smMeta{display:block;height:5.6em;min-height:5.6em;max-height:5.6em;line-height:1.4;overflow:auto;overflow-wrap:anywhere;scrollbar-gutter:stable}
 #smart .smW{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
 .wv2-card summary>span{height:2.8em;overflow:auto}
-.wv2-ranking>p:nth-of-type(2){height:4.2em;line-height:1.4;overflow:auto}
-.wv2-ranking ol{height:6em;overflow:auto}
+.wv2-ranking .wv2-rank-status{height:4.2em;min-height:4.2em;max-height:4.2em;line-height:1.4;overflow:auto;overflow-wrap:anywhere}
+.wv2-ranking ol{height:6em;min-height:6em;max-height:6em;overflow:auto;overflow-wrap:anywhere}
 .wv2-card[data-stale="true"] summary{opacity:.75}
