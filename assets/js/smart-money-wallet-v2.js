@@ -20,13 +20,13 @@
  function updateRank(){
    if(!ranking)return;
    const inspected=[...results.values()].filter(p=>active.has(p.address));
-   const ranked=C.rank(inspected,asof);
+   const ranked=stale?[]:C.rank(inspected,asof);
    set(rankStatus,(stale?'Watchlist unavailable · ':'')+inspected.length+'/'+active.size+' inspected · '+ranked.length+' qualified · '+date(asof));
    const signature=JSON.stringify(ranked.map(p=>[p.address,p.analysis.totals.net]));
    if(rankRows.dataset.signature===signature)return;
    rankRows.dataset.signature=signature;rankRows.replaceChildren();
    for(const p of ranked)rankRows.append(el('li',p.address.slice(0,8)+'…'+p.address.slice(-4)+' · '+usd(p.analysis.totals.net)));
-   if(!ranked.length)rankRows.append(el('li','No qualified evidence yet.'));
+   if(!ranked.length)rankRows.append(el('li',stale?'Ranking unavailable during source outage.':'No qualified evidence yet.'));
  }
  function init(root){
    if(ranking)return;
@@ -48,7 +48,7 @@
    b.append(el('h4','30-day evidence'),line('Qualification',a.eligible?'Qualified fill evidence':(a.reason||'Unverified').replaceAll('_',' ')),
      line('Available fills',a.details.length+' · oldest '+date(a.earliest)),line('Coverage',p.history.complete&&a.anchor_ok?'Retained ranges scanned':'Partial or unverified'),
      line('Retention','Exchange history limited to recent retained fills'),line('Closing fills',a.totals.closed_fills+' · '+a.totals.verified_closed_fills+' reconciled'),
-     line('Net fill P&L',usd(a.totals.net)),line('Signed USDC fees',usd(a.totals.usdc_fees)));
+     line('Net fill P&L',usd(a.totals.net)),line('Signed native USDC fees',usd(a.totals.usdc_fees)),line('Excluded fills',String(a.totals.excluded_fills||0)));
    for(const f of a.fee_tokens)if(f.token!=='USDC')b.append(line('Fees '+f.token,num(f.value)));
    if(m.investigation){
      const i=m.investigation;b.append(el('h4','Zero-volume profit investigation'),line('Reported gain / volume',usd(m.leaderboard.pnl)+' / '+usd(m.leaderboard.volume)),el('p',i.note));
