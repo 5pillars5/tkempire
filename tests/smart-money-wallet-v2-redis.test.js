@@ -158,5 +158,12 @@ test('disposable Redis capacity samples: raw cache payload and allocator overhea
   const stored=await redis(['STRLEN',cacheKey]);assert.equal(stored,bytes);assert.ok(memory>=stored);
   measurements.push({payload_bytes:stored,redis_key_memory_bytes:memory,ratio:memory/stored,ttl_ms:await redis(['PTTL',cacheKey])});
  }
- console.log('WALLET_REDIS_CAPACITY='+JSON.stringify({synthetic:true,measurements,redis_memory:await redis(['INFO','memory'])}));
+ // INFO is a Redis text response, not a JSON reply. Keep the strict JSON
+ // decoder for all functional assertions and use the same private socket here.
+ const {stdout:info}=await exec('redis-cli',['-s',socket,'--raw','INFO','memory'],{timeout:10000,maxBuffer:4000000});
+ assert.match(info,/(?:^|\r?\n)# Memory(?:\r?\n|$)/);
+ const fields=Object.fromEntries(info.split(/\r?\n/).filter(line=>/^[a-z_]+:\d+$/.test(line)).map(line=>{const [k,v]=line.split(':');return [k,Number(v)]}));
+ for(const k of ['used_memory','used_memory_peak','used_memory_rss'])assert.ok(Number.isSafeInteger(fields[k])&&fields[k]>0,'missing Redis INFO memory field '+k);
+ assert.ok(fields.used_memory>=measurements.reduce((sum,m)=>sum+m.redis_key_memory_bytes,0),'total memory must cover sample keys');
+ console.log('WALLET_REDIS_CAPACITY='+JSON.stringify({synthetic:true,measurements,redis_memory:fields}));
 });
