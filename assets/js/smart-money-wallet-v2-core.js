@@ -102,9 +102,11 @@
       // Reject extra, unanchored rows when this endpoint can enumerate all fills.
       (anchorCount===ANCHOR_CAP||u.rows.length===anchors.length);
     const earliest=u.rows[0]?.time??null,retentionLimited=u.rows.length>=RETAINED;
+    // Full [0, asof] scan below the retention cap can cover the entire window,
+    // even when the recent-fill anchor is saturated. Saturation at 10k still
+    // requires evidence preceding the window.
     const coverage=history.complete===true&&u.conflicts===0&&anchorOK&&
-      ((!retentionLimited&&Number.isInteger(meta.anchor_raw_count)&&meta.anchor_raw_count<ANCHOR_CAP)||
-      (earliest!==null&&earliest<start));
+      (!retentionLimited||(earliest!==null&&earliest<start));
     const all=unique([...u.rows,...anchors]);
     const totals={fills:0,native_fills:0,excluded_fills:0,unknown_fills:0,closed_fills:0,verified_closed_fills:0,usdc_fees:0,gross:null,net:null,absolute_replay_residual:0,replay_tolerance_sum:0};
     let eligible=coverage&&all.conflicts===0,net=0;
@@ -128,7 +130,7 @@
         tolerance=0.000002+(entry===null?0:Math.abs(entry*closing)*0.000002);
         residual=expected===null?null:r.pnl-expected;
         const grossUnambiguous=residual!==null&&Math.abs(residual)<=tolerance&&
-          (r.fee===0||Math.abs(residual+r.fee)>tolerance);
+          (closing===0||r.fee===0||Math.abs(residual+r.fee)>tolerance);
         const dirOK=r.dir.includes(' > ')?closing>0&&opening>0&&r.dir.startsWith(direction==='LONG'?'Long':'Short'):
           r.dir.startsWith('Liquidated')?closing>0&&r.dir.endsWith(direction==='LONG'?'Long':'Short'):
           r.dir.startsWith('Close')||r.dir.startsWith('Reduce')?closing>0&&opening===0&&r.dir.endsWith(direction==='LONG'?'Long':'Short'):
