@@ -2,7 +2,7 @@
 (function(){
  const C=window.EmpireWalletEvidence;if(!C)return;
  const cards=new Map(),results=new Map();
- let asof=Date.now(),active=new Set(),queue=Promise.resolve(),ranking,rankStatus,rankRows,scan,stale=false,busy=false;
+ let asof=Math.floor(Date.now()/300000)*300000,active=new Set(),queue=Promise.resolve(),ranking,rankStatus,rankRows,scan,stale=false,busy=false;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
  const set=(n,t)=>{if(n.textContent!==t)n.textContent=t;};
  const num=v=>Number.isFinite(v)?new Intl.NumberFormat('en-US',{maximumFractionDigits:8}).format(v):'—';
@@ -13,7 +13,7 @@
  async function get(a,view,extra={}){
    const q=new URLSearchParams({wallet:a,view,asof:String(asof),...extra});
    const r=await fetch('/api/smart-money?'+q,{cache:'no-store',signal:AbortSignal.timeout(35000)});
-   if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();
+   if(!r.ok)throw Error(r.status===429?'Shared request budget busy; retry shortly':'HTTP '+r.status);const d=await r.json();
    if(d.status!=='ok'||d.source!=='HYPERLIQUID_PUBLIC_WALLET_EVIDENCE_V2')throw Error('source');
    return d;
  }
@@ -22,7 +22,7 @@
    const inspected=[...results.values()].filter(p=>active.has(p.address));
    const ranked=stale?[]:C.rank(inspected,asof);
    set(rankStatus,(stale?'Watchlist unavailable · ':'')+inspected.length+'/'+active.size+' inspected · '+ranked.length+' qualified · '+date(asof));
-   const signature=JSON.stringify(ranked.map(p=>[p.address,p.analysis.totals.net]));
+   const signature=JSON.stringify([stale,ranked.map(p=>[p.address,p.analysis.totals.net])]);
    if(rankRows.dataset.signature===signature)return;
    rankRows.dataset.signature=signature;rankRows.replaceChildren();
    for(const p of ranked)rankRows.append(el('li',p.address.slice(0,8)+'…'+p.address.slice(-4)+' · '+usd(p.analysis.totals.net)));
@@ -31,12 +31,12 @@
  function init(root){
    if(ranking)return;
    ranking=el('details',null,'wv2-ranking');rankStatus=el('p');rankRows=el('ol');
-   scan=el('button','Inspect all tracked wallets');scan.type='button';
+   scan=el('button','Inspect next wallet');scan.type='button';
    ranking.append(el('summary','Verified fill profitability ranking'),el('p','Common 30-day window; native USDC perpetual fill P&L minus signed trading fees. Excludes funding, spot, unrealized gains and transfers. Only reconciled, coverage-qualified wallets are ranked. Not account ROI.'),rankStatus,scan,rankRows);
    root.before(ranking);
    scan.addEventListener('click',async()=>{
      if(busy||stale)return;busy=true;scan.disabled=true;
-     try{for(const a of active){if(stale)break;if(!results.has(a))await load(cards.get(a));}}
+     try{for(const a of active){if(stale)break;if(!results.has(a)){await load(cards.get(a));break;}}}
      finally{busy=false;scan.disabled=stale;updateRank();}
    });
  }
@@ -79,6 +79,7 @@
    if(!c||stale||!active.has(c.address))return Promise.resolve();
    if(c.pending)return c.pending;
    if(results.has(c.address))return Promise.resolve();
+   if(Date.now()-asof>3600000){c.body.replaceChildren(source(c.address),el('p','Evidence session expired. Refresh the page to start a new session.'));return Promise.resolve();}
    c.body.replaceChildren(source(c.address),el('p','Loading exchange evidence…'));const progress=c.body.lastChild;
    c.pending=queue.then(async()=>{
      if(stale||!active.has(c.address))throw Error('watchlist');
@@ -101,7 +102,10 @@
  }
  function render(d){
    const root=document.getElementById('smWallets');if(!root||!Array.isArray(d.wallets))return;
-   init(root);stale=false;scan.disabled=busy;
+   init(root);
+   const at=Date.parse(d.watchlist_at);
+   if(!Number.isFinite(at)||at>Date.now()+60000||Date.now()-at>48*3600000){unavailable();return;}
+   stale=false;scan.disabled=busy;
    active=new Set(d.wallets.filter(w=>C.ADDRESS.test(w.address||'')).map(w=>w.address));
    for(const w of d.wallets){
      if(!active.has(w.address))continue;
@@ -111,7 +115,7 @@
      set(c.stats,usd(w.month?.pnl)+' reported month · '+(suspect?'ZERO VOLUME · UNVERIFIED':'tap to inspect'));
      const ps=Array.isArray(w.positions)?w.positions:[];
      set(c.positions,w.live?(ps.map(p=>p.side+' '+p.coin+' '+usd(p.value)).join(' · ')+(w.n_positions>ps.length?' · +'+(w.n_positions-ps.length):'')||'Flat (native snapshot)'):'Positions unavailable');
-     c.node.classList.toggle('wv2-suspect',suspect);
+     c.node.classList.toggle('wv2-suspect',suspect);delete c.node.dataset.stale;c.node.removeAttribute('aria-label');
    }
    for(const [a,c] of cards)if(!active.has(a)){
      if(c.node.open||c.node.contains(document.activeElement))set(c.stats,'No longer tracked · historical evidence only');
@@ -119,6 +123,6 @@
    }
    updateRank();
  }
- function unavailable(){stale=true;if(scan)scan.disabled=true;for(const c of cards.values())set(c.positions,'Live snapshot unavailable');updateRank();}
+ function unavailable(){stale=true;if(scan)scan.disabled=true;for(const c of cards.values()){c.node.dataset.stale='true';c.node.setAttribute('aria-label','Wallet snapshot stale; previously displayed evidence retained');}updateRank();}
  window.EmpireWalletV2={render,unavailable};
 })();
