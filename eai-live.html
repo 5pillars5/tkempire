@@ -605,7 +605,7 @@ function renderWhale(){const el=$('chWhale');const c=smart&&smart.consensus.find
 $('smCons').addEventListener('click',e=>{const b=e.target.closest('button[data-coin]');if(b&&!b.disabled)openChart(b.dataset.coin,chartTF)});
 async function pollSmart(){
   let d=null,code=0;try{const r=await fetch('/api/smart-money',{cache:'no-store',headers:{Accept:'application/json'}});code=r.status;d=await r.json().catch(()=>null)}catch(e){}
-  if(!d||d.schema_version!==1||d.status!=='ok'||!Array.isArray(d.wallets)){$('smMeta').textContent=code===503?'Starts after the watcher ranks the leaderboard (within a few minutes of the next scanner run).':'Smart Money unavailable right now.';window.EmpireWalletV2?.unavailable();return}
+  if(!d||d.schema_version!==1||d.status!=='ok'||!Array.isArray(d.wallets)){$('smMeta').textContent=smart?'Smart Money unavailable. Last snapshot shown.':code===503?'Smart Money source unavailable.':'Smart Money unavailable right now.';window.EmpireWalletV2?.unavailable();return}
   smart=d;renderWhale();
   $('smMeta').textContent='Top '+d.wallets.length+' of '+(d.ranked_from?d.ranked_from.toLocaleString('en-US'):'all')+' ranked wallets · positions live as of '+new Date(d.updated_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   $('smCons').innerHTML=d.consensus.slice(0,10).map(c=>{const n=c.long_n+c.short_n,l=c.long_n/n*100,tradable=UNIVERSE.includes(c.coin)||c.coin===chartPair;
