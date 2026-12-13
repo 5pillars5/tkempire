@@ -14,6 +14,9 @@
 <script src="/assets/js/volume-profile.js?v=1"></script>
 <script src="/assets/js/eai-setups.js?v=5"></script>
 <script src="/assets/js/eai-stream.js?v=1"></script>
+<link rel="stylesheet" href="/assets/css/smart-money-wallet-v2.css?v=1">
+<script src="/assets/js/smart-money-wallet-v2-core.js?v=1"></script>
+<script src="/assets/js/smart-money-wallet-v2.js?v=1"></script>
 <style>
 /* EAI Live Deck: obsidian + champagne gold, emerald up, rose down. Every number on this page
    comes from a live public source or the repo's EAI state file; nothing is simulated. */
@@ -205,9 +208,9 @@ footer{border-top:1px solid var(--ln);text-align:center;padding:36px 16px;color:
       <div><h3 class="smH">What the winners hold</h3><div class="cons" id="smCons"></div></div>
       <div><h3 class="smH">Latest moves</h3><div class="smFeed" id="smFeed"><p class="small">Moves appear here when a winning wallet opens or closes a position.</p></div></div>
     </div>
-    <h3 class="smH">Top winning wallets</h3><div class="smW" id="smWallets"></div>
+    <h3 class="smH">Tracked leaderboard wallets · tap to inspect</h3><div class="smW" id="smWallets"></div>
     <p class="small" id="smPaper" style="margin:10px 0 0"></p>
-    <p class="small" style="margin:6px 0 0">Wallets come from Hyperliquid's public leaderboard, kept only if they're profitable this month and all-time, with $250K+ accounts, and not market-making bots. Every position they open is paper-copied at our own later price, after fees, to test whether copying them actually works. Public data, paper only, not advice.</p></div>
+    <p class="small" style="margin:6px 0 0">Wallets are selected by reported leaderboard returns, not verified trading profits. Expand a wallet to inspect actual exchange evidence. The separate paper-copy study is unchanged. Public data, paper only, not advice.</p></div>
   <div class="card s12"><div class="hd"><h2>Market pulse</h2><span class="small">From live Hyperliquid context</span></div><div class="dials" id="dials"></div></div>
 
   <div class="card s4" id="signals"><div class="hd"><h2>Genesis signals</h2><span class="paper">PAPER</span></div>
@@ -602,7 +605,7 @@ function renderWhale(){const el=$('chWhale');const c=smart&&smart.consensus.find
 $('smCons').addEventListener('click',e=>{const b=e.target.closest('button[data-coin]');if(b&&!b.disabled)openChart(b.dataset.coin,chartTF)});
 async function pollSmart(){
   let d=null,code=0;try{const r=await fetch('/api/smart-money',{cache:'no-store',headers:{Accept:'application/json'}});code=r.status;d=await r.json().catch(()=>null)}catch(e){}
-  if(!d||d.schema_version!==1||d.status!=='ok'||!Array.isArray(d.wallets)){$('smMeta').textContent=code===503?'Starts after the watcher ranks the leaderboard (within a few minutes of the next scanner run).':'Smart Money unavailable right now.';return}
+  if(!d||d.schema_version!==1||d.status!=='ok'||!Array.isArray(d.wallets)){$('smMeta').textContent=code===503?'Starts after the watcher ranks the leaderboard (within a few minutes of the next scanner run).':'Smart Money unavailable right now.';window.EmpireWalletV2?.unavailable();return}
   smart=d;renderWhale();
   $('smMeta').textContent='Top '+d.wallets.length+' of '+(d.ranked_from?d.ranked_from.toLocaleString('en-US'):'all')+' ranked wallets · positions live as of '+new Date(d.updated_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   $('smCons').innerHTML=d.consensus.slice(0,10).map(c=>{const n=c.long_n+c.short_n,l=c.long_n/n*100,tradable=UNIVERSE.includes(c.coin)||c.coin===chartPair;
@@ -612,9 +615,7 @@ async function pollSmart(){
     const cp=e.copy?(o?'paper copy in at $'+fmt(e.copy.entry):'paper copy '+smPct(e.copy.ret)):'';
     return `<div class="mv${fresh.includes(ids[i])?' new':''}"><span class="ic">${o?(L?'🟢':'🔴'):'⚪'}</span><div><b>#${e.rank} ${esc(e.wallet)}</b> ${o?'opened':'closed'} <b class="${L?'up':'dn'}">${L?'LONG':'SHORT'} ${esc(e.coin)}</b>${e.value?' · '+smUsd(e.value):''}<div class="t">${new Date(e.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${cp?' · '+cp:''}</div></div></div>`}).join('');
   if(fresh.length&&!RM)$('smart').classList.add('flash'),setTimeout(()=>$('smart').classList.remove('flash'),900);
-  $('smWallets').innerHTML=d.wallets.map(w=>`<div class="wl"><div class="top"><a href="https://app.hyperliquid.xyz/explorer/address/${esc(w.address)}" target="_blank" rel="noopener"><span class="rk">#${w.rank}</span> ${esc(w.wallet)}</a><span class="${w.month.roi>=0?'up':'dn'}">${smPct(w.month.roi)} mo</span></div>
-    <div class="t small">${smUsd(w.account)} account · ${smUsd(w.month.pnl)} this month · ${smUsd(w.all_time.pnl)} all-time${w.copy?' · copies '+w.copy.copies+' avg '+smPct(w.copy.avg_ret):''}</div>
-    <div class="chips">${w.live?(w.positions.map(p=>`<span class="${p.side==='LONG'?'L':'S'}">${p.side==='LONG'?'▲':'▼'} ${esc(p.coin)} ${smUsd(p.value)}</span>`).join('')+(w.n_positions>4?`<span class="mut">+${w.n_positions-4}</span>`:'')||'<span class="mut">flat</span>'):'<span class="mut">positions unavailable</span>'}</div></div>`).join('');
+  window.EmpireWalletV2?.render(d);
   const P=d.paper||{},o=P.overall;
   $('smPaper').innerHTML=o&&o.copies?`📋 <b>Paper copy record:</b> ${o.copies} closed · average ${smPct(o.avg_ret)} per trade after fees · ${Math.round(o.win_rate*100)}% winners · ${P.open} open. <span class="mut">Unverified until a wallet has ${P.min_copies_for_verdict}+ closed copies.</span>`:
     `📋 <b>Paper copying</b> ${P.since?'started '+new Date(P.since).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'starts with the first watcher run'}. ${P.open||0} open copies; results appear as the wallets close trades.`;
