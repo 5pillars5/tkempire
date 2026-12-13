@@ -41,6 +41,8 @@ async function board(now,io={}){
 module.exports=async function smartMoney(req,res){
   if(req.method!=='GET'){res.setHeader('Allow','GET');return send(res,405,{status:'method_not_allowed',source:SOURCE});}
   try{
+    const q=new URL(req.url||'/api/smart-money','http://local').searchParams;
+    if(q.has('wallet'))return require('../lib/smart-money-wallet-v2.js').route(req,res,q,module.exports._walletIO||{});
     const b=await board(Date.now(),module.exports._io||{});
     if(b?.notStarted)return send(res,503,{status:'not_started',source:SOURCE});
     if(!b)return send(res,502,{status:'unavailable',source:SOURCE});
