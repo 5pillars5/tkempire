@@ -30,7 +30,7 @@
  }
  function init(root){
    if(ranking)return;
-   ranking=el('details',null,'wv2-ranking');rankStatus=el('p');rankRows=el('ol');
+   ranking=el('details',null,'wv2-ranking');rankStatus=el('p',null,'wv2-rank-status');rankStatus.setAttribute('aria-live','polite');rankRows=el('ol');
    scan=el('button','Inspect next wallet');scan.type='button';
    ranking.append(el('summary','Verified fill profitability ranking'),el('p','Common 30-day window; native USDC perpetual fill P&L minus signed trading fees. Excludes funding, spot, unrealized gains and transfers. Only reconciled, coverage-qualified wallets are ranked. Not account ROI.'),rankStatus,scan,rankRows);
    root.before(ranking);
@@ -104,7 +104,7 @@
    const root=document.getElementById('smWallets');if(!root||!Array.isArray(d.wallets))return;
    init(root);
    const at=Date.parse(d.watchlist_at);
-   if(!Number.isFinite(at)||at>Date.now()+60000||Date.now()-at>48*3600000){unavailable();return;}
+   if(!Number.isFinite(at)||at>Date.now()+60000||Date.now()-at>48*3600000){unavailable();const meta=document.getElementById('smMeta');if(meta)set(meta,'Wallet rankings stale. Last snapshot only.');return;}
    stale=false;scan.disabled=busy;
    active=new Set(d.wallets.filter(w=>C.ADDRESS.test(w.address||'')).map(w=>w.address));
    for(const w of d.wallets){
