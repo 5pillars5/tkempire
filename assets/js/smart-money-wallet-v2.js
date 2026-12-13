@@ -12,8 +12,14 @@
  function source(a){const n=el('a','Original wallet on Hyperliquid ↗');n.href='https://app.hyperliquid.xyz/explorer/address/'+a;n.target='_blank';n.rel='noopener noreferrer';return n;}
  async function get(a,view,extra={}){
    const q=new URLSearchParams({wallet:a,view,asof:String(asof),...extra});
-   const r=await fetch('/api/smart-money?'+q,{cache:'no-store',signal:AbortSignal.timeout(35000)});
-   if(!r.ok)throw Error(r.status===429?'Shared request budget busy; retry shortly':'HTTP '+r.status);const d=await r.json();
+   let r,d;
+   for(let attempt=0;attempt<=4;attempt++){
+     r=await fetch('/api/smart-money?'+q,{cache:'no-store',signal:AbortSignal.timeout(35000)});
+     d=await r.json();
+     if(r.status!==429||!['VISITOR_REQUEST_LIMIT','VISITOR_UPSTREAM_BUDGET'].includes(d.reason)||attempt===4||Date.now()-asof>=3540000)break;
+     await new Promise(resolve=>setTimeout(resolve,15000));
+   }
+   if(!r.ok)throw Error(r.status===429?'Shared request budget busy; retry shortly':'HTTP '+r.status);
    if(d.status!=='ok'||d.source!=='HYPERLIQUID_PUBLIC_WALLET_EVIDENCE_V2')throw Error('source');
    return d;
  }

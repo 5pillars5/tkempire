@@ -111,3 +111,52 @@ test('REST configuration and errors fail closed; injected REST transport execute
  assert.equal(calls,1);assert.equal(await charged(),21);
  await rejected(info({type:'order'},1000),'UNAPPROVED_INFO_TYPE');
 });
+
+test('per-visitor admission is atomic, rejected traffic does not consume the shared allowance',async()=>{
+ const {VISITOR_REQUEST_LIMIT}=require('../lib/smart-money-wallet-budget.js');
+ const spam=await Promise.allSettled(Array.from({length:40},()=>client().admit('visitor-a')));
+ assert.equal(spam.filter(x=>x.status==='fulfilled').length,VISITOR_REQUEST_LIMIT);
+ assert.ok(spam.filter(x=>x.status==='rejected').every(x=>x.reason.code==='VISITOR_REQUEST_LIMIT'));
+ await client().admit('visitor-b');
+ assert.equal(await redis(['ZCARD',admission]),VISITOR_REQUEST_LIMIT+1);
+});
+test('per-visitor rolling upstream weight leaves capacity for another visitor; refunds and cache hits shared',async()=>{
+ const {VISITOR_WEIGHT_LIMIT}=require('../lib/smart-money-wallet-budget.js');
+ const read=(key,weight,visitor,actual)=>client().read(key,weight,60000,async()=>({key}),actual,visitor);
+ await read(['a'],120,'a');
+ await rejected(read(['b'],120,'a'),'VISITOR_UPSTREAM_BUDGET');
+ await read(['b'],120,'b');assert.equal(await charged(),240);
+ assert.deepEqual(await client().read(['a'],120,60000,async()=>assert.fail('cache miss'),undefined,'b'),{key:['a']});
+ assert.equal(await charged(),240);
+ await read(['refund'],40,'a',()=>20);
+ assert.equal(await charged(),260);
+ await rejected(read(['overflow'],41,'a'),'VISITOR_UPSTREAM_BUDGET');
+ assert.equal(VISITOR_WEIGHT_LIMIT,180);
+});
+test('visitor identity ignores spoofable forwarding chain and groups IPv6 /64; missing identity fails closed',()=>{
+ const {visitorFromRequest}=require('../lib/smart-money-wallet-budget.js'),env={VERCEL:'1',WALLET_V2_VISITOR_KEY:'x'.repeat(32)};
+ const req=(ip,spoof='')=>({headers:{'x-vercel-forwarded-for':ip,'x-forwarded-for':spoof}});
+ assert.equal(visitorFromRequest(req('192.0.2.1','203.0.113.2'),env),visitorFromRequest(req('192.0.2.1'),env));
+ assert.equal(visitorFromRequest(req('192.0.2.1'),env),visitorFromRequest(req('::ffff:192.0.2.1'),env));
+ assert.equal(visitorFromRequest(req('2001:db8:1:2::1'),env),visitorFromRequest(req('2001:db8:1:2::2'),env));
+ assert.notEqual(visitorFromRequest(req('2001:db8:1:2::1'),env),visitorFromRequest(req('2001:db8:1:3::1'),env));
+ assert.throws(()=>visitorFromRequest(req('192.0.2.1, 192.0.2.2'),env),e=>e.code==='VISITOR_ID_UNAVAILABLE');
+ assert.throws(()=>visitorFromRequest(req('192.0.2.1'),{}),e=>e.code==='VISITOR_ID_UNAVAILABLE');
+});
+test('disposable Redis capacity samples: raw cache payload and allocator overhead',async()=>{
+ // Payloads model small and saturated fill pages; actual production distributions are separate.
+ const {MAX_BYTES}=require('../lib/smart-money-wallet-budget.js');
+ const measurements=[];
+ for(const bytes of [25000,500000,MAX_BYTES-100]){
+  const value='x'.repeat(bytes-2),key=['capacity',bytes],cacheKey='empire:{wallet-v2}:cache:'+id(key);
+  const serialized=JSON.stringify(value);
+  // stdin avoids the OS command argument size limit for saturated pages.
+  const cli=spawn('redis-cli',['-s',socket,'-x','SET',cacheKey],{stdio:['pipe','pipe','pipe']});
+  const exit=new Promise((resolve,reject)=>{cli.on('error',reject);cli.on('close',resolve);});cli.stdin.end(serialized);assert.equal(await exit,0);
+  assert.equal(await redis(['PEXPIRE',cacheKey,600000]),1);
+  const memory=await redis(['MEMORY','USAGE',cacheKey,'SAMPLES','0']);
+  const stored=await redis(['STRLEN',cacheKey]);assert.equal(stored,bytes);assert.ok(memory>=stored);
+  measurements.push({payload_bytes:stored,redis_key_memory_bytes:memory,ratio:memory/stored,ttl_ms:await redis(['PTTL',cacheKey])});
+ }
+ console.log('WALLET_REDIS_CAPACITY='+JSON.stringify({synthetic:true,measurements,redis_memory:await redis(['INFO','memory'])}));
+});
