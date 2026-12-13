@@ -101,10 +101,13 @@
       // An unsaturated recent-fill response is the full available account history.
       // Reject extra, unanchored rows when this endpoint can enumerate all fills.
       (anchorCount===ANCHOR_CAP||u.rows.length===anchors.length);
-    const earliest=u.rows[0]?.time??null,retentionLimited=u.rows.length>=RETAINED;
-    // Full [0, asof] scan below the retention cap can cover the entire window,
-    // even when the recent-fill anchor is saturated. Saturation at 10k still
-    // requires evidence preceding the window.
+    const earliest=u.rows[0]?.time??null;
+    // The recent-fill endpoint is sampled after the rounded asof. Its raw
+    // count includes newer fills omitted from anchor_rows. Those fills still
+    // consume the venue's retained-history capacity. Count the known newer
+    // fills before deciding whether coverage requires a pre-window anchor.
+    const newerCount=anchorOK?anchorCount-anchors.length:0;
+    const retentionLimited=u.rows.length+newerCount>=RETAINED;
     const coverage=history.complete===true&&u.conflicts===0&&anchorOK&&
       (!retentionLimited||(earliest!==null&&earliest<start));
     const all=unique([...u.rows,...anchors]);

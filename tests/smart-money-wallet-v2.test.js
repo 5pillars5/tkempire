@@ -69,3 +69,12 @@ test('public route refuses unavailable budget, stale watchlist and arbitrary int
  r=await req(q+'&view=meta',{budget:good});assert.equal(r.code,400);
  assert.equal(calls,0);
 });
+
+// A rounded cutoff does not give post-cutoff fills a separate retention quota.
+test('retention cap includes newer anchor fills excluded by rounded asof',()=>{
+ const r=Array.from({length:9999},(_,i)=>fill(i+1,i%2===0?{time:T-20000+i,sz:'1'}:{time:T-20000+i,side:'A',dir:'Close Long',px:'110',sz:'1',startPosition:'1',closedPnl:'10'}));
+ const m=meta(r.slice(-1999),{anchor_raw_count:2000});
+ const a=analyze(r,m);assert.equal(a.anchor_ok,true);assert.equal(a.retention_limited,true);assert.equal(a.coverage,false);assert.equal(a.eligible,false);assert.equal(a.totals.net,null);
+ assert.deepEqual(C.rank([{address:A,analysis:a}],T),[]);
+ const pre=r.slice();pre[0]={...pre[0],time:T-31*C.DAY};assert.equal(analyze(pre,m).coverage,true);
+});

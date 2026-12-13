@@ -96,7 +96,13 @@
        pause:n=>new Promise(r=>setTimeout(r,Math.ceil((20+Math.ceil(n/20))/15)*1000))
      });
      const p={address:c.address,meta:m,history,analysis:C.analyze(history,m,asof)};
-     results.set(c.address,p);paint(c,p);updateRank();
+     paint(c,p);
+     if(history.reason==='UPSTREAM_UNAVAILABLE'){
+       c.body.append(el('p','Fill evidence temporarily unavailable. Partial inspection is not ranked.'));
+       const retry=el('button','Retry');retry.type='button';retry.onclick=()=>load(c);c.body.append(retry);
+       updateRank();return;
+     }
+     results.set(c.address,p);updateRank();
    }).catch(()=>{c.body.replaceChildren(source(c.address),el('p','Evidence unavailable. Not ranked.'));const retry=el('button','Retry');retry.type='button';retry.onclick=()=>load(c);c.body.append(retry);}).finally(()=>{c.pending=null;});
    queue=c.pending;return c.pending;
  }

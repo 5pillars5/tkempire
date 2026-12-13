@@ -20,7 +20,7 @@ async function main(){
  const evidence={width,started_at:new Date().toISOString(),checks:[],board_responses:[]};let ctx;
  try{
   ctx=await browser.newContext({viewport:{width,height:width>500?850:Math.round(width*2.05)},deviceScaleFactor:width>500?1:3,isMobile:width<=430,hasTouch:width<=430,serviceWorkers:'block'});
-  let board=0,profile=0,fillRequests=0,nav=0;const pg=await ctx.newPage();
+  let board=0,profile=0,fillRequests=0,nav=0,suspectFillRequests=0;const pg=await ctx.newPage();
   pg.on('framenavigated',f=>{if(f===pg.mainFrame())nav++;});
   pg.on('response',r=>{const u=new URL(r.url());if(u.origin===srv.origin&&u.pathname==='/api/smart-money'&&!u.searchParams.has('wallet'))evidence.board_responses.push({status:r.status(),at:Date.now()});});
   await ctx.route('**/*',async route=>{
@@ -43,7 +43,8 @@ async function main(){
        investigation:address===A?null:{note:'Unexplained',portfolio:{},non_funding_ledger:{count:0,types:[],incomplete:false},funding_count:0,spot_balances:[]}};
      }else{
       fillRequests++;const start=Number(u.searchParams.get('start')),end=Number(u.searchParams.get('end')),rr=address===A?rows.filter(r=>r.time>=start&&r.time<=end):[];
-      body={status:'ok',source,start,end,rows:rr,raw_count:rr.length,invalid:0};
+      if(address===B&&++suspectFillRequests===1){status=503;body={status:'unavailable',source};}
+      else body={status:'ok',source,start,end,rows:rr,raw_count:rr.length,invalid:0};
      }
     }
     return route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
@@ -122,7 +123,14 @@ async function main(){
   for(const s of [...evidence.samples,...evidence.transitions]){assert.ok(s.open&&s.connected&&s.same&&s.focus&&!s.overflow,'reader continuity at '+s.t);assert.equal(s.filter,'SHORT');assert.ok(Math.abs(s.anchor-baseline.anchor)<=2,'sample reader anchor at '+s.t);assert.ok(Math.abs(s.bodyScroll-baseline.bodyScroll)<=2,'sample nested scroll at '+s.t);}
   assert.equal(await card.getAttribute('data-stale'),null,'stale indicator clears on recovery');
   // Exercise the second card only after the stability window, so user-induced layout changes do not contaminate it.
-  await suspect.locator('summary').click();await suspect.getByText('Zero-volume profit investigation',{exact:true}).waitFor({timeout:30000});
+  await suspect.locator('summary').click();
+  const retry=suspect.getByRole('button',{name:'Retry',exact:true});await retry.waitFor({timeout:30000});
+  assert.match(await suspect.innerText(),/Partial inspection is not ranked/);
+  assert.match(await rank.innerText(),/1\/2 inspected · 1 qualified/);
+  assert.equal(suspectFillRequests,1);
+  await retry.click();await suspect.getByText('Zero-volume profit investigation',{exact:true}).waitFor({timeout:30000});
+  await retry.waitFor({state:'detached',timeout:30000});
+  assert.equal(suspectFillRequests,2);assert.equal(nav,1,'retry must not reload page');
   assert.match(await suspect.innerText(),/ZERO VOLUME POSITIVE LEADERBOARD/);
   assert.match(await rank.innerText(),/2\/2 inspected · 1 qualified/);
   evidence.elapsed_ms=Date.now()-T;assert.ok(evidence.elapsed_ms>=119000,'real two-minute observation required');evidence.pass=true;console.log(JSON.stringify({width,pass:true,elapsed_ms:evidence.elapsed_ms,baseline:evidence.baseline,checks:evidence.checks,board_responses:evidence.board_responses,sample_count:evidence.samples.length,transitions:evidence.transitions,max_anchor_shift:Math.max(...[...evidence.samples,...evidence.transitions].map(s=>Math.abs(s.anchor-baseline.anchor)))}));
