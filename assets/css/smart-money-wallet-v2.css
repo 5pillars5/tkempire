@@ -14,3 +14,12 @@
 .wv2-body button,.wv2-body select,.wv2-ranking button{max-width:100%;min-height:40px;border:1px solid var(--ln);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink);font:inherit;margin:4px 0;white-space:normal}
 .wv2-body button[hidden]{display:none}
 .wv2-body button:focus-visible,.wv2-ranking button:focus-visible,.wv2-card summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* Reserve the same geometry in live, stale and recovery states. */
+#smart .hd{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+#smMeta{display:block;min-height:4.2em;line-height:1.4}
+#smart .smW{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+.wv2-card summary>span{height:2.8em;overflow:auto}
+.wv2-ranking>p:nth-of-type(2){height:4.2em;line-height:1.4;overflow:auto}
+.wv2-ranking ol{height:6em;overflow:auto}
+.wv2-card[data-stale="true"] summary{opacity:.75}
