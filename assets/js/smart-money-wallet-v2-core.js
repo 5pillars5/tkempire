@@ -4,7 +4,7 @@
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.EmpireWalletEvidence=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
-  const DAY=86400000,CAP=500,RETAINED=10000,ADDRESS=/^0x[0-9a-f]{40}$/,COIN=/^[A-Za-z0-9@#_.:/-]{1,80}$/;
+  const DAY=86400000,CAP=500,ANCHOR_CAP=2000,RETAINED=10000,ADDRESS=/^0x[0-9a-f]{40}$/,COIN=/^[A-Za-z0-9@#_.:/-]{1,80}$/;
   const coin=v=>typeof v==='string'&&COIN.test(v);
   function number(v){
     if(typeof v==='string'&&!/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(v))return null;
@@ -62,10 +62,17 @@
     const start=asof-30*DAY,book=new Map(),details=[],tokens=new Map(),groups=new Map();
     const u=unique(history.rows||[]),anchors=Array.isArray(meta.anchor_rows)?meta.anchor_rows:[];
     const observed=new Map(u.rows.map(r=>[key(r),JSON.stringify(r)]));
-    const anchorOK=meta.anchor_valid===true&&anchors.every(r=>observed.get(key(r))===JSON.stringify(r));
+    const anchorUnique=unique(anchors),anchorCount=meta.anchor_raw_count;
+    const anchorOK=meta.anchor_valid===true&&Array.isArray(meta.anchor_rows)&&
+      Number.isInteger(anchorCount)&&anchorCount>=0&&anchorCount<=ANCHOR_CAP&&
+      anchors.length<=anchorCount&&anchorUnique.conflicts===0&&anchorUnique.rows.length===anchors.length&&
+      anchors.every(r=>r.time<=asof&&observed.get(key(r))===JSON.stringify(r))&&
+      // An unsaturated recent-fill response is the full available account history.
+      // Reject extra, unanchored rows when this endpoint can enumerate all fills.
+      (anchorCount===ANCHOR_CAP||u.rows.length===anchors.length);
     const earliest=u.rows[0]?.time??null,retentionLimited=u.rows.length>=RETAINED;
     const coverage=history.complete===true&&u.conflicts===0&&anchorOK&&
-      ((!retentionLimited&&Number.isInteger(meta.anchor_raw_count)&&meta.anchor_raw_count<CAP)||
+      ((!retentionLimited&&Number.isInteger(meta.anchor_raw_count)&&meta.anchor_raw_count<ANCHOR_CAP)||
       (earliest!==null&&earliest<start));
     const all=unique([...u.rows,...anchors]);
     const totals={fills:0,closed_fills:0,verified_closed_fills:0,usdc_fees:0,net:null};
@@ -123,5 +130,5 @@
   }
   const rank=(profiles,asof)=>profiles.filter(p=>p.analysis?.eligible&&p.analysis.asof===asof&&Number.isFinite(p.analysis.totals.net))
     .sort((a,b)=>b.analysis.totals.net-a.analysis.totals.net||a.address.localeCompare(b.address));
-  return {DAY,CAP,RETAINED,ADDRESS,COIN,coin,number,fill,key,unique,collect,analyze,rank};
+  return {DAY,CAP,ANCHOR_CAP,RETAINED,ADDRESS,COIN,coin,number,fill,key,unique,collect,analyze,rank};
 });
