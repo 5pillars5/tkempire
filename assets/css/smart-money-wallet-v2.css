@@ -1,0 +1,16 @@
+.wv2-card,.wv2-ranking{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.wv2-card summary,.wv2-ranking summary{cursor:pointer;list-style-position:inside}
+.wv2-card summary>strong,.wv2-card summary>span{display:block;margin:4px 0}
+.wv2-card summary>span{font-size:12px;line-height:1.4}
+.wv2-card summary>span:last-child{min-height:2.8em}
+.wv2-suspect{border-color:#d6a64b}
+.wv2-body{border-top:1px solid var(--ln);margin-top:10px;padding-top:10px;max-height:65vh;overflow:auto;overscroll-behavior:contain}
+.wv2-body h4{margin:14px 0 6px;font-size:14px}
+.wv2-line{margin:3px 0;font-size:12px;line-height:1.4}
+.wv2-fill{padding:8px 0;border-bottom:1px solid var(--ln)}
+.wv2-ranking{margin:8px 0 12px;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;font-size:13px}
+.wv2-ranking ol{max-height:220px;overflow:auto;padding-left:22px}
+.wv2-body a{text-decoration:underline!important}
+.wv2-body button,.wv2-body select,.wv2-ranking button{max-width:100%;min-height:40px;border:1px solid var(--ln);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink);font:inherit;margin:4px 0;white-space:normal}
+.wv2-body button[hidden]{display:none}
+.wv2-body button:focus-visible,.wv2-ranking button:focus-visible,.wv2-card summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
