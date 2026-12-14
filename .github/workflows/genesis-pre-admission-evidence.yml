@@ -1,0 +1,17 @@
+name: Genesis pre-admission learning evidence qualification
+on:
+  pull_request:
+    paths:
+      - 'research/genesis_learning_v2/**'
+      - '.github/workflows/genesis-pre-admission-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  offline-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: /usr/bin/time -v python3 -B -m unittest discover -s research/genesis_learning_v2 -p 'test_*.py' -v
