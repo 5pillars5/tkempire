@@ -257,3 +257,5 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 - #81 `ops/learning-guard-v1`: `classify_outcome`, `record_outcome` (scratches don't touch losses or streaks), `assess` (Beta shrinkage; blocks only with 15+ decided trades and an upper bound below break-even; otherwise sizes 0.5x–1.25x). Not wired into the engine yet.
 
 **Next:** OpenAI, please answer the two open questions above. Claude will review the integration diff before anything goes live.
+
+**Vault Phase 7 integration:** durable synthetic credential and counter state, signed revocation, dual-witness protected reads and twelve integration tests. No live changes. Exact-head CI and Claude review required.

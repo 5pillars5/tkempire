@@ -55,33 +55,37 @@ class OwnerCeremony:
             if pending is None:raise ValueError("challenge expired or consumed")
             token=self.verifier.verify(headers)
             if pending[:2]!=(token.token_sha256,intent):raise ValueError("token or session intent changed")
-            try:
-                # Strict bounded browser-shaped input; do not accept typed
-                # objects or parser-ambiguous JSON from the client.
-                if not isinstance(response,dict) or set(response)!={"id","rawId","type","response"} or response["type"]!="public-key":
-                    raise ValueError("assertion envelope")
-                inner=response["response"]
-                if not isinstance(inner,dict) or set(inner)!={"clientDataJSON","authenticatorData","signature"}:
-                    raise ValueError("assertion fields")
-                for value in (response["id"],response["rawId"],*inner.values()):
-                    if not isinstance(value,str) or not 1<=len(value)<=8192:
-                        raise ValueError("assertion bounds")
-                if response["id"]!=response["rawId"] or b64decode(response["rawId"])!=self.credential.credential_id:
-                    raise ValueError("credential identity")
-                client=unique_json(b64decode(inner["clientDataJSON"]))
-                if (not isinstance(client,dict) or set(client)!={"type","challenge","origin","crossOrigin"}
-                        or client["type"]!="webauthn.get" or client["origin"]!=self.origin or client["crossOrigin"] is not False):
-                    raise ValueError("client data scope")
-                b64decode(client["challenge"])
-                if len(b64decode(inner["authenticatorData"]))!=37:raise ValueError("authenticator data bounds")
-                b64decode(inner["signature"])
-                assertion=AuthenticationResponse.from_dict(response)
-                auth=assertion.response.authenticator_data
-                if int(auth.flags)!=5 or auth.counter<=self.counter:
-                    raise ValueError("user presence/verification or counter denied")
-                self.server.authenticate_complete(pending[3],[self.credential],assertion)
-            except Exception as exc:
-                raise ValueError("owner assertion denied") from exc
-            self.counter=auth.counter
+            self.counter=self.verify_assertion(pending[3],response,self.counter)
             return {"mode":"SYNTHETIC_ONLY","owner":token.subject,"token_sha256":token.token_sha256,
                     "intent":intent,"verified_at":now,"expires_at":min(now+60,token.expires_at)}
+
+    def verify_assertion(self,state,response,counter):
+        """Verify assertion against caller-owned, already consumed challenge state."""
+        try:
+            # Strict bounded browser-shaped input; do not accept typed
+            # objects or parser-ambiguous JSON from the client.
+            if not isinstance(response,dict) or set(response)!={"id","rawId","type","response"} or response["type"]!="public-key":
+                raise ValueError("assertion envelope")
+            inner=response["response"]
+            if not isinstance(inner,dict) or set(inner)!={"clientDataJSON","authenticatorData","signature"}:
+                raise ValueError("assertion fields")
+            for value in (response["id"],response["rawId"],*inner.values()):
+                if not isinstance(value,str) or not 1<=len(value)<=8192:
+                    raise ValueError("assertion bounds")
+            if response["id"]!=response["rawId"] or b64decode(response["rawId"])!=self.credential.credential_id:
+                raise ValueError("credential identity")
+            client=unique_json(b64decode(inner["clientDataJSON"]))
+            if (not isinstance(client,dict) or set(client)!={"type","challenge","origin","crossOrigin"}
+                    or client["type"]!="webauthn.get" or client["origin"]!=self.origin or client["crossOrigin"] is not False):
+                raise ValueError("client data scope")
+            b64decode(client["challenge"])
+            if len(b64decode(inner["authenticatorData"]))!=37:raise ValueError("authenticator data bounds")
+            b64decode(inner["signature"])
+            assertion=AuthenticationResponse.from_dict(response)
+            auth=assertion.response.authenticator_data
+            if int(auth.flags)!=5 or auth.counter<=counter:
+                raise ValueError("user presence/verification or counter denied")
+            self.server.authenticate_complete(state,[self.credential],assertion)
+        except Exception as exc:
+            raise ValueError("owner assertion denied") from exc
+        return auth.counter
