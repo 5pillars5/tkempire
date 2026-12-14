@@ -85,12 +85,17 @@ def validate(receipt,now):
 def verify_generation(data,read_receipt):
     """Reconstruct canonical synthetic projection from exact receipt bytes."""
     obj=strict_json(data)
-    if (not isinstance(obj,dict) or set(obj)!={"mode","generated_at","sources","publication","execution"}
+    fields={"mode","generated_at","sources","publication","execution"}
+    if (not isinstance(obj,dict) or set(obj) not in (fields,fields|{"run_journal"})
             or obj["mode"]!="SYNTHETIC_ONLY" or obj["publication"]!="DISABLED" or obj["execution"]!="DISABLED"
             or not isinstance(obj["sources"],dict) or set(obj["sources"])!=set(SOURCES)
             or canonical(obj)!=data):
         raise ValueError("generation schema")
     generated=timestamp(obj["generated_at"])
+    expected=None
+    if "run_journal" in obj:
+        from phase6_fixtures import verify_run
+        expected=verify_run(obj["run_journal"],generated)
     for source,entry in obj["sources"].items():
         if (not isinstance(entry,dict) or set(entry)!={"status","observed_at","receipt_sha256","rows","retained","market_cap","outcomes"}
                 or entry["market_cap"]!="UNKNOWN" or entry["outcomes"]!="UNQUALIFIED"
@@ -99,6 +104,14 @@ def verify_generation(data,read_receipt):
         success=entry["status"] in {"COMPLETE_QUERY","PARTIAL_QUERY"}
         if not success and entry["status"] not in {"ERROR","STALE","MISSING"}:
             raise ValueError("projection status")
+        if expected is not None:
+            good,bad=expected
+            status=good[source]["coverage"] if source in good else bad[source]
+            if entry["status"]!=status:
+                raise ValueError("run coverage mismatch")
+            if source in good and (entry["receipt_sha256"]!=digest(canonical(good[source]))
+                                   or entry["observed_at"]!=good[source]["observed_at"]):
+                raise ValueError("current receipt must bind run journal")
         if entry["receipt_sha256"] is None:
             if success or entry["retained"] or entry["observed_at"] is not None or entry["rows"]!=[]:
                 raise ValueError("projection without receipt")
@@ -264,13 +277,23 @@ class AtomicSpool:
                 "checked_at":now.isoformat().replace("+00:00","Z"),"sources":view,
                 "publication":"DISABLED","execution":"DISABLED"}
 
-    def publish(self,*,receipts,failures,now,before_pointer=None,after_pointer=None):
+    def publish(self,*,receipts,failures,now,before_pointer=None,after_pointer=None,run_journal=None):
         if not isinstance(now,dt.datetime) or now.tzinfo is None or now.utcoffset()!=dt.timedelta(0):
             raise ValueError("UTC clock")
         if not isinstance(receipts,dict) or not isinstance(failures,dict) or set(receipts)&set(failures) or set(receipts)|set(failures)!=set(SOURCES):
             raise ValueError("explicit verdict for each source")
         if any(v not in {"ERROR","STALE","MISSING"} for v in failures.values()):
             raise ValueError("failure class")
+        # Existing Phase 6 callers carry the report in successful receipts.
+        # Complete failures must supply their report explicitly.
+        origins=[r["fixture_origin"] for r in receipts.values() if isinstance(r,dict) and "fixture_origin" in r]
+        if run_journal is None and origins:
+            run_journal=origins[0]
+        if run_journal is not None:
+            from phase6_fixtures import verify_run
+            expected=verify_run(run_journal,now)
+            if canonical(expected)!=canonical([receipts,failures]):
+                raise ValueError("run input does not match journal")
         d=self._open()
         try:
             fcntl.flock(d,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -300,6 +323,11 @@ class AtomicSpool:
                                      "market_cap":"UNKNOWN","outcomes":"UNQUALIFIED"}
             obj={"mode":"SYNTHETIC_ONLY","generated_at":now.isoformat().replace("+00:00","Z"),"sources":sources,
                  "publication":"DISABLED","execution":"DISABLED"}
+            if run_journal is not None:
+                obj["run_journal"]=run_journal
+            elif old is not None and "run_journal" in old:
+                raise ValueError("phase 6 run journal required")
+            verify_generation(canonical(obj),lambda h:self._read(d,"receipt-"+h+".json"))
             h=self._immutable(d,canonical(obj),"generation-")
             temp=self._temp(d,h.encode("ascii"))
             try:

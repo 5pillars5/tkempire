@@ -10,6 +10,22 @@ from private_spool import canonical,digest,sha,strict_json,timestamp
 from signed_archive import Anchor,anchor_from,verify_candidate,verify_current,MAX_BUNDLE,epoch_ok
 from vault import SECTIONS
 
+def require_phase6(raw,*,previous=None,transition=False):
+    """After signed archive verification, at stage, commit and read."""
+    body=strict_json(raw)["body"]
+    gen,receipts=body["generation"],body["receipts"]
+    if "run_journal" not in gen or any("fixture_origin" not in r for r in receipts.values()):
+        raise ValueError("phase 6 journal and receipt provenance required")
+    if transition:
+        for source,e in gen["sources"].items():
+            if e["status"] in {"COMPLETE_QUERY","PARTIAL_QUERY"}:continue
+            prior=None if previous is None else previous["sources"][source]
+            for field in ("observed_at","receipt_sha256","rows"):
+                expected=([] if field=="rows" else None) if prior is None else prior[field]
+                if e[field]!=expected:
+                    raise ValueError("failed source must retain last committed evidence")
+    return gen
+
 class GroupArchive:
     """Separate writer/authority and group-reader paths; exact local UID/GID modes.
 
@@ -84,6 +100,7 @@ class GroupArchive:
     def stage(self,raw,*,previous):
         if os.geteuid()!=self.writer:raise ValueError("writer identity")
         a=verify_candidate(raw,self.public,epoch=self.epoch,previous=previous)
+        require_phase6(raw)
         d=self._open(self.evidence)
         try:
             fcntl.flock(d,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -111,6 +128,12 @@ class GroupArchive:
             raw=self._bundle(candidate)
             if verify_candidate(raw,self.public,epoch=self.epoch,previous=current)!=candidate:
                 raise ValueError("candidate identity")
+            prior=None
+            if current is not None:
+                previous_raw=self._bundle(current)
+                prior=verify_current(previous_raw,self.public,current)
+                require_phase6(previous_raw)
+            require_phase6(raw,previous=prior,transition=True)
             tmp=self._temp(d,canonical(asdict(candidate)))
             try:
                 if before_pointer is not None:before_pointer()
@@ -131,10 +154,7 @@ class GroupArchive:
             a=self._anchor(d)
             raw=self._bundle(a)
             gen=verify_current(raw,self.public,a)
-            # Require actual Phase 6 origins, not an arbitrary legacy fixture.
-            body=strict_json(raw)["body"]
-            if not body["receipts"] or any("fixture_origin" not in r for r in body["receipts"].values()):
-                raise ValueError("phase 6 provenance required")
+            require_phase6(raw)
             return a,gen
         finally:os.close(d)
 

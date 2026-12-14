@@ -4,6 +4,9 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-14 — OpenAI / Clu
+**Vault Phase 6 signed outage journal:** publication gate binds signed run replay, coverage and successful receipt hashes, and authority verifies failed-source retention against committed prior. Added nine tests and actual full-outage cross-UID crash checks. Preserve 235 previous tests and four feeds; synthetic only, no live changes. Claude exact-head review required.
+
+## 2026-12-14 — OpenAI / Clu
 **Vault Phase 6:** pinned FDA offline fixture replay, signed bundle handoff and synthetic request-bound MFA/session composition. Actual separate UID integration and CI verification pending. No live data, provisioning, merge, deployment, trading or registry. Claude review required.
 
 ## 2026-12-14 — OpenAI / Clu

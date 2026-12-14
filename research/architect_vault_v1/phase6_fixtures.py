@@ -91,14 +91,33 @@ def _normalize(report,failures):
                      "observed_at":stamp,"coverage":"PARTIAL_QUERY" if "PARTIAL_QUERY" in states else "COMPLETE_QUERY",
                      "payload":rows,"payload_sha256":digest(canonical(rows)),
                      "fixture_origin":{"commit":FDA_HEAD,"failures":sorted(failures),"report":report}}
-    # The legacy spool can retain all prior receipts on complete failure, but
-    # cannot preserve a NEW full failure-report payload. Deny that case until
-    # a separate signed run journal exists rather than claim evidence completeness.
-    if not out:raise ValueError("all-failure run journal not qualified")
     return out,bad
 
+def make_run(now,failures=()):
+    report=collect_fixture(now,failures)
+    good,bad=_normalize(report,failures)
+    return good,bad,{"commit":FDA_HEAD,"failures":sorted(failures),"report":report}
+
 def make_receipts(now,failures=()):
-    return _normalize(collect_fixture(now,failures),failures)
+    good,bad,_=make_run(now,failures)
+    return good,bad
+
+def verify_run(journal,generated):
+    """Reproduce the entire signed run, even if every source failed."""
+    if not isinstance(journal,dict) or set(journal)!={"commit","failures","report"} or journal["commit"]!=FDA_HEAD:
+        raise ValueError("pinned run journal required")
+    failures=journal["failures"]
+    if (not isinstance(failures,list) or any(not isinstance(x,str) for x in failures)
+            or failures!=sorted(set(failures)) or set(failures)-FAILURES):
+        raise ValueError("run failure classes")
+    report=journal["report"]
+    if not isinstance(report,dict) or timestamp(utc_stamp(report["finished_at"]))!=generated:
+        raise ValueError("journal generation time mismatch")
+    reproduced=collect_fixture(generated,failures)
+    if canonical(reproduced)!=canonical(report):
+        raise ValueError("run journal replay mismatch")
+    return _normalize(reproduced,failures)
+
 
 def verify_origin(receipt):
     origin=receipt["fixture_origin"]

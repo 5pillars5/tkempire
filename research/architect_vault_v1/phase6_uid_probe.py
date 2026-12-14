@@ -32,16 +32,17 @@ def getarchive(root):
 def child(root,op,stamp):
     a=getarchive(root)
     now=dt.datetime.fromtimestamp(stamp,dt.timezone.utc)
-    if op=="stage":
+    if op in ("stage","stage-outage"):
         previous=None
         # Writer receives previous independently from authority, not write access.
         p=root/"previous.json"
         if p.exists():previous=anchor_from(json.loads(p.read_bytes()))
         key=ed25519.Ed25519PrivateKey.from_private_bytes((root/"secret"/"key").read_bytes())
-        spool=AtomicSpool(root/"spool",[root/"repo",root/"web"])
-        r,b=make_receipts(now)
-        spool.publish(receipts=r,failures=b,now=now)
-        raw=sign_snapshot(spool,key,epoch=EPOCH,previous=previous)
+        from phase6_run import sign_run
+        from phase6_fixtures import FAILURES
+        prior_raw=None if previous is None else (root/"evidence"/("bundle-"+previous.bundle_sha256+".json")).read_bytes()
+        raw=sign_run(key,epoch=EPOCH,previous=previous,previous_raw=prior_raw,now=now,
+                     failures=tuple(sorted(FAILURES)) if op=="stage-outage" else ())
         candidate=a.stage(raw,previous=previous)
         print(canonical(asdict(candidate)).decode())
     elif op=="read":
@@ -159,6 +160,23 @@ def main():
         assert b"AUTHENTICATED_READER_PASS" in run("read",t+1,reader)
         # A staged old valid bundle exists, but only the authority anchor selects current.
         assert a.current()[0].sequence==2
+        # Repeat actual process kills with a full outage journal.
+        old=a.current()[1]
+        (root/"previous.json").write_bytes(canonical(asdict(second)))
+        third=anchor_from(strict_json(run("stage-outage",t+2,writer)))
+        (root/"candidate.json").write_bytes(canonical(asdict(third)))
+        run("crash",t+2,expected=-signal.SIGKILL)
+        assert a.current()[0]==second
+        assert b"AUTHENTICATED_READER_PASS" in run("read",t+2,reader)
+        run("crash-after",t+2,expected=-signal.SIGKILL)
+        actual,new=a.current()
+        assert actual==third
+        assert new["run_journal"]["report"]["receipts"]==[]
+        for source,entry in new["sources"].items():
+            assert entry["status"]=="ERROR" and entry["retained"]
+            assert all(entry[k]==old["sources"][source][k] for k in ("observed_at","receipt_sha256","rows"))
+        assert b"AUTHENTICATED_READER_PASS" in run("read",t+2,reader)
+        print("PHASE6_FULL_OUTAGE_REAL_AUTHORITY_KILL_AND_RETENTION_PASS")
         for who,op,expected in ((writer,"commit",1),(reader,"commit",1),(outsider,"read",1)):
             run(op,t+1,who,expected)
         assert not list((root/"web").iterdir()) and not list((root/"repo").iterdir())

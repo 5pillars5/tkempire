@@ -147,3 +147,136 @@ class Phase6Tests(unittest.TestCase):
         receipts,_=make_receipts(dt.datetime.fromtimestamp(self.clock,dt.timezone.utc))
         r=receipts["FDA"];r["fixture_origin"]["report"]["events"][0]["evidence"]["secret"]="forged"
         with self.assertRaises(ValueError):verify_origin(r)
+
+    def _raw(self,a):
+        return (self.evidence/("bundle-"+a.bundle_sha256+".json")).read_bytes()
+
+    def _signed_run(self,previous,failures=()):
+        from phase6_run import sign_run
+        return sign_run(self.sign,epoch=EPOCH,previous=previous,
+                        previous_raw=self._raw(previous) if previous else None,
+                        now=dt.datetime.fromtimestamp(self.clock,dt.timezone.utc),failures=failures)
+
+    def _outage(self,previous):
+        from phase6_fixtures import FAILURES
+        return self._signed_run(previous,tuple(sorted(FAILURES)))
+
+    def _commit_raw(self,raw,previous):
+        a=self.archive.stage(raw,previous=previous)
+        return self.archive.commit(a,previous=previous,bootstrap=previous is None)
+
+    def _malicious_candidate(self,obj):
+        # Correct signature from the writer; bypass writer-side stage validation.
+        from signed_archive import Anchor,DOMAIN
+        from private_spool import digest
+        obj["signature"]=self.sign.sign(DOMAIN+canonical(obj["body"])).hex()
+        raw=canonical(obj);body=obj["body"]
+        a=Anchor(body["epoch"],body["sequence"],digest(raw),body["generation"]["generated_at"])
+        path=self.evidence/("bundle-"+a.bundle_sha256+".json")
+        path.write_bytes(raw);path.chmod(0o640)
+        return a,raw
+
+    def test_all_failure_signed_journal_retains_last_committed(self):
+        old=self.archive.current()[1]
+        self.clock+=61
+        a=self._commit_raw(self._outage(self.first),self.first)
+        new=self.archive.current()[1]
+        self.assertEqual(a.sequence,2)
+        self.assertEqual(new["run_journal"]["report"]["receipts"],[])
+        self.assertEqual(len(new["run_journal"]["report"]["coverage"]),5)
+        self.assertTrue(all(v["status"]=="ERROR" for v in new["run_journal"]["report"]["coverage"].values()))
+        for source,e in new["sources"].items():
+            self.assertEqual(e["status"],"ERROR");self.assertTrue(e["retained"])
+            for field in ("observed_at","receipt_sha256","rows"):
+                self.assertEqual(e[field],old["sources"][source][field])
+        r=self.request("/api/intelligence",cookie=self.login())
+        self.assertEqual(r["status"],"200 OK")
+        self.assertIn(b"retained=true",r["body"])
+        self.assertNotIn(b"run_journal",r["body"])
+        self.assertNotIn(b"error_type",r["body"])
+
+    def test_first_run_total_failure_empty_evidence(self):
+        # A separate synthetic epoch with no previously committed evidence.
+        root=Path(self.tmp.name)
+        ev=root/"new-evidence";ev.mkdir();ev.chmod(0o2750)
+        auth=root/"new-anchor";auth.mkdir();auth.chmod(0o750)
+        archive=GroupArchive(evidence=ev,authority=auth,forbidden_roots=[self.web,self.repo],
+            writer_uid=os.geteuid(),reader_gid=os.getegid(),authority_uid=os.geteuid(),public=self.sign.public_key(),epoch=EPOCH)
+        raw=self._outage(None)
+        a=archive.stage(raw,previous=None);archive.commit(a,previous=None,bootstrap=True)
+        gen=archive.current()[1]
+        self.assertEqual(strict_json(raw)["body"]["receipts"],{})
+        self.assertTrue(all(e["status"]=="ERROR" and e["observed_at"] is None and not e["rows"] and not e["retained"] for e in gen["sources"].values()))
+
+    def test_partial_sec_failure_journals_other_receipt(self):
+        self.clock+=1
+        a=self._commit_raw(self._signed_run(self.first,("SEC_MAP",)),self.first)
+        gen=self.archive.current()[1]
+        raw=gen["run_journal"]["report"]["receipts"]
+        self.assertIn("SEC_0000001234",{r["source"] for r in raw})
+        self.assertNotIn("SEC_MAP",{r["source"] for r in raw})
+        self.assertEqual(gen["sources"]["SEC"]["status"],"ERROR")
+        self.assertTrue(gen["sources"]["SEC"]["retained"])
+
+    def test_signed_legacy_candidate_rejected_before_anchor(self):
+        self.clock+=1
+        obj=strict_json(self._signed_run(self.first))
+        del obj["body"]["generation"]["run_journal"]
+        a,raw=self._malicious_candidate(obj)
+        with self.assertRaises(ValueError):self.archive.stage(raw,previous=self.first)
+        with self.assertRaises(ValueError):self.archive.commit(a,previous=self.first)
+        self.assertEqual(self.archive.current()[0],self.first)
+
+    def test_signed_false_failure_rejected_before_anchor(self):
+        self.clock+=1
+        obj=strict_json(self._signed_run(self.first))
+        e=obj["body"]["generation"]["sources"]["FDA"]
+        e["status"]="ERROR";e["retained"]=True
+        a,_=self._malicious_candidate(obj)
+        with self.assertRaises(ValueError):self.archive.commit(a,previous=self.first)
+        self.assertEqual(self.archive.current()[0],self.first)
+
+    def test_signed_tampered_run_journal_rejected(self):
+        self.clock+=1
+        obj=strict_json(self._outage(self.first))
+        obj["body"]["generation"]["run_journal"]["report"]["coverage"]["FDA"]["error_type"]="invented"
+        a,_=self._malicious_candidate(obj)
+        with self.assertRaises(ValueError):self.archive.commit(a,previous=self.first)
+        self.assertEqual(self.archive.current()[0],self.first)
+
+    def test_signed_drop_retained_receipt_rejected(self):
+        self.clock+=1
+        obj=strict_json(self._outage(self.first))
+        e=obj["body"]["generation"]["sources"]["FDA"]
+        del obj["body"]["receipts"][e["receipt_sha256"]]
+        e.update(observed_at=None,receipt_sha256=None,rows=[],retained=False)
+        a,_=self._malicious_candidate(obj)
+        with self.assertRaisesRegex(ValueError,"retain last committed"):
+            self.archive.commit(a,previous=self.first)
+        self.assertEqual(self.archive.current()[0],self.first)
+
+    def test_signed_uncommitted_retention_rejected(self):
+        self.clock+=1
+        # Stage success, never commit it. Then construct a signed outage
+        # with retained receipts from that uncommitted generation.
+        uncommitted=self.archive.stage(self._signed_run(self.first),previous=self.first)
+        self.clock+=1
+        obj=strict_json(self._outage(uncommitted))
+        body=obj["body"];body["sequence"]=self.first.sequence+1
+        body["previous_sha256"]=self.first.bundle_sha256
+        a,_=self._malicious_candidate(obj)
+        with self.assertRaisesRegex(ValueError,"retain last committed"):
+            self.archive.commit(a,previous=self.first)
+        self.assertEqual(self.archive.current()[0],self.first)
+
+    def test_outage_recovery_preserves_journal_and_refreshes_only_success(self):
+        self.clock+=1
+        failed=self._commit_raw(self._outage(self.first),self.first)
+        old_raw=self._raw(failed)
+        self.clock+=1
+        recovered=self._commit_raw(self._signed_run(failed),failed)
+        gen=self.archive.current()[1]
+        self.assertEqual(recovered.sequence,3)
+        self.assertEqual(self._raw(failed),old_raw)
+        self.assertTrue(all(not e["retained"] and e["status"] in ("COMPLETE_QUERY","PARTIAL_QUERY")
+                            for e in gen["sources"].values()))
