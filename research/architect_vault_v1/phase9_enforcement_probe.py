@@ -181,7 +181,7 @@ def main():
             # Independently test the exact rendered sandbox service directives.
             c=configs["client"];d=root/"client"
             render=make_grant(c,owner,now=stamp,expires=stamp+60,challenge=secrets.token_hex(32),action="render")
-            unit_text=render_unit(c,render,owner,stamp)
+            unit_text=render_unit(c,render,owner.public_key(),stamp)
             require("ExecStart=/bin/false" in unit_text and "[Install]" not in unit_text,"inactive template")
             unitfile=root/"vault-inactive.service";unitfile.write_text(unit_text);unitfile.chmod(0o644)
             run("/usr/bin/systemd-analyze","verify",unitfile,timeout=20)
