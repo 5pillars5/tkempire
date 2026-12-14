@@ -31,10 +31,18 @@ jobs:
           sha256sum "$wheels"/*.whl
           cp "$wheels"/*.whl "$bad/"
           printf tamper >> "$bad/pyjwt-2.15.1-py3-none-any.whl"
-          if "$py" -m pip --isolated download --no-index --find-links "$bad" --no-deps --require-hashes --only-binary=:all: --dest "$reject" -r "$lock" > "$RUNNER_TEMP/vault-hash-negative.log" 2>&1; then
+          expected="$(awk '/^PyJWT==/{sub(/^--hash=sha256:/,"",$2);print $2}' "$lock")"
+          actual="$(sha256sum "$bad/pyjwt-2.15.1-py3-none-any.whl" | cut -d ' ' -f 1)"
+          test "${#expected}" -eq 64
+          test "${#actual}" -eq 64
+          test "$expected" != "$actual"
+          if "$py" -m pip --isolated download --no-cache-dir --no-index --find-links "$bad" --no-deps --require-hashes --only-binary=:all: --dest "$reject" -r "$lock" > "$RUNNER_TEMP/vault-hash-negative.log" 2>&1; then
             echo "TAMPERED_WHEEL_ACCEPTED"; exit 1
           fi
-          grep -qi 'hash' "$RUNNER_TEMP/vault-hash-negative.log"
+          grep -Fq 'THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE' "$RUNNER_TEMP/vault-hash-negative.log"
+          grep -Eq "Expected sha256[[:space:]]+$expected([[:space:]]|$)" "$RUNNER_TEMP/vault-hash-negative.log"
+          grep -Eq "Got[[:space:]]+$actual([[:space:]]|$)" "$RUNNER_TEMP/vault-hash-negative.log"
+          printf 'TAMPERED_WHEEL_REJECTED_EXPECTED_SHA256=%s ACTUAL_SHA256=%s\n' "$expected" "$actual"
           echo "TAMPERED_WHEEL_REJECTED"
           "$py" -m pip --isolated install --no-index --find-links "$wheels" --no-deps --require-hashes --only-binary=:all: -r "$lock"
           echo "HASH_LOCKED_WHEELS_INSTALLED"
