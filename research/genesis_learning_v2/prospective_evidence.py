@@ -6,12 +6,14 @@ Local SQLite durability is not external time/source authentication.
 """
 import base64
 from collections import Counter
+from decimal import localcontext
 import hashlib
 import json
 import os
 from pathlib import Path
 import sqlite3
 import stat
+import tempfile
 
 import decision_outcome_provenance as p
 
@@ -28,6 +30,14 @@ KINDS=("ANCHOR","OPEN","FRAME","CLOSE","GAP")
 PHASES=("ENTRY","EXIT")
 REASONS=("DISCONNECT","QUEUE_OVERFLOW","SOURCE_GAP","CLOCK_UNCERTAIN","RECOVERY")
 FIXTURE_PREFIX="genesis-evidence-fixture-"
+SCHEMA_DDL="""
+CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK(id=1), schema TEXT NOT NULL, plan TEXT NOT NULL, policy TEXT NOT NULL);
+CREATE TABLE events (seq INTEGER PRIMARY KEY, hash TEXT NOT NULL UNIQUE, body BLOB NOT NULL);
+CREATE TRIGGER event_no_update BEFORE UPDATE ON events BEGIN SELECT RAISE(ABORT,'append only'); END;
+CREATE TRIGGER event_no_delete BEFORE DELETE ON events BEGIN SELECT RAISE(ABORT,'append only'); END;
+CREATE TRIGGER meta_no_update BEFORE UPDATE ON meta BEGIN SELECT RAISE(ABORT,'frozen'); END;
+CREATE TRIGGER meta_no_delete BEFORE DELETE ON meta BEGIN SELECT RAISE(ABORT,'frozen'); END;
+"""
 
 def need(ok,code):
     p.need(ok,code)
@@ -62,15 +72,23 @@ def fixture_policy(plan,notional="12"):
 
 def validate_policy(plan,policy):
     need(type(policy) is dict and "minimum_quote_notional" in policy,"POLICY_SCHEMA")
-    need(policy==fixture_policy(plan,policy["minimum_quote_notional"]),"POLICY_DRIFT")
+    need(wire(policy)==wire(fixture_policy(plan,policy["minimum_quote_notional"])),"POLICY_DRIFT")
     return p.digest(policy)
 
 def fixture_path(path,create=False):
     q=Path(path);d=q.parent
     need(q.is_absolute() and q.name=="evidence.sqlite3" and d.name.startswith(FIXTURE_PREFIX),"FIXTURE_PATH_ONLY")
     need(d.resolve(strict=True)==d,"FIXTURE_PARENT_SYMLINK")
+    need(d.parent==Path(tempfile.gettempdir()).resolve(strict=True),"FIXTURE_TEMP_ROOT_ONLY")
     s=d.stat()
     need(stat.S_ISDIR(s.st_mode) and s.st_uid==os.getuid() and s.st_mode&0o077==0,"FIXTURE_PARENT_PERMISSIONS")
+    for suffix in ("-journal","-wal","-shm"):
+        side=Path(str(q)+suffix)
+        if os.path.lexists(side):
+            st=side.lstat()
+            need(not create and suffix=="-journal" and stat.S_ISREG(st.st_mode)
+                 and st.st_nlink==1 and st.st_uid==os.getuid() and st.st_mode&0o077==0
+                 and st.st_size<=MAX_DB+2*1024*1024,"FIXTURE_SIDECAR_UNSAFE")
     if create:
         need(not os.path.lexists(q),"FIXTURE_ALREADY_EXISTS")
     else:
@@ -123,23 +141,17 @@ class Journal:
             page=self.db.execute("PRAGMA page_size").fetchone()[0]
             need(self.db.execute("PRAGMA max_page_count="+str(MAX_DB//page)).fetchone()[0]<=MAX_DB//page,"DB_CAP")
             if create:
-                self.db.executescript("""
-BEGIN IMMEDIATE;
-CREATE TABLE meta (id INTEGER PRIMARY KEY CHECK(id=1), schema TEXT NOT NULL, plan TEXT NOT NULL, policy TEXT NOT NULL);
-CREATE TABLE events (seq INTEGER PRIMARY KEY, hash TEXT NOT NULL UNIQUE, body BLOB NOT NULL);
-CREATE TRIGGER event_no_update BEFORE UPDATE ON events BEGIN SELECT RAISE(ABORT,'append only'); END;
-CREATE TRIGGER event_no_delete BEFORE DELETE ON events BEGIN SELECT RAISE(ABORT,'append only'); END;
-CREATE TRIGGER meta_no_update BEFORE UPDATE ON meta BEGIN SELECT RAISE(ABORT,'frozen'); END;
-CREATE TRIGGER meta_no_delete BEFORE DELETE ON meta BEGIN SELECT RAISE(ABORT,'frozen'); END;
-""")
+                self.db.executescript("BEGIN IMMEDIATE;\n"+SCHEMA_DDL)
                 self.db.execute("INSERT INTO meta VALUES (1,?,?,?)",(VERSION,self.plan_hash,self.policy_hash))
                 self.db.execute("COMMIT")
                 fd=os.open(self.path.parent,os.O_RDONLY|os.O_DIRECTORY)
                 try:os.fsync(fd)
                 finally:os.close(fd)
             need(self.db.execute("PRAGMA quick_check").fetchall()==[("ok",)],"DB_INTEGRITY")
-            need(self.db.execute("SELECT id,schema,plan,policy FROM meta").fetchall()==[(1,VERSION,self.plan_hash,self.policy_hash)],"META_PIN")
+            self._data_version=self.db.execute("PRAGMA data_version").fetchone()[0]
+            self._pending_ack=None
             self.read()
+            self._total_changes=self.db.total_changes
         except BaseException:
             self.db.close()
             raise
@@ -153,7 +165,22 @@ CREATE TRIGGER meta_no_delete BEFORE DELETE ON meta BEGIN SELECT RAISE(ABORT,'fr
     def __exit__(self,*_):
         self.close()
 
+    def _verify_schema(self):
+        actual={sql.strip().rstrip(";") for (sql,) in self.db.execute(
+            "SELECT sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'") if type(sql) is str}
+        expected={line.strip().rstrip(";") for line in SCHEMA_DDL.splitlines() if line.strip()}
+        need(actual==expected,"DB_SCHEMA_DRIFT")
+        need(self.db.execute("SELECT id,schema,plan,policy FROM meta").fetchall()==[(1,VERSION,self.plan_hash,self.policy_hash)],"META_PIN")
+
+    def check_expected(self,expected):
+        p.fields(expected,"schema plan_sha256 policy_sha256 event_count tip_sha256")
+        need(expected["schema"]==VERSION and expected["plan_sha256"]==self.plan_hash
+             and expected["policy_sha256"]==self.policy_hash,"EXPECTED_PIN")
+        need(type(expected["event_count"]) is int and 0<=expected["event_count"]<=MAX_ROWS,"CHECKPOINT_COUNT_TYPE_OR_LIMIT")
+        p.pin(expected["tip_sha256"])
+
     def read(self):
+        self._verify_schema()
         rows=[];previous=p.ZERO
         for seq,h,body in self.db.execute("SELECT seq,hash,body FROM events ORDER BY seq"):
             need(len(rows)<MAX_ROWS and seq==len(rows)+1,"ROW_SEQUENCE_OR_LIMIT")
@@ -175,29 +202,35 @@ CREATE TRIGGER meta_no_delete BEFORE DELETE ON meta BEGIN SELECT RAISE(ABORT,'fr
     def _append(self,kind,c,payload,expected):
         need(kind in (*KINDS,"ACK"),"KIND")
         check_clock(c)
-        p.fields(expected,"schema plan_sha256 policy_sha256 event_count tip_sha256")
-        need(expected["schema"]==VERSION and expected["plan_sha256"]==self.plan_hash
-             and expected["policy_sha256"]==self.policy_hash,"EXPECTED_PIN")
-        p.pin(expected["tip_sha256"])
+        self.check_expected(expected)
         self.db.execute("BEGIN IMMEDIATE")
         try:
+            self._verify_schema()
+            version=self.db.execute("PRAGMA data_version").fetchone()[0]
+            if version!=self._data_version or self.db.total_changes!=self._total_changes:
+                self.read()
             last=self.db.execute("SELECT seq,hash,body FROM events ORDER BY seq DESC LIMIT 1").fetchone()
             n,h=(last[0],last[1]) if last else (0,p.ZERO)
             need(type(expected["event_count"]) is int and (n,h)==(expected["event_count"],expected["tip_sha256"]),"STALE_WRITER_TIP")
             need(n<MAX_ROWS,"ROW_LIMIT")
             if last:
+                need(sha(last[2])==h,"CHAIN_HASH_OR_ENCODING")
                 before=strict_json(last[2],MAX_BODY)
                 clock_after(before["clock"],c,same_epoch=kind=="ACK")
             if kind=="ACK":
                 p.fields(payload,"capture_sha256")
+                need(self._pending_ack==h and h!=p.ZERO,"ACK_NOT_PENDING_IN_PROCESS")
                 need(last is not None and before["kind"] in KINDS and payload["capture_sha256"]==h,"ACK_BINDING")
                 need(c["wall_ms"]-before["clock"]["wall_ms"]<=MAX_ACK_MS,"ACK_TOO_LATE")
             e={"schema":VERSION,"plan_sha256":self.plan_hash,"policy_sha256":self.policy_hash,
                "sequence":n+1,"previous_sha256":h,"kind":kind,"clock":c,"payload":payload}
             body=wire(e);need(len(body)<=MAX_BODY,"BODY_LIMIT")
+            strict_json(body,MAX_BODY)
             new=sha(body)
             self.db.execute("INSERT INTO events VALUES (?,?,?)",(n+1,new,body))
             self.db.execute("COMMIT")
+            self._data_version=version
+            self._total_changes=self.db.total_changes
             return {**expected,"event_count":n+1,"tip_sha256":new}
         except BaseException:
             if self.db.in_transaction:self.db.execute("ROLLBACK")
@@ -211,10 +244,17 @@ CREATE TRIGGER meta_no_delete BEFORE DELETE ON meta BEGIN SELECT RAISE(ABORT,'fr
         lab clocks are synthetic, not trusted time attestations.
         """
         need(kind in KINDS,"CAPTURE_KIND")
+        self.check_expected(expected)
+        need(expected["event_count"]+2<=MAX_ROWS,"CAPTURE_ACK_ROW_BUDGET")
+        need(self._pending_ack is None,"CAPTURE_REENTRANT")
         local=self._append(kind,c,payload,expected)
-        ack=after_commit_clock()
-        final=self._append("ACK",ack,{"capture_sha256":local["tip_sha256"]},local)
-        return local["tip_sha256"],final
+        self._pending_ack=local["tip_sha256"]
+        try:
+            ack=after_commit_clock()
+            final=self._append("ACK",ack,{"capture_sha256":local["tip_sha256"]},local)
+            return local["tip_sha256"],final
+        finally:
+            self._pending_ack=None
 
 def frame_payload(stream,raw):
     p.ident(stream)
@@ -257,6 +297,7 @@ def anchor(event,plan,received):
 def assess(journal,plan,policy,expected):
     """Replay the exact locally supplied checkpoint. No source authenticity claim."""
     need(validate_policy(plan,policy)==journal.policy_hash and p.digest(plan)==journal.plan_hash,"REPLAY_PIN")
+    journal.check_expected(expected)
     rows=journal.read()
     actual={"schema":VERSION,"plan_sha256":journal.plan_hash,"policy_sha256":journal.policy_hash,
             "event_count":len(rows),"tip_sha256":rows[-1][0] if rows else p.ZERO}
@@ -330,10 +371,11 @@ def assess(journal,plan,policy,expected):
                     w["last"]=et
                     if not w["start"]<=et<=w["end"] or not et<=t<=et+MAX_LATENCY_MS:invalid(w,"QUOTE_TIME_OR_LATENCY")
                     size=p.number(policy["minimum_quote_notional"],positive=True)
-                    spread=(a-b)/b*10000
-                    eligible=(spread<=policy["max_spread_bps"] and b*bs>=size and a*az>=size
-                              and ack is not None and ack["wall_ms"]<=w["end"]
-                              and (et>w["start"] if w["phase"]=="ENTRY" else et>=w["start"]))
+                    with localcontext() as ctx:
+                        ctx.prec=80
+                        eligible=((a-b)*10000<=b*policy["max_spread_bps"] and b*bs>=size and a*az>=size
+                                  and ack is not None and ack["wall_ms"]<=w["end"]
+                                  and (et>w["start"] if w["phase"]=="ENTRY" else et>=w["start"]))
                     if eligible and w["candidate"] is None:
                         w["candidate"]={"capture_ref":h,"event_ms":et,"receipt_ms":t,
                             "durable_ack_ms":ack["wall_ms"],"raw_sha256":payload["raw_sha256"]}
