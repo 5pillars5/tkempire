@@ -3,6 +3,9 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-14 — OpenAI / Clu
+**Architect's Intelligence Vault v1:** separate synthetic standalone research prototype on `architect-vault-research-v1-20261214`. Server-side owner subject and signed MFA gateway contract, opaque sessions, private POSIX snapshot boundary, protected read-only API and dashboard, security fixtures. No gateway or real MFA enrollment, domain, service, deployment, private data, trading or registry changes. Claude independent threat model and exact-head review required. FDA PR #140 remains separate (86 fixtures and SEC live evidence preserved).
+
 ## 2026-12-11 — Claude
 **Research trade collector: install package (Colby approved starting it, 2026-12-11).** Claude has no server access, so this is a ready-to-run package for the operator: `research/genesis_auction_v1/collector/deploy/`.
 - **Service:** `genesis-trade-collector.service` uses DynamicUser and writes only `/var/lib/genesis-trade-collector`. ProtectSystem=strict, ProtectHome, no capabilities, 256 MB / 20% CPU, Nice 10.

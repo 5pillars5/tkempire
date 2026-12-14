@@ -1,0 +1,22 @@
+name: Architect Vault isolated research fixtures
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'research/architect_vault_v1/**'
+      - '.github/workflows/architect-vault-research.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact-head standalone security fixtures
+        run: |
+          git rev-parse HEAD
+          python3 -B -m unittest discover -s research/architect_vault_v1 -p 'test_*.py' -v
