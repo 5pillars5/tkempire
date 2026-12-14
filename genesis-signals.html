@@ -143,6 +143,7 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   <div class="statusbar" role="status" aria-live="polite">
     <span id="feed-pill" class="feed-pill">CHECKING SIGNAL FEED</span>
     <span id="last-update">No verified signal snapshot yet</span>
+    <span id="latest-observation">Latest published observation: unavailable</span>
     <span>Auto-refreshes every 30 seconds while this page is open</span>
   </div>
   <div class="statusbar" role="status"><strong id="paper-health-status">Paper position count: checking…</strong><span id="paper-health-time"></span></div>
@@ -160,13 +161,13 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
     <div class="stat"><small>Verified paper positions</small><strong id="paper-count" class="paper">—</strong></div>
   </section>
   <div class="view-tabs" role="group" aria-label="Choose Genesis view">
-    <button id="view-positions" type="button" aria-pressed="true" aria-controls="signals-panel">Open paper positions <span class="count" id="tab-open-count">—</span></button>
+    <button id="view-positions" type="button" aria-pressed="false" aria-controls="signals-panel">Open paper positions <span class="count" id="tab-open-count">—</span></button>
     <button id="view-closed" type="button" hidden aria-pressed="false" aria-controls="signals-panel">Published paper history <span class="count" id="tab-closed-count">—</span></button>
-    <button id="view-signals" type="button" aria-pressed="false" aria-controls="signals-panel">All signal activity <span class="count" id="tab-signal-count">—</span></button>
+    <button id="view-signals" type="button" aria-pressed="true" aria-controls="signals-panel">All signal activity <span class="count" id="tab-signal-count">—</span></button>
   </div>
   <section class="panel" id="signals-panel" aria-labelledby="signals-title">
     <div class="panelhead">
-      <h2 id="signals-title">Verified open paper positions</h2>
+      <h2 id="signals-title">Genesis signal activity</h2>
       <div class="controls">
         <label id="status-label" for="status-filter" hidden>Show</label>
         <select id="status-filter" aria-label="Filter by signal stage" hidden>
@@ -200,21 +201,23 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   'use strict';
   const $=id=>document.getElementById(id);
   const historyRequested=location.hash==="#history";
-  let records=[],closedRows=[],closedReady=false,ready=false,busy=false,view="positions";
+  let records=[],closedRows=[],closedReady=false,ready=false,busy=false,view=location.hash==="#positions"?"positions":"signals";
   let chooseHistory=historyRequested;
   let signalState='checking',historyState='checking';
   const FEED_STATES={
-    checking:['CHECKING SIGNAL FEED',''],
-    publication_disabled:['SIGNALS NOT PUBLISHED',''],
-    stale:['SIGNAL SNAPSHOT STALE',''],
-    unavailable:['SIGNAL FEED UNAVAILABLE','']
+    checking:['CHECKING SIGNAL FEED','Waiting for an approved snapshot.'],
+    publication_disabled:['SIGNALS NOT PUBLISHED','Publication is disabled or the approved source contract is not satisfied.'],
+    stale:['SIGNAL SNAPSHOT STALE','The snapshot is outside its permitted freshness window. No signal cards are shown.'],
+    not_configured:['SIGNAL FEED NOT CONFIGURED','The publication connection is not configured.'],
+    invalid_response:['SIGNAL FEED INVALID','The upstream response did not satisfy the public feed contract.'],
+    unavailable:['SIGNAL FEED UNAVAILABLE','No current approved snapshot could be obtained. This does not mean zero signals.']
   };
   function fresh(value){
     const t=Date.parse(value),a=(typeof tkNow==='function'?tkNow():Date.now())-t;
     return Number.isFinite(t)&&a>=-30000&&a<=120000;
   }
   function rejected(data){
-    return ['publication_disabled','stale'].includes(data?.status)?data.status:'unavailable';
+    return ['publication_disabled','stale','not_configured','invalid_response'].includes(data?.status)?data.status:'unavailable';
   }
   let closedPage=0,closedMore=false,closedRevision='',closedTotal=0,closedExcluded=0,closedBusy=false;
   let quotes=Object.create(null),quoteAt=0,quoteFetchedAt=0,quoteBusy=false;
@@ -531,7 +534,7 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
       if(chooseHistory){view='closed';chooseHistory=false;}
     }catch(error){
       historyState=['publication_disabled','stale'].includes(error.message)?error.message:'unavailable';
-      if(view==='closed'){view='positions';chooseHistory=location.hash==='#history';}
+      if(view==='closed'){view='signals';chooseHistory=location.hash==='#history';}
       closedRows=[];closedReady=false;closedRevision='';closedTotal=0;
       closedExcluded=0;closedPage=0;closedMore=false;
     }finally{
@@ -602,15 +605,20 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
       set('tab-open-count',paper.length);
       set('tab-signal-count',records.length);
       $('feed-pill').className='feed-pill ok';set('feed-pill','VERIFIED PAPER FEED');
-      set('last-update','Source generated '+stamp(data.generated_at));
+      set('last-update','Snapshot generated '+stamp(data.generated_at));
+      const latest=records.reduce((max,row)=>Math.max(max,Date.parse(row.observed_at)), -Infinity);
+      set('latest-observation',Number.isFinite(latest)?
+        'Latest published observation: '+stamp(latest)+' · '+age(latest)+' · not a new trade':
+        'No published observations in this verified snapshot');
       render();
       // Shared independent price poll already covers this signal refresh.
     }catch(error){
-      signalState=['publication_disabled','stale'].includes(error.message)?error.message:'unavailable';
+      signalState=['publication_disabled','stale','not_configured','invalid_response'].includes(error.message)?error.message:'unavailable';
       ready=false;records=[];
       ['all-count','qualified-count','paper-count','mode-label','tab-open-count','tab-signal-count'].forEach(id=>set(id,'—'));
       $('feed-pill').className='feed-pill error';set('feed-pill',FEED_STATES[signalState][0]);
       set('last-update',FEED_STATES[signalState][1]);
+      set('latest-observation','Latest published observation: unavailable');
       render();
     }
   }
@@ -620,10 +628,10 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
     try{await Promise.all([refreshHealth(),refreshSignals(),refreshClosed(),refreshPrices()]);}
     finally{busy=false;$('refresh').disabled=false;}
   }
-  $('view-positions').addEventListener('click',()=>{chooseHistory=false;view='positions';render()});
+  $('view-positions').addEventListener('click',()=>{chooseHistory=false;view='positions';history.replaceState(null,'','#positions');render()});
   $('view-closed').addEventListener('click',()=>{if(!closedReady)return;view='closed';history.replaceState(null,'','#history');render()});
   $('history-load').addEventListener('click',loadMoreClosed);
-  $('view-signals').addEventListener('click',()=>{chooseHistory=false;view='signals';render()});
+  $('view-signals').addEventListener('click',()=>{chooseHistory=false;view='signals';history.replaceState(null,'','#signals');render()});
   $('refresh').addEventListener('click',refresh);
   $('status-filter').addEventListener('change',render);
   $('search').addEventListener('input',render);
