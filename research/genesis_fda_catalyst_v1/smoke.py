@@ -41,6 +41,9 @@ def probe(source, client, out, now=lambda: dt.datetime.now(UTC)):
              "coverage":report["coverage"],"events":len(rows),"receipt_sha256":sha,
              "sources_received":sorted(received),"payload_hashes":[r["payload_sha256"] for r in receipts],
              "window":[start.isoformat(),end.isoformat()],"production":"UNCHANGED","historical_completeness":"NOT_VERIFIED"}
+    if source=="RSS":
+        summary["quarantined_items"] = report["coverage"].get("RSS", {}).get("quarantined_items", 0)
+        summary["coverage_scope"] = "APPROVED_OFFICIAL_LINKS_ONLY"
     if source=="FDA" and receipts:
         summary["provider_last_updated"]=receipts[0]["payload"].get("meta",{}).get("last_updated")
     return summary, valid

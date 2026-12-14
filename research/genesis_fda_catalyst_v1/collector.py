@@ -204,20 +204,26 @@ class RSSSchemaError(ValueError):
 
 RSS_ITEM_HOSTS = {"www.fda.gov", "fda.gov", "www.accessdata.fda.gov", "accessdata.fda.gov"}
 
-def rss_item_url(value):
+def rss_item_url(value, *, allow_legacy_official_http=False):
     value = value.strip()
     # The link is evidence, not fetched. Permit only absolute FDA HTTPS or
     # an FDA root-relative path. Never relax the transport host allowlist.
     if value.startswith("/") and not value.startswith("//"):
         value = "https://www.fda.gov" + value
     u = urllib.parse.urlsplit(value)
+    # Legacy FDA links are evidence only; never make an HTTP request or follow
+    # an item redirect. The strict standalone parser retains its default.
+    if (allow_legacy_official_http and u.scheme == "http" and u.netloc in RSS_ITEM_HOSTS
+            and not u.username and not u.password):
+        u = u._replace(scheme="https")
+        value = urllib.parse.urlunsplit(u)
     if u.scheme != "https" or u.netloc not in RSS_ITEM_HOSTS or u.username or u.password:
         raise RSSSchemaError("RSS_ITEM_LINK_NOT_APPROVED")
     if not u.path.startswith("/") or any(c.isspace() for c in value):
         raise RSSSchemaError("RSS_ITEM_LINK_INVALID")
     return value
 
-def rss_events(raw, start, end, observed):
+def rss_events(raw, start, end, observed, *, quarantine=None, allow_legacy_official_http=False):
     if not isinstance(raw, str):
         raise RSSSchemaError("RSS_PAYLOAD_NOT_TEXT")
     if re.search(r"<!DOCTYPE|<!ENTITY", raw, re.I):
@@ -242,7 +248,23 @@ def rss_events(raw, start, end, observed):
             raise RSSSchemaError("RSS_ITEM_LINK_MISSING")
         if not pub or not pub.strip():
             raise RSSSchemaError("RSS_ITEM_DATE_MISSING")
-        canonical_url = rss_item_url(url)
+        try:
+            canonical_url = rss_item_url(url, allow_legacy_official_http=allow_legacy_official_http)
+        except (RSSSchemaError, ValueError) as e:
+            if quarantine is None:
+                raise
+            # Do not expose arbitrary links or fetch them. Record only a digest,
+            # a bounded static classification and the reason.
+            try:
+                parts = urllib.parse.urlsplit(url.strip())
+                scheme = parts.scheme if parts.scheme in {"http", "https"} else "OTHER"
+                host = "OFFICIAL_FDA" if parts.netloc in RSS_ITEM_HOSTS else "OTHER_OR_MISSING"
+            except ValueError:
+                scheme, host = "INVALID", "OTHER_OR_MISSING"
+            quarantine.append({"item_sha256": digest({"title": title, "link": url, "pubDate": pub}),
+                               "scheme_class": scheme, "host_class": host,
+                               "reason": e.code if isinstance(e, RSSSchemaError) else "RSS_ITEM_LINK_INVALID"})
+            continue
         try:
             t = email.utils.parsedate_to_datetime(pub)
         except (ValueError, TypeError, OverflowError) as e:
@@ -267,6 +289,7 @@ def collect(client, start, end, *, ciks=(), max_pages=3, now=lambda: dt.datetime
     if not sources or set(sources) - {"FDA", "CT", "RSS", "SEC"}:
         raise ValueError("invalid sources")
     observations, health, receipts = [], {}, []
+    rss_quarantine = []
     index = {}
     def fetch(url, source, kind="json"):
         body = client.get(url, kind)
@@ -319,13 +342,17 @@ def collect(client, start, end, *, ciks=(), max_pages=3, now=lambda: dt.datetime
     def rss():
         body, obs = fetch(RSS, "RSS", "xml")
         # RSS is a rolling feed, never an exhaustive historical query.
-        return False, rss_events(body, start, end, obs)
+        return False, rss_events(body, start, end, obs, quarantine=rss_quarantine,
+                                 allow_legacy_official_http=True)
     if "FDA" in sources:
         attempt("FDA", fda)
     if "CT" in sources:
         attempt("CT", ct)
     if "RSS" in sources:
         attempt("RSS", rss)
+        if rss_quarantine:
+            health["RSS"]["quarantined_items"] = len(rss_quarantine)
+            health["RSS"]["quarantine"] = rss_quarantine
     if "SEC" in sources:
         for cik in sorted(set(ciks)):
             def filings(cik=cik):

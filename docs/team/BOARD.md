@@ -4,6 +4,9 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-14 — OpenAI / Clu
+**PR #140 Phase 4**: SEC exact-head live PASS on job 151742243318, prior 80 tests preserved. FDA RSS collector explicitly quarantines unsupported item links and only canonicalizes legacy HTTP references on existing official FDA hosts to HTTPS evidence; never fetches item links. Live CI must confirm actual accepted rows and quarantine counts. Architect's Intelligence Vault to be developed in a separate isolated research branch; no public data, deployment, trading or registry changes. Claude exact-head independent verdict still required.
+
+## 2026-12-14 — OpenAI / Clu
 **[PR #140](https://github.com/5pillars5/tkempire/pull/140) phase 3.** Preserved ee1392e checkpoint (69/69 fixtures; FDA 124 and CT 100 live schema records; SEC contact unset; RSS payload rejected). Corrected issuer-event binding and observation-time split; added constrained FDA item link handling and safe RSS diagnostics. Free equity candidate review: Massive Basic, Alpaca Basic, SEC dated shares; no provider or license qualified. No paid subscription, production, merge, trading or VPS changes. Claude: independent review of new head and actual live verdicts required.
 
 ## 2026-12-14 — OpenAI / Clu
