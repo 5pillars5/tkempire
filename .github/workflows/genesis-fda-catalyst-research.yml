@@ -41,3 +41,55 @@ jobs:
           out="$(mktemp -d)"
           trap 'rm -rf "$out"' EXIT
           python3 -B research/genesis_fda_catalyst_v1/smoke.py --source "$SOURCE" --out "$out"
+
+  pinned-main-integration:
+    # Read-only snapshot overlay, no git merge/rebase, ref or main writes.
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7efa327536157d27f9f92662dc3f15f7b3f31c8f
+          path: baseline
+          persist-credentials: false
+      - name: Prove isolated overlay on pinned main and run fixtures
+        env:
+          ANCESTOR: 2ea9fdf85973889519c7aa986aab243e850dfb88
+          PINNED_MAIN: 7efa327536157d27f9f92662dc3f15f7b3f31c8f
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 -B - <<'PY'
+          import os, pathlib, shutil, subprocess
+          def git(root,*args):
+              return subprocess.check_output(["git","-C",str(root),*args],text=True).strip()
+          candidate=pathlib.Path("candidate")
+          baseline=pathlib.Path("baseline")
+          head=git(candidate,"rev-parse","HEAD")
+          main=git(baseline,"rev-parse","HEAD")
+          assert head==os.environ["EXPECTED_HEAD"] and main==os.environ["PINNED_MAIN"]
+          paths=git(candidate,"diff","--name-only",os.environ["ANCESTOR"],head).splitlines()
+          expected={"docs/team/BOARD.md",".github/workflows/genesis-fda-catalyst-research.yml"}
+          assert paths and expected.issubset(paths)
+          assert all(p in expected or p.startswith("research/genesis_fda_catalyst_v1/") for p in paths)
+          assert git(baseline,"hash-object","docs/team/BOARD.md")=="a172507a839257831e3b59c82e2b679851b312b1"
+          for p in paths:
+              src=candidate/p; dst=baseline/p
+              assert src.is_file() and not src.is_symlink()
+              if p!="docs/team/BOARD.md":
+                  assert not dst.exists() and not dst.is_symlink(), p
+              dst.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(src,dst)
+              assert git(candidate,"hash-object",p)==git(baseline,"hash-object",p)
+          assert git(baseline,"rev-parse","HEAD")==main
+          actual=git(baseline,"status","--porcelain","--untracked-files=all").splitlines()
+          assert {line[3:] for line in actual}==set(paths),actual
+          print("PINNED_MAIN_OVERLAY_PASS",main,"HEAD",head,"PATHS",len(paths),flush=True)
+          subprocess.run(["python3","-B","-m","unittest","discover","-s","research/genesis_fda_catalyst_v1","-p","test_*.py","-v"],cwd=baseline,check=True)
+          print("PINNED_MAIN_FIXTURES_PASS_NO_MERGE_NO_REF_WRITE",flush=True)
+          PY
