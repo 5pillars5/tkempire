@@ -1,0 +1,36 @@
+name: Wallet capacity research - disposable Redis
+on:
+  push:
+    branches: ['wallet-v2-capacity-enforcement-research-20261213']
+    paths:
+      - 'research/wallet-v2-capacity/**'
+      - '.github/workflows/wallet-v2-capacity-research.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-capacity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install disposable runner Redis binaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y redis-server redis-tools
+          redis-server --version
+      - name: Reference and actual private-socket Redis tests
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test research/wallet-v2-capacity/*.test.cjs | tee wallet-capacity-research-results.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: wallet-capacity-research-results
+          path: wallet-capacity-research-results.txt
+          if-no-files-found: error
