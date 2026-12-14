@@ -79,6 +79,48 @@ def validate(receipt,now):
         rows[key]=row
     return sorted(rows.values(),key=lambda r:r["id"])
 
+def verify_generation(data,read_receipt):
+    """Reconstruct canonical synthetic projection from exact receipt bytes."""
+    obj=strict_json(data)
+    if (not isinstance(obj,dict) or set(obj)!={"mode","generated_at","sources","publication","execution"}
+            or obj["mode"]!="SYNTHETIC_ONLY" or obj["publication"]!="DISABLED" or obj["execution"]!="DISABLED"
+            or not isinstance(obj["sources"],dict) or set(obj["sources"])!=set(SOURCES)
+            or canonical(obj)!=data):
+        raise ValueError("generation schema")
+    generated=timestamp(obj["generated_at"])
+    for source,entry in obj["sources"].items():
+        if (not isinstance(entry,dict) or set(entry)!={"status","observed_at","receipt_sha256","rows","retained","market_cap","outcomes"}
+                or entry["market_cap"]!="UNKNOWN" or entry["outcomes"]!="UNQUALIFIED"
+                or type(entry["retained"]) is not bool or not isinstance(entry["rows"],list)):
+            raise ValueError("projection schema")
+        success=entry["status"] in {"COMPLETE_QUERY","PARTIAL_QUERY"}
+        if not success and entry["status"] not in {"ERROR","STALE","MISSING"}:
+            raise ValueError("projection status")
+        if entry["receipt_sha256"] is None:
+            if success or entry["retained"] or entry["observed_at"] is not None or entry["rows"]!=[]:
+                raise ValueError("projection without receipt")
+            continue
+        receipt=sha(entry["receipt_sha256"])
+        blob=read_receipt(receipt)
+        if digest(blob)!=receipt:
+            raise ValueError("receipt readback")
+        r=strict_json(blob)
+        if (not isinstance(r,dict) or canonical(r)!=blob or r.get("source")!=source
+                or r.get("observed_at")!=entry["observed_at"]):
+            raise ValueError("source receipt mismatch")
+        observed=timestamp(entry["observed_at"])
+        if observed>generated:
+            raise ValueError("future receipt in generation")
+        # Retained receipts may be arbitrarily old: validate their original
+        # schema and payload at observation time, not against a newer clock.
+        # Current successful receipts must meet the generation-time age cap.
+        reconstructed=validate(r,generated if success else observed)
+        if entry["rows"]!=reconstructed or entry["retained"]!=(not success):
+            raise ValueError("receipt projection mismatch")
+        if success and entry["status"]!=r["coverage"]:
+            raise ValueError("receipt coverage mismatch")
+    return obj
+
 class AtomicSpool:
     def __init__(self,root,forbidden_roots):
         root=Path(root)
@@ -160,45 +202,7 @@ class AtomicSpool:
         data=self._read(d,"generation-"+h+".json")
         if digest(data)!=h:
             raise ValueError("generation hash mismatch")
-        obj=strict_json(data)
-        if (not isinstance(obj,dict) or set(obj)!={"mode","generated_at","sources","publication","execution"}
-                or obj["mode"]!="SYNTHETIC_ONLY" or obj["publication"]!="DISABLED" or obj["execution"]!="DISABLED"
-                or not isinstance(obj["sources"],dict) or set(obj["sources"])!=set(SOURCES)
-                or canonical(obj)!=data):
-            raise ValueError("generation schema")
-        generated=timestamp(obj["generated_at"])
-        for source,entry in obj["sources"].items():
-            if (not isinstance(entry,dict) or set(entry)!={"status","observed_at","receipt_sha256","rows","retained","market_cap","outcomes"}
-                    or entry["market_cap"]!="UNKNOWN" or entry["outcomes"]!="UNQUALIFIED"
-                    or type(entry["retained"]) is not bool or not isinstance(entry["rows"],list)):
-                raise ValueError("projection schema")
-            success=entry["status"] in {"COMPLETE_QUERY","PARTIAL_QUERY"}
-            if not success and entry["status"] not in {"ERROR","STALE","MISSING"}:
-                raise ValueError("projection status")
-            if entry["receipt_sha256"] is None:
-                if success or entry["retained"] or entry["observed_at"] is not None or entry["rows"]!=[]:
-                    raise ValueError("projection without receipt")
-                continue
-            receipt=sha(entry["receipt_sha256"])
-            blob=self._read(d,"receipt-"+receipt+".json")
-            if digest(blob)!=receipt:
-                raise ValueError("receipt readback")
-            r=strict_json(blob)
-            if (not isinstance(r,dict) or canonical(r)!=blob or r.get("source")!=source
-                    or r.get("observed_at")!=entry["observed_at"]):
-                raise ValueError("source receipt mismatch")
-            observed=timestamp(entry["observed_at"])
-            if observed>generated:
-                raise ValueError("future receipt in generation")
-            # Retained receipts may be arbitrarily old: validate their original
-            # schema and payload at observation time, not against a newer clock.
-            # Current successful receipts must meet the generation-time age cap.
-            reconstructed=validate(r,generated if success else observed)
-            if entry["rows"]!=reconstructed or entry["retained"]!=(not success):
-                raise ValueError("receipt projection mismatch")
-            if success and entry["status"]!=r["coverage"]:
-                raise ValueError("receipt coverage mismatch")
-        return obj
+        return verify_generation(data,lambda h:self._read(d,"receipt-"+h+".json"))
     def read(self):
         """Verified forensic snapshot, NOT a current-freshness display API."""
         d=self._open()
@@ -207,6 +211,27 @@ class AtomicSpool:
             return self._current(d)
         finally:
             os.close(d)
+    def export_material(self):
+        """Read verified generation and all referenced receipts under one lock."""
+        d=self._open()
+        try:
+            fcntl.flock(d,fcntl.LOCK_SH|fcntl.LOCK_NB)
+            obj=self._current(d)
+            if obj is None:
+                raise ValueError("no generation")
+            receipts={}
+            for entry in obj["sources"].values():
+                h=entry["receipt_sha256"]
+                if h is not None:
+                    raw=self._read(d,"receipt-"+sha(h)+".json")
+                    if digest(raw)!=h:
+                        raise ValueError("receipt readback")
+                    receipts[h]=strict_json(raw)
+            verify_generation(canonical(obj),lambda h:canonical(receipts[h]))
+            return obj,receipts
+        finally:
+            os.close(d)
+
     def read_fresh(self,*,now,max_age_seconds=3600):
         """Derived, read-time source health without rewriting evidence.
 

@@ -64,6 +64,7 @@ class KeyCache:
         self.loader=loader
         self.ttl,self.min_refresh=ttl,min_refresh
         self.keys={}
+        self.seen_keys={}
         self.loaded_at=None
         self.last_attempt=None
         self.highwater=None
@@ -73,7 +74,6 @@ class KeyCache:
         self.last_attempt=now
         # On failed refresh do not serve old keys, including previously known
         # keys. Bounded availability loss is preferable to stale authorization.
-        old=self.keys
         self.keys={}
         self.loaded_at=None
         try:
@@ -94,10 +94,13 @@ class KeyCache:
                 if not 2048<=n.bit_length()<=4096 or n%2!=1 or e!=65537:
                     raise ValueError("RSA key strength")
                 pub=rsa.RSAPublicNumbers(e,n).public_key()
-                prior=old.get(k["kid"])
-                if prior is not None and prior.public_numbers()!=pub.public_numbers():
+                prior=self.seen_keys.get(k["kid"])
+                if prior is not None and prior!=pub.public_numbers():
                     raise ValueError("changed key under same kid")
                 new[k["kid"]]=pub
+            if len(set(self.seen_keys)|set(new))>64:
+                raise ValueError("key history capacity")
+            self.seen_keys.update({kid:key.public_numbers() for kid,key in new.items()})
             self.keys=new
             self.loaded_at=now
         except Exception as exc:

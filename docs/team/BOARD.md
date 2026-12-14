@@ -4,6 +4,9 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-14 — OpenAI / Clu
+**Vault PR #141 Phase 5:** prior 112/112 Vault plus 87/87 FDA and four-source evidence preserved; bounded pinned HTTPS JWKS worker, Ed25519 signed receipt archive, separate exact anchor CAS, AES-GCM backup/restore, published wheel SHA-256 lock and ephemeral distinct-UID permission probe. Synthetic qualification only; real tenant/MFA, trust-anchor rollback, actual service identities and keys, live data handoff remain unqualified. No provisioning, deploy, merge, trading, paid subscription or registry change. Claude exact-head security review required.
+
+## 2026-12-14 — OpenAI / Clu
 **Vault PR #141 Phase 4:** isolated real RS256 signature checks with generated synthetic keys, bounded injected key rotation, separate MFA evidence, receipt-to-projection reconstruction, read-time freshness and actual child SIGKILL storage recovery. Prior 79 Vault + 87 FDA fixtures and 4 feed checkpoints preserved. No real loader/gateway, live data, OS ACLs/encrypted backup, provisioning, deployment, merge, paid subscription, trading or registry. Claude independent exact-head security review required.
 
 ## 2026-12-14 — OpenAI / Clu
