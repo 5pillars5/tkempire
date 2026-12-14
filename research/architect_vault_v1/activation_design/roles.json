@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "mode": "DESIGN_ONLY_NO_INSTALL",
+  "qualified_predecessor": "be24f946c50d204b549e843f8e30ae88726fb11f",
+  "activation_allowed": false,
+  "common": {
+    "separate_static_uid": true,
+    "state_mode": "0700",
+    "file_mode": "0600",
+    "root_owned_immutable_code": true,
+    "default_network": "DENY",
+    "credentials": "per-role local delivery only",
+    "restart": "no until supervised pilot qualified",
+    "no_exchange_credentials": true,
+    "no_engine_dependencies": true
+  },
+  "roles": [
+    {
+      "role": "vault_reader",
+      "domain": "NYC1",
+      "ingress": [
+        "private_gateway_only"
+      ],
+      "egress": [
+        "auth_rpc",
+        "witness_rpc",
+        "floor_read_proxy"
+      ],
+      "state": [
+        "credential_state",
+        "reader_pins"
+      ],
+      "keys": [
+        "reader_rpc_client",
+        "floor_reader",
+        "session_key"
+      ],
+      "cpu_quota_percent": 10,
+      "memory_high_mib": 96,
+      "memory_max_mib": 128,
+      "tasks_max": 16
+    },
+    {
+      "role": "auth_authority",
+      "domain": "NYC2",
+      "ingress": [
+        "vault_reader_mtls"
+      ],
+      "egress": [
+        "auth_projection_publisher_local_socket"
+      ],
+      "state": [
+        "auth_history",
+        "auth_rpc_nonce_ledger"
+      ],
+      "keys": [
+        "auth_native_signer",
+        "auth_rpc_server",
+        "auth_tls_server"
+      ],
+      "cpu_quota_percent": 20,
+      "memory_high_mib": 96,
+      "memory_max_mib": 128,
+      "tasks_max": 16
+    },
+    {
+      "role": "witness_authority",
+      "domain": "NYC2",
+      "ingress": [
+        "vault_reader_mtls",
+        "approved_writer_mtls"
+      ],
+      "egress": [
+        "witness_projection_publisher_local_socket"
+      ],
+      "state": [
+        "witness_history",
+        "witness_rpc_nonce_ledger"
+      ],
+      "keys": [
+        "witness_native_signer",
+        "witness_rpc_server",
+        "witness_tls_server"
+      ],
+      "cpu_quota_percent": 20,
+      "memory_high_mib": 128,
+      "memory_max_mib": 192,
+      "tasks_max": 16
+    },
+    {
+      "role": "auth_projection_publisher",
+      "domain": "NYC2",
+      "ingress": [
+        "auth_authority_local_socket"
+      ],
+      "egress": [
+        "floor_publish_proxy"
+      ],
+      "state": [
+        "auth_publication_journal"
+      ],
+      "keys": [
+        "auth_projector",
+        "auth_floor_publisher",
+        "auth_floor_reader"
+      ],
+      "cpu_quota_percent": 10,
+      "memory_high_mib": 64,
+      "memory_max_mib": 96,
+      "tasks_max": 12
+    },
+    {
+      "role": "witness_projection_publisher",
+      "domain": "NYC2",
+      "ingress": [
+        "witness_authority_local_socket"
+      ],
+      "egress": [
+        "floor_publish_proxy"
+      ],
+      "state": [
+        "witness_publication_journal"
+      ],
+      "keys": [
+        "witness_projector",
+        "witness_floor_publisher",
+        "witness_floor_reader"
+      ],
+      "cpu_quota_percent": 10,
+      "memory_high_mib": 64,
+      "memory_max_mib": 96,
+      "tasks_max": 12
+    },
+    {
+      "role": "archive_exporter",
+      "domain": "NYC2",
+      "ingress": [],
+      "egress": [
+        "approved_encrypted_archive_destination_only"
+      ],
+      "state": [
+        "encrypted_exports",
+        "export_catalogs"
+      ],
+      "read_only": [
+        "consistent_authority_snapshot"
+      ],
+      "keys": [
+        "archive_export_signer",
+        "dedicated_export_encryption_key"
+      ],
+      "cpu_quota_percent": 15,
+      "memory_high_mib": 96,
+      "memory_max_mib": 128,
+      "tasks_max": 12
+    },
+    {
+      "role": "monitor",
+      "domain": "NYC2",
+      "ingress": [],
+      "egress": [
+        "read_only_health_probes",
+        "notification_broker"
+      ],
+      "state": [
+        "monitor_health",
+        "redacted_alert_outbox"
+      ],
+      "keys": [
+        "monitor_probe_identity"
+      ],
+      "cpu_quota_percent": 5,
+      "memory_high_mib": 48,
+      "memory_max_mib": 64,
+      "tasks_max": 12
+    },
+    {
+      "role": "notification_supervisor",
+      "domain": "independent_existing_operator_channel",
+      "ingress": [
+        "signed_minimal_heartbeat"
+      ],
+      "egress": [
+        "approved_owner_notification_sink"
+      ],
+      "state": [
+        "heartbeat_watermark",
+        "delivery_receipts"
+      ],
+      "keys": [
+        "notification_only_identity"
+      ],
+      "cpu_quota_percent": null,
+      "memory_high_mib": null,
+      "memory_max_mib": null,
+      "tasks_max": null
+    }
+  ],
+  "resource_limits": {
+    "status": "PROPOSED_NOT_MEASURED",
+    "max_nyc1_aggregate_cpu_percent": 10,
+    "max_nyc1_aggregate_memory_mib": 128,
+    "max_nyc2_listed_cpu_percent": 80,
+    "max_nyc2_listed_memory_mib": 704,
+    "include_unlisted_brokers_and_gateways_in_final_budget": true,
+    "no_vault_load_on_engine_until_separate_approval": true
+  },
+  "provider": {
+    "status": "UNVERIFIED_ACCOUNT_ENTITLEMENT",
+    "plan_required": "Workers Free",
+    "floor_roles": [
+      "auth",
+      "intelligence"
+    ],
+    "per_role_proposed_daily_requests": 6000,
+    "per_role_proposed_daily_writes": 20000,
+    "per_role_proposed_daily_reads": 500000,
+    "per_role_history_bytes": 67108864,
+    "account_warning_percent": 60,
+    "account_hold_percent": 80,
+    "include_compute_and_front_worker": true,
+    "unknown_usage_is_hold": true,
+    "paid_upgrade_allowed": false
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "mode": "DESIGN_ONLY",
+  "activation_allowed": false,
+  "qualified_predecessor": "be24f946c50d204b549e843f8e30ae88726fb11f",
+  "default": "HOLD",
+  "gates": [
+    {
+      "id": "A0",
+      "title": "Independent review and fresh host evidence",
+      "requires": [
+        "exact-head Claude review for FDA and Vault",
+        "fresh NYC1 and NYC2 health and firewall evidence",
+        "no unexplained identities",
+        "no baseline regression"
+      ],
+      "scope": "read only"
+    },
+    {
+      "id": "A1",
+      "title": "Isolated deployment adapter and manifest qualification",
+      "requires": [
+        "no real keys",
+        "actual off-host transport fixture in isolated network namespaces",
+        "systemd-analyze verify and sandbox negative tests",
+        "artifact hash and dependency lock verification",
+        "319 previous tests retained"
+      ],
+      "scope": "research only"
+    },
+    {
+      "id": "A2",
+      "title": "Owner key custody and recovery rehearsal",
+      "requires": [
+        "independent offline recovery and revocation keys",
+        "primary and backup authenticators qualified",
+        "signed initial anchor and explicit epoch",
+        "lost key recovery and revocation negative tests"
+      ],
+      "scope": "separate owner authorization; no live enrollment yet"
+    },
+    {
+      "id": "A3",
+      "title": "Private synthetic host pilot",
+      "requires": [
+        "exact host allowlists and approved resource budgets",
+        "deny public access",
+        "distinct identities and no access to trading paths",
+        "signed activation grant and rollback plan",
+        "fresh host readback"
+      ],
+      "scope": "separate explicit installation approval; synthetic only"
+    },
+    {
+      "id": "A4",
+      "title": "Free provider checkpoint pilot",
+      "requires": [
+        "account identity and actual free entitlement",
+        "account baseline and provider metrics",
+        "separate scoped objects and keys",
+        "quota, CPU, duration, rollback, outage qualification",
+        "no paid activation"
+      ],
+      "scope": "separate explicit Cloudflare approval"
+    },
+    {
+      "id": "A5",
+      "title": "Actual owner notification pilot",
+      "requires": [
+        "approved recipient and channel",
+        "synthetic event ID and acknowledgment",
+        "bounded retry and independent missed heartbeat test",
+        "no raw evidence or trading actions"
+      ],
+      "scope": "separate explicit notification approval"
+    },
+    {
+      "id": "A6",
+      "title": "Actual owner enrollment",
+      "requires": [
+        "private ingress and validated JWT policy",
+        "real WebAuthn owner verification",
+        "recovery and replacement ceremony qualified",
+        "current external anchor and verified readback"
+      ],
+      "scope": "separate explicit owner enrollment approval"
+    },
+    {
+      "id": "A7",
+      "title": "Production release and registry",
+      "requires": [
+        "all prior gates pass",
+        "exact reviewed artifacts and explicit merge/deploy approval",
+        "live health and trading isolation verified",
+        "registry write explicitly authorized and read back"
+      ],
+      "scope": "separate production and milestone authorization"
+    }
+  ]
+}
