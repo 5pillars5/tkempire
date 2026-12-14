@@ -137,7 +137,7 @@ def render_unit(c,raw,owner,now):
         "ProtectKernelModules=yes","ProtectKernelLogs=yes","ProtectControlGroups=yes","ProtectClock=yes","RestrictSUIDSGID=yes",
         "RestrictRealtime=yes","RestrictNamespaces=yes","LockPersonality=yes","SystemCallArchitectures=native","MemoryDenyWriteExecute=yes",
         "RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6","IPAddressDeny=any",f"IPAddressAllow={c['peer']}/32",
-        f"ReadWritePaths={own}",f"InaccessiblePaths={other}",
+        f"ReadOnlyPaths={root}",f"ReadWritePaths={own}",f"InaccessiblePaths={other}",
         f"CPUQuota={profile['cpu_quota_percent']}%",f"MemoryHigh={profile['memory_high_mib']}M",f"MemoryMax={profile['memory_max_mib']}M",
         f"TasksMax={profile['tasks_max']}","LimitNOFILE=256","LimitCORE=0","StandardOutput=journal","StandardError=journal",""
     ])

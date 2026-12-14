@@ -39,7 +39,7 @@ class DeploymentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"clock"):ledger.consume(self.grant(challenge="c"*64),self.c,self.key.public_key(),self.now,"render")
     def test_inactive_hardened_manifest_exact_limits_and_paths(self):
         s=render_unit(self.c,self.grant(),self.key.public_key(),self.now)
-        for item in ("ExecStart=/bin/false","IPAddressDeny=any","IPAddressAllow=192.0.2.1/32","NoNewPrivileges=yes","ProtectSystem=strict","CPUQuota=20%","MemoryMax=128M","TasksMax=16","ReadWritePaths="+str(self.root/"own"),"InaccessiblePaths="+str(self.root/"other")):
+        for item in ("ExecStart=/bin/false","IPAddressDeny=any","IPAddressAllow=192.0.2.1/32","NoNewPrivileges=yes","ProtectSystem=strict","CPUQuota=20%","MemoryMax=128M","TasksMax=16","ReadOnlyPaths="+str(self.root),"ReadWritePaths="+str(self.root/"own"),"InaccessiblePaths="+str(self.root/"other")):
             self.assertIn(item,s)
         self.assertNotIn("[Install]",s);self.assertNotIn("@",s)
         self.assertEqual(role_profiles()["vault_reader"]["memory_max_mib"],128)

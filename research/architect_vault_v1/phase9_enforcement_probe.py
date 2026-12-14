@@ -204,15 +204,17 @@ def main():
             props=[line for line in service.splitlines() if line and not line.startswith(("#","ExecStart=","Type=","StandardOutput=","StandardError="))]
             # --pipe carries the fixed test workload output to CI, not the journal.
             require("IPAddressDeny=any" in props and "IPAddressAllow=192.0.2.2/32" in props,"network policy")
+            require("ReadOnlyPaths="+str(d) in props and "ReadWritePaths="+str(d/"own") in props,"explicit role mount policy")
             args=["/usr/bin/systemd-run","--quiet","--wait","--pipe","--collect","--unit="+unit,"--service-type=exec"]
             args.extend("--property="+x for x in props)
             args.extend(["--property=NetworkNamespacePath=/run/netns/"+left,
                 "--property=RuntimeMaxSec=90s","--property=MemorySwapMax=0","--property=OOMPolicy=continue",
                 "--property=KillMode=control-group","/usr/bin/python3","-I","-B",str(code/"phase9_sandbox_child.py"),str(d),str(reader.pw_uid),str(reader.pw_gid),str(netids[0])])
-            result=run(*args,timeout=110)
+            result=run(*args,timeout=110,check=False)
+            print(result.stdout.strip(),flush=True)
+            require(result.returncode==0,("transient sandbox exit",result.returncode,result.stderr[-4000:]))
             for marker in ("VAULT_SYSTEMD_SANDBOX_PASS","VAULT_CGROUP_CPU_PASS","VAULT_CGROUP_PIDS_PASS","VAULT_CGROUP_MEMORY_PASS","VAULT_SANDBOX_CGROUP_PASS"):
                 require(any(line.startswith(marker) for line in result.stdout.splitlines()),"missing actual evidence "+marker)
-            print(result.stdout.strip(),flush=True)
             require((d/"readonly").read_bytes()==b"baseline" and (d/"other"/"visible").read_bytes()==b"outside baseline","forbidden files unchanged")
             print("VAULT_DISPOSABLE_LINUX_ENFORCEMENT_PASS",flush=True)
         finally:

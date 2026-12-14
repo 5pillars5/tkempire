@@ -13,9 +13,11 @@ def require(ok,label):
     if not ok:raise AssertionError(label)
 def counters(path):
     return {k:int(v) for k,v in (line.split() for line in path.read_text().splitlines())}
-def denied(fn,label):
+def denied(fn,label,allowed_errno=None):
     try:fn()
-    except OSError:return
+    except OSError as exc:
+        if allowed_errno is not None:require(exc.errno in allowed_errno,(label,exc.errno))
+        return
     raise AssertionError("unexpected permitted "+label)
 def connect(address):
     with socket.create_connection((address,18444),timeout=2) as s:
@@ -29,7 +31,11 @@ def main():
     require(status["NoNewPrivs"].strip()=="1" and int(status["CapEff"],16)==0 and int(status["CapBnd"],16)==0,"privilege sandbox")
     own=root/"own"/"permitted";own.write_bytes(b"allowed");require(own.read_bytes()==b"allowed","permitted write")
     denied(lambda:(root/"other"/"visible").read_bytes(),"inaccessible role directory")
-    denied(lambda:(root/"readonly").write_bytes(b"forbidden"),"read-only filesystem")
+    require((root/"readonly").read_bytes()==b"baseline","readable baseline inside sandbox")
+    denied(lambda:(root/"readonly").write_bytes(b"forbidden"),"read-only filesystem",{errno.EROFS})
+    require(os.statvfs(root/"readonly").f_flag&os.ST_RDONLY,"actual read-only mount")
+    require(not os.statvfs(root/"own").f_flag&os.ST_RDONLY,"actual writable exception mount")
+    print("VAULT_EXPLICIT_READONLY_MOUNT_PASS",flush=True)
     denied(lambda:mmap.mmap(-1,4096,prot=mmap.PROT_READ|mmap.PROT_WRITE|mmap.PROT_EXEC),"writable executable mapping")
     connect("192.0.2.2");denied(lambda:connect("127.0.0.1"),"forbidden loopback endpoint")
     print("VAULT_SYSTEMD_SANDBOX_PASS nonroot=1 no_new_privs=1 capabilities=0 filesystem_denials=2 wx_denied=1 network_allow=1 network_deny=1",flush=True)
