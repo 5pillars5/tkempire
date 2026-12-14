@@ -17,3 +17,27 @@ jobs:
           persist-credentials: false
       - name: Research-only fixture qualification
         run: python3 -B -m unittest discover -s research/genesis_fda_catalyst_v1 -p 'test_*.py' -v
+
+  public-source-smoke:
+    # Same-repo PR only. Never use pull_request_target, credentials or write permissions.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [FDA, CT, RSS, SEC]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Probe bounded public API and verify receipt readback
+        env:
+          SOURCE: ${{ matrix.source }}
+          GENESIS_SEC_CONTACT: ${{ vars.GENESIS_SEC_CONTACT }}
+        run: |
+          git rev-parse HEAD
+          out="$(mktemp -d)"
+          trap 'rm -rf "$out"' EXIT
+          python3 -B research/genesis_fda_catalyst_v1/smoke.py --source "$SOURCE" --out "$out"
