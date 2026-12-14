@@ -116,10 +116,10 @@ function controlTransport(redis,namespace){
   return redis(a);
  };
 }
-function createIntegratedBudget({controlRedis,sendOnce,namespace,limit=MAX_TRANSFER,capacityLimits={}}){
+function createIntegratedBudget({controlRedis,sendOnce,namespace,limit=MAX_TRANSFER,capacityLimits={},meterFactory=createMeter,providerFactory=createProviderTransport}){
  if(!namespaceOK(namespace)||typeof controlRedis!=='function'||typeof sendOnce!=='function')throw Error('ISOLATED_DEPENDENCIES_REQUIRED');
- const meter=createMeter(controlRedis,namespace,limit);
- const provider=createProviderTransport({meter,sendOnce,permitMs:capacityLimits.lease??DEFAULT.lease,maxPayload:capacityLimits.maxPayload??MAX_BYTES});
+ const meter=meterFactory(controlRedis,namespace,limit);
+ const provider=providerFactory({meter,sendOnce,permitMs:capacityLimits.lease??DEFAULT.lease,maxPayload:capacityLimits.maxPayload??MAX_BYTES});
  const capacity=createCapacity(provider,{namespace,limits:capacityLimits}),base=createBudget(controlTransport(controlRedis,namespace));
  const guarded=async fn=>{try{return await fn()}catch(e){if(e instanceof BudgetError)throw e;throw new BudgetError('BUDGET_UNAVAILABLE')}};
  async function read(key,weight,ttl,load,actual=()=>weight,visitor){

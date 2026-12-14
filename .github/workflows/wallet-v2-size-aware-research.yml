@@ -1,0 +1,32 @@
+name: Wallet size-aware research - disposable Redis
+on:
+  push:
+    branches: ['wallet-v2-size-aware-research-20261213']
+    paths:
+      - 'research/wallet-v2-capacity/**'
+      - '.github/workflows/wallet-v2-size-aware-research.yml'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y redis-server redis-tools
+      - name: Preserve all 91 tests and execute isolated size-aware suite
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test tests/smart-money-wallet-v2.test.js tests/smart-money.test.js tests/eai-live-deck.test.js tests/smart-money-wallet-v2-redis.test.js research/wallet-v2-capacity/*.test.cjs | tee wallet-size-aware-results.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: wallet-size-aware-results
+          path: wallet-size-aware-results.txt
+          if-no-files-found: error
