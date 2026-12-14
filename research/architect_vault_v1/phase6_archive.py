@@ -30,6 +30,9 @@ class GroupArchive:
             for x in all_roots+(other,):
                 if path==x or path.is_relative_to(x) or x.is_relative_to(path):
                     raise ValueError("private path overlap")
+            # The isolated writer must never open the authority directory.
+            if path==self.authority and os.geteuid()==self.writer and self.writer!=self.admin:
+                continue
             d=self._open(path)
             try:
                 s=os.fstat(d);self.identity[path]=(s.st_dev,s.st_ino)
@@ -120,6 +123,8 @@ class GroupArchive:
             return candidate
         finally:os.close(d)
     def current(self):
+        if os.geteuid()==self.writer and self.writer!=self.admin:
+            raise ValueError("writer cannot read authority")
         d=self._open(self.authority)
         try:
             fcntl.flock(d,fcntl.LOCK_SH|fcntl.LOCK_NB)
