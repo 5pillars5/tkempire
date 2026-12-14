@@ -20,11 +20,12 @@ from cryptography.exceptions import InvalidSignature
 from private_spool import canonical,digest,strict_json,sha,timestamp
 from signed_archive import anchor_from,verify_candidate,verify_current,epoch_ok,ZERO,decrypt_backup
 from phase6_archive import require_phase6
+from phase7_retention import Retention,setup,MAX_SEQUENCE,HOT_ROWS
 
 RECEIPT=b"vault-witness-receipt-v1\x00"
 LATEST=b"vault-witness-latest-v1\x00"
 ROTATE=b"vault-witness-rotate-v1\x00"
-MAX_HISTORY=256
+MAX_HISTORY=MAX_SEQUENCE
 MAX_MESSAGE=8192
 
 def public_bytes(key):
@@ -118,7 +119,7 @@ class History:
     Trusted parent hierarchy and SQLite filesystem semantics are assumptions.
     Separate host provisioning and sidecar/backup ACL review remain gates.
     """
-    def __init__(self,root,*,role,vault,epoch,create=False):
+    def __init__(self,root,*,role,vault,epoch,create=False,hot_rows=HOT_ROWS):
         root=Path(root)
         if not root.is_absolute() or root.resolve(strict=True)!=root or role not in ("witness","floor"):
             raise ValueError("private canonical history path")
@@ -126,11 +127,16 @@ class History:
         if s.st_uid!=os.geteuid() or stat.S_IMODE(s.st_mode)!=0o700:raise ValueError("private directory required")
         self.root=root;self.path=root/"history.sqlite";self.identity=(s.st_dev,s.st_ino)
         self.scope=(role,text_id(vault),epoch_ok(epoch))
+        self.hot_rows=hot_rows
+        if type(hot_rows) is not int or not 2<=hot_rows<=128:raise ValueError("history rotation policy")
         if create:
             if list(root.iterdir()):raise ValueError("explicit empty bootstrap required")
             fd=os.open(self.path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600);os.close(fd)
             with self.connection(check_scope=False) as db:
                 db.executescript("CREATE TABLE scope(role TEXT,vault TEXT,epoch TEXT); CREATE TABLE records(seq INTEGER PRIMARY KEY,receipt BLOB NOT NULL,bundle BLOB);")
+                setup(db)
+                db.execute("CREATE TABLE retention_policy(hot_rows INTEGER NOT NULL)")
+                db.execute("INSERT INTO retention_policy VALUES(?)",(hot_rows,))
                 db.execute("INSERT INTO scope VALUES(?,?,?)",self.scope)
             self._sync_dir()
         else:
@@ -151,7 +157,7 @@ class History:
         try:
             db.execute("PRAGMA journal_mode=DELETE")
             db.execute("PRAGMA synchronous=FULL")
-            if check_scope and db.execute("SELECT * FROM scope").fetchall()!=[self.scope]:raise ValueError("history scope mismatch")
+            if check_scope and (db.execute("SELECT * FROM scope").fetchall()!=[self.scope] or db.execute("SELECT hot_rows FROM retention_policy").fetchall()!=[(self.hot_rows,)]):raise ValueError("history scope or policy mismatch")
             yield db
         finally:db.close()
     @staticmethod
@@ -170,16 +176,56 @@ def _chain(trust,raw,previous):
             raise ValueError("receipt chain mismatch")
     return a,b
 
-class Witness:
+class RetainedHistory:
+    def _retention(self,role):
+        self.retention=Retention(scope=digest(canonical(list(self.history.scope))),role=role,
+            key_for=self.trust.key_for if role=="witness" else lambda _:self.private.public_key(),
+            validate=self._validate_row,bundles=role=="witness",hot_rows=self.history.hot_rows)
+        self.audit()
+    def _validate_row(self,row,previous):
+        seq,raw,bundle=row
+        a,b=self.trust.receipt(raw)
+        if a.sequence!=seq or b["previous_receipt"]!=previous:raise ValueError("archive native receipt linkage")
+        if self.history.scope[0]=="witness":
+            if bundle is None:raise ValueError("archive bundle missing")
+            verify_current(bundle,self.writer,a)
+            require_phase6(bundle)
+        elif bundle is not None:raise ValueError("floor bundle forbidden")
+    def audit(self):
+        with self.history.connection() as db:
+            db.execute("BEGIN")
+            prior=None;prior_anchor=None;prior_gen=None
+            def visit(row):
+                nonlocal prior,prior_anchor,prior_gen
+                a,_=_chain(self.trust,row[1],prior)
+                if self.history.scope[0]=="witness":
+                    verify_candidate(row[2],self.writer,epoch=self.trust.epoch,previous=prior_anchor)
+                    require_phase6(row[2],previous=prior_gen,transition=True)
+                    prior_gen=verify_current(row[2],self.writer,a)
+                prior,prior_anchor=row[1],a
+            return self.retention.audit(db,visit=visit)
+    def historical(self,number):
+        with self.history.connection() as db:
+            db.execute("BEGIN")
+            return self.retention.historical(db,number)
+    def _latest_row(self):
+        with self.history.connection() as db:
+            db.execute("BEGIN")
+            self.retention.check_hot(db)
+            return self.history.last(db)
+
+class Witness(RetainedHistory):
     def __init__(self,history,trust,writer_public,private):
         if history.scope!=("witness",trust.vault,trust.epoch):raise ValueError("witness scope")
         public_bytes(writer_public)
         self.history,self.trust,self.writer,self.private=history,trust,writer_public,private
-    def advance(self,raw,*,expected,now,before_commit=None,after_commit=None):
+        self._retention("witness")
+    def advance(self,raw,*,expected,now,before_archive_delete=None,before_commit=None,after_commit=None):
         """Writer authenticity from signed bundle, no general signing API."""
         inttime(now);sha(expected)
         with self.history.connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            self.retention.check_hot(db)
             row=self.history.last(db)
             prior=None;old_gen=None
             if row:
@@ -203,6 +249,7 @@ class Witness:
                 "anchor":asdict(a),"previous_receipt":expected,"key_id":kid(key),"committed_at":now},self.private)
             _chain(self.trust,receipt,previous_receipt)
             db.execute("INSERT INTO records VALUES(?,?,?)",(a.sequence,receipt,raw))
+            self.retention.rotate(db,self.private,before_delete=before_archive_delete)
             if before_commit:before_commit()
             db.execute("COMMIT")
             self.history._sync_dir()
@@ -210,30 +257,35 @@ class Witness:
             if self.history.last(db)!=(a.sequence,receipt,raw):raise ValueError("witness readback")
             return receipt
     def latest(self,challenge,now):
-        row=self.history.latest()
+        row=self._latest_row()
         if row is None:raise ValueError("witness not initialized")
         a,_=self.trust.receipt(row[1])
         if row[0]!=a.sequence or kid(self.private.public_key())!=kid(self.trust.key_for(a.sequence)):
             raise ValueError("active witness key required")
         return latest_message(self.trust,"witness",row[1],challenge,now,self.private)
 
-class Floor:
+class Floor(RetainedHistory):
     """Separately retained receipt history, no evidence signing capability."""
     def __init__(self,history,trust,private):
         if history.scope!=("floor",trust.vault,trust.epoch):raise ValueError("floor scope")
         self.history,self.trust,self.private=history,trust,private
-    def retain(self,receipt):
+        self._retention("floor")
+    def retain(self,receipt,*,before_archive_delete=None,before_commit=None,after_commit=None):
         with self.history.connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            self.retention.check_hot(db)
             row=self.history.last(db)
             if row and row[1]==receipt:db.execute("COMMIT");return
             a,_=_chain(self.trust,receipt,row[1] if row else None)
             if a.sequence>MAX_HISTORY:raise ValueError("floor capacity")
             db.execute("INSERT INTO records VALUES(?,?,NULL)",(a.sequence,receipt))
+            self.retention.rotate(db,self.private,before_delete=before_archive_delete)
+            if before_commit:before_commit()
             db.execute("COMMIT");self.history._sync_dir()
+            if after_commit:after_commit()
             if self.history.last(db)!=(a.sequence,receipt,None):raise ValueError("floor readback")
     def latest(self,challenge,now):
-        row=self.history.latest()
+        row=self._latest_row()
         if not row:raise ValueError("floor empty")
         a,_=self.trust.receipt(row[1])
         if row[0]!=a.sequence:raise ValueError("floor sequence")

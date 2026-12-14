@@ -14,12 +14,13 @@ import stat
 from private_spool import canonical,digest,strict_json,sha
 from phase7_witness import signed,verify,kid,public_bytes,nonce,inttime
 from signed_archive import ZERO
+from phase7_retention import Retention,setup,MAX_SEQUENCE,HOT_ROWS
 
 RECEIPT=b"vault-auth-checkpoint-v1\x00"
 LATEST=b"vault-auth-checkpoint-latest-v1\x00"
 REVOKE=b"vault-phase7-credential-revoke-v1\x00"
 HEX=re.compile(r"[0-9a-f]{64}")
-MAX_HISTORY=4096
+MAX_HISTORY=MAX_SEQUENCE
 
 def integer(x,lo,hi):
     if type(x) is not int or not lo<=x<=hi:raise ValueError("authentication integer")
@@ -80,7 +81,7 @@ def transition(old,new):
 
 class AuthAuthority:
     """Trusted independent fixture. Explicit bootstrap; no general signer."""
-    def __init__(self,root,*,forbidden_roots,scope,owner_public,private,create=False):
+    def __init__(self,root,*,forbidden_roots,scope,owner_public,private,create=False,hot_rows=HOT_ROWS):
         self.root=Path(root)
         if not self.root.is_absolute() or self.root.resolve(strict=True)!=self.root:raise ValueError("authority canonical root")
         bounds=tuple(Path(x).resolve(strict=True) for x in forbidden_roots)
@@ -92,17 +93,22 @@ class AuthAuthority:
         self.scope,self.owner_public,self.private=sha(scope),owner_public,private
         self.public=private.public_key()
         if kid(self.public)==kid(owner_public):raise ValueError("independent authority key")
-        self.config=canonical({"scope":scope,"signer":kid(self.public),"owner":kid(owner_public)})
+        self.config=canonical({"scope":scope,"signer":kid(self.public),"owner":kid(owner_public),"hot_rows":hot_rows})
+        self.retention=Retention(scope=scope,role="auth",key_for=lambda _:self.public,
+                                 validate=self.validate_row,bundles=False,hot_rows=hot_rows)
         self.path=self.root/"auth-history.sqlite";self.db_identity=None
         if create is True:
             if list(self.root.iterdir()):raise ValueError("explicit empty authority bootstrap")
             fd=os.open(self.path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600);os.close(fd)
             with self.connection(check=False) as db:
                 db.executescript("CREATE TABLE config(value BLOB NOT NULL); CREATE TABLE records(seq INTEGER PRIMARY KEY,receipt BLOB NOT NULL); CREATE TABLE issued(handle TEXT PRIMARY KEY);")
+                setup(db)
                 db.execute("INSERT INTO config VALUES(?)",(self.config,))
             self.sync()
         elif create is not False:raise ValueError("explicit bootstrap required")
-        with self.connection():pass
+        with self.connection() as db:
+            db.execute("BEGIN")
+            self._audit(db)
         s=self.path.lstat();self.db_identity=(s.st_dev,s.st_ino)
     def sync(self):
         d=os.open(self.root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
@@ -121,6 +127,44 @@ class AuthAuthority:
             if check and db.execute("SELECT value FROM config").fetchall()!=[(self.config,)]:raise ValueError("authority configuration mismatch")
             yield db
         finally:db.close()
+    def validate_row(self,row,previous):
+        seq,raw,bundle=row
+        b=receipt(raw,self.public,self.scope,self.owner_public)
+        if bundle is not None or b["sequence"]!=seq or b["previous"]!=previous:
+            raise ValueError("authentication archive linkage")
+    def _audit(self,db):
+        # Rebuild the exact issued-handle index in temporary SQLite storage.
+        # No unbounded Python set of all previously consumed challenges.
+        db.execute("CREATE TEMP TABLE audit_issued(handle TEXT PRIMARY KEY)")
+        old=None
+        def visit(row):
+            nonlocal old
+            b=receipt(row[1],self.public,self.scope,self.owner_public)
+            current=b["state"]
+            transition(old["state"] if old else None,current)
+            if old and b["committed_at"]<old["committed_at"]:raise ValueError("authentication archive clock rollback")
+            previous={r["handle"] for r in old["state"]["pending"]} if old else set()
+            for r in current["pending"]:
+                if r["handle"] not in previous:
+                    try:db.execute("INSERT INTO audit_issued VALUES(?)",(r["handle"],))
+                    except sqlite3.IntegrityError as exc:raise ValueError("archived challenge reused") from exc
+            old=b
+        try:
+            result=self.retention.audit(db,visit=visit)
+            if (db.execute("SELECT handle FROM audit_issued EXCEPT SELECT handle FROM issued LIMIT 1").fetchone()
+                    or db.execute("SELECT handle FROM issued EXCEPT SELECT handle FROM audit_issued LIMIT 1").fetchone()):
+                raise ValueError("issued challenge index mismatch")
+            result["issued"]=db.execute("SELECT count(*) FROM issued").fetchone()[0]
+            return result
+        finally:db.execute("DROP TABLE audit_issued")
+    def audit(self):
+        with self.connection() as db:
+            db.execute("BEGIN")
+            return self._audit(db)
+    def historical(self,number):
+        with self.connection() as db:
+            db.execute("BEGIN")
+            return self.retention.historical(db,number)[1]
     def last(self,db):
         row=db.execute("SELECT seq,receipt FROM records ORDER BY seq DESC LIMIT 1").fetchone()
         if row:
@@ -128,10 +172,11 @@ class AuthAuthority:
             if b["sequence"]!=row[0]:raise ValueError("authority sequence mismatch")
             return row[1],b
         return None,None
-    def advance(self,expected,state,now):
+    def advance(self,expected,state,now,*,before_archive_delete=None,before_commit=None,after_commit=None):
         sha(expected);inttime(now);validate_state(state,self.scope,self.owner_public)
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            self.retention.check_hot(db)
             old_raw,old=self.last(db)
             if expected!=(digest(old_raw) if old else ZERO):raise ValueError("authentication authority CAS")
             seq=old["sequence"]+1 if old else 1
@@ -148,12 +193,18 @@ class AuthAuthority:
                 "state":state,"committed_at":now,"key_id":kid(self.public)},self.private)
             receipt(raw,self.public,self.scope,self.owner_public)
             db.execute("INSERT INTO records VALUES(?,?)",(seq,raw))
+            self.retention.rotate(db,self.private,before_delete=before_archive_delete)
+            if before_commit:before_commit()
             db.execute("COMMIT");self.sync()
+            if after_commit:after_commit()
             if self.last(db)[0]!=raw:raise ValueError("authority readback")
             return raw
     def latest(self,challenge,now):
         sha(challenge);inttime(now)
-        with self.connection() as db:raw,b=self.last(db)
+        with self.connection() as db:
+            db.execute("BEGIN")
+            self.retention.check_hot(db)
+            raw,b=self.last(db)
         if raw is None or now<b["committed_at"]:raise ValueError("authority not initialized or clock rollback")
         return signed(LATEST,{"version":1,"scope":self.scope,"nonce":challenge,
             "issued_at":now,"receipt":strict_json(raw),"key_id":kid(self.public)},self.private)
