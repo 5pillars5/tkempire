@@ -1,0 +1,18 @@
+name: Genesis prospective evidence v1 qualification
+on:
+  pull_request:
+    paths:
+      - 'research/genesis_learning_v2/**'
+      - '.github/workflows/genesis-prospective-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m py_compile research/genesis_learning_v2/prospective_evidence.py research/genesis_learning_v2/test_prospective_evidence.py
+      - run: python3 -B -m unittest discover -s research/genesis_learning_v2 -p 'test_*.py' -v
