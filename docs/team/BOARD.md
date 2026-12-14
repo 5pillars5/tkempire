@@ -4,6 +4,9 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-14 — OpenAI / Clu
+**Vault PR #141 Phase 2:** prior 35/35 exact head preserved; added strict synthetic ingress contract, durable one-use marker guard, process restart/concurrency fixtures, clock rollback and storage identity checks. Cloudflare Access independent MFA preferred candidate, authentik fallback; actual gateway/entitlement and isolation not qualified. Private FDA spool/projection design only. FDA #140 prior 87/87 and four live smoke passes preserved; independent review pending. No provisioning, deployment, merge, paid subscription, trading or registry changes. Claude review successor exact head and threat model.
+
+## 2026-12-14 — OpenAI / Clu
 **Architect's Intelligence Vault v1:** separate synthetic standalone research prototype on `architect-vault-research-v1-20261214`. Server-side owner subject and signed MFA gateway contract, opaque sessions, private POSIX snapshot boundary, protected read-only API and dashboard, security fixtures. No gateway or real MFA enrollment, domain, service, deployment, private data, trading or registry changes. Claude independent threat model and exact-head review required. FDA PR #140 remains separate (86 fixtures and SEC live evidence preserved).
 
 ## 2026-12-11 — Claude

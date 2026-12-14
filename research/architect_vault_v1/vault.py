@@ -92,31 +92,43 @@ class Sessions:
 
     Not appropriate for multiple workers until atomic shared storage is qualified.
     """
-    def __init__(self,clock=time.time,ttl=900,idle=300,max_sessions=8):
+    def __init__(self,clock=time.time,ttl=900,idle=300,max_sessions=8,replay=None):
         if not 1<=ttl<=900 or not 1<=idle<=ttl or not 1<=max_sessions<=16:
             raise ValueError("unsafe session settings")
         self.clock,self.ttl,self.idle,self.max_sessions=clock,ttl,idle,max_sessions
         self.active={}
         self.used={}
+        self.replay=replay
+        self.last_clock=None
         self.lock=threading.Lock()
     @staticmethod
     def digest(token):
         return hashlib.sha256(token.encode("ascii")).hexdigest()
     def clean(self,now):
+        if self.last_clock is not None and now<self.last_clock:
+            self.active.clear()
+            # Retain consumed assertions and high-water mark. Deny until clock recovers.
+            return False
+        self.last_clock=now
         for k,v in list(self.active.items()):
             if now>=v["expires"] or now-v["last"]>=self.idle:
                 del self.active[k]
         for k,v in list(self.used.items()):
             if now>=v:
                 del self.used[k]
+        return True
     def issue(self,claims):
         with self.lock:
             now=int(self.clock())
-            self.clean(now)
+            if not self.clean(now):
+                raise ValueError("clock rollback")
             if claims["exp"]<=now or claims["jti"] in self.used or len(self.used)>=4096:
                 raise ValueError("replay or capacity")
             if len(self.active)>=self.max_sessions:
                 raise ValueError("session capacity")
+            # Consume persistently before creating a session or sending a cookie.
+            if self.replay is not None:
+                self.replay.consume(claims)
             self.used[claims["jti"]]=claims["exp"]
             token=secrets.token_urlsafe(32)
             csrf=secrets.token_urlsafe(32)
@@ -127,7 +139,8 @@ class Sessions:
             return None
         with self.lock:
             now=int(self.clock())
-            self.clean(now)
+            if not self.clean(now):
+                return None
             s=self.active.get(self.digest(token))
             if s is None:
                 return None
@@ -136,7 +149,8 @@ class Sessions:
     def revoke(self,token,csrf):
         with self.lock:
             now=int(self.clock())
-            self.clean(now)
+            if not self.clean(now):
+                return False
             if not isinstance(token,str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}",token):
                 return False
             k=self.digest(token)
@@ -159,17 +173,30 @@ class PrivateStore:
         if not root.is_absolute() or root.is_symlink():
             raise ValueError("private absolute storage required")
         self.root=root.resolve(strict=True)
+        if root != self.root:
+            raise ValueError("noncanonical or symlink ancestor")
+        forbidden_roots=tuple(forbidden_roots)
+        if len(forbidden_roots)<2:
+            raise ValueError("explicit repository and webroot boundaries required")
+        self.directory_identity=None
         for forbidden in forbidden_roots:
             forbidden=Path(forbidden).resolve(strict=True)
             if self.root==forbidden or self.root.is_relative_to(forbidden) or forbidden.is_relative_to(self.root):
                 raise ValueError("storage overlap")
-        os.close(self.check_dir())
+        fd=self.check_dir()
+        try:
+            info=os.fstat(fd)
+            self.directory_identity=(info.st_dev,info.st_ino)
+        finally:
+            os.close(fd)
     def check_dir(self):
         fd=os.open(self.root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
         try:
             info=os.fstat(fd)
             if info.st_uid!=os.geteuid() or stat.S_IMODE(info.st_mode)!=0o700:
                 raise ValueError("private directory mode/owner")
+            if self.directory_identity is not None and (info.st_dev,info.st_ino)!=self.directory_identity:
+                raise ValueError("private directory replaced")
             return fd
         except BaseException:
             os.close(fd)
@@ -235,13 +262,13 @@ def render(data,csrf):
 
 class Vault:
     """WSGI prototype; no listener/installer or production configuration supplied."""
-    def __init__(self,*,host,issuer,owner_subject,key,store,clock=time.time):
+    def __init__(self,*,host,issuer,owner_subject,key,store,clock=time.time,replay=None):
         if not re.fullmatch(r"[a-z0-9.-]+",host) or "." not in host or not issuer or not owner_subject:
             raise ValueError("explicit identity configuration required")
         if not isinstance(key,bytes) or len(key)<32:
             raise ValueError("gateway key length")
         self.host,self.origin,self.issuer,self.owner,self.key=host,"https://"+host,issuer,owner_subject,key
-        self.store,self.clock,self.sessions=store,clock,Sessions(clock=clock)
+        self.store,self.clock,self.sessions=store,clock,Sessions(clock=clock,replay=replay)
     def response(self,start,status,body=b"",ctype="text/plain; charset=utf-8",extra=()):
         start(status,HEADERS+[("Content-Type",ctype),("Content-Length",str(len(body)))]+list(extra))
         return [body]

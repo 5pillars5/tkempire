@@ -16,3 +16,6 @@ python3 -B -m unittest discover -s research/architect_vault_v1 -p 'test_*.py' -v
 
 ## Separate release gates
 Independent threat model and code review, real OIDC/MFA provider selection and validation, key management, durable replay, private ingress/TLS and storage, preview/public artifact leak checks, browser access and session tests, private licensing, source freshness and owner approval. No merge, deploy, provisioning or VPS registration. FDA PR #140 remains independent; preserve 86-test and SEC receipt checkpoint. No source data consumer connected here.
+
+## Phase 2: strict synthetic ingress and durable replay prototype
+See INTEGRATION_DESIGN.md. The original 35 tests remain unmodified. New IngressBoundVault requires a trusted internal verified-ingress object and DurableReplay; no actual gateway constructs this object yet. Durable markers survive process exit/restart and deny on capacity or storage failure; clock rollback revokes local sessions; storage path is pinned to directory identity and rejects symlink ancestors. Local filesystem fixtures only; actual network ingress, key epoch restore, real MFA, storage ACL/encryption and live FDA handoff remain blocked. No production changes.
