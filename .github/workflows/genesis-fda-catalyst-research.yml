@@ -87,7 +87,7 @@ jobs:
               shutil.copyfile(src,dst)
               assert git(candidate,"hash-object",p)==git(baseline,"hash-object",p)
           assert git(baseline,"rev-parse","HEAD")==main
-          actual=git(baseline,"status","--porcelain","--untracked-files=all").splitlines()
+          actual=subprocess.check_output(["git","-C",str(baseline),"status","--porcelain","--untracked-files=all"],text=True).splitlines()
           assert {line[3:] for line in actual}==set(paths),actual
           print("PINNED_MAIN_OVERLAY_PASS",main,"HEAD",head,"PATHS",len(paths),flush=True)
           subprocess.run(["python3","-B","-m","unittest","discover","-s","research/genesis_fda_catalyst_v1","-p","test_*.py","-v"],cwd=baseline,check=True)
