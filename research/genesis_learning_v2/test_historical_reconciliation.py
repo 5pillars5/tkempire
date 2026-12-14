@@ -71,16 +71,22 @@ class HistoricalTests(unittest.TestCase):
     def test_duplicate_signature_quarantined(self):
         c,i,r=fixtures()
         c["trades"].append(copy.deepcopy(c["trades"][0]))
+        c["records"]=copy.deepcopy(c["trades"])
         out,pairs,_=h.reconcile_trades(c,i,r)
+        self.assertTrue(out["canonical_mirror_equal"])
         self.assertEqual(len(pairs),0)
+        self.assertEqual(out["quarantine_reasons"]["MISSING_OR_AMBIGUOUS_ATTRIBUTE_MATCH"],2)
         self.assertEqual(out["counts"]["quarantined_canonical_rows"],2)
 
     def test_duplicate_id_quarantined_even_with_different_attributes(self):
         c,i,r=fixtures()
         a=trade("SOL");c["trades"].append(a)
+        c["records"]=copy.deepcopy(c["trades"])
         i["trades"].append({**a,"trade_id":"private-identity-1"})
         out,pairs,_=h.reconcile_trades(c,i,r)
+        self.assertTrue(out["canonical_mirror_equal"])
         self.assertFalse(pairs)
+        self.assertEqual(out["quarantine_reasons"]["MISSING_OR_DUPLICATE_INTAKE_ID"],2)
         self.assertEqual(out["intake_duplicate_id_rows"],2)
 
     def test_mirror_mismatch_refuses_pairs(self):
@@ -166,11 +172,16 @@ class HistoricalTests(unittest.TestCase):
     def test_shared_decision_no_unique_pair(self):
         c,i,r=fixtures();a=trade("SOL")
         c["trades"].append(a)
+        c["records"]=copy.deepcopy(c["trades"])
         i["trades"].append({**a,"trade_id":"other","evidence_id":"private-decision-1"})
-        _,pairs,_=h.reconcile_trades(c,i,r)
+        reconciled,pairs,_=h.reconcile_trades(c,i,r)
+        self.assertTrue(reconciled["canonical_mirror_equal"])
+        self.assertEqual(len(pairs),2)
         d=decision();d.pop("trade_id")
         out,_=h.audit_decisions([d],pairs)
         self.assertEqual(out["counts"]["shared_decision_candidate"],2)
+        self.assertEqual(out["counts"].get("unique_explicit_reference_candidates",0),0)
+        self.assertEqual(out["qualified_research_rows"],0)
 
     def test_profile_masks_dynamic_keys(self):
         p,t=h.schema_profile({"private-identity-1":{"known_at":D0}})
