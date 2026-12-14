@@ -1,0 +1,20 @@
+name: Genesis Continuous Learning v2 research qualification
+on:
+  pull_request:
+    paths:
+      - 'research/genesis_learning_v2/**'
+      - '.github/workflows/genesis-learning-v2.yml'
+permissions:
+  contents: read
+jobs:
+  offline-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify syntax and synthetic research only
+        run: |
+          python3 -m py_compile research/genesis_learning_v2/core.py research/genesis_learning_v2/accounting.py research/genesis_learning_v2/cli.py research/genesis_learning_v2/test_learning.py
+          python3 -B -m unittest discover -s research/genesis_learning_v2 -p 'test_*.py' -v
