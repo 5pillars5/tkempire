@@ -105,6 +105,14 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(s.apply(diff(103,104,T+1)),"INTERVAL_ACCEPTED_NOT_BOOK_PROOF")
         with self.assertRaisesRegex(p.Unqualified,"DEPTH_SEQUENCE_GAP"):s.apply(diff(106,107,T+2))
         with self.assertRaisesRegex(p.Unqualified,"DEPTH_RESYNC_REQUIRED"):s.apply(diff(105,106,T+3))
+    def test_depth_first_next_id(self):
+        s=a.BinanceDepthSequence(bus(),"s1",snap(),"BTCUSDT")
+        self.assertEqual(s.apply(diff(101,102)),"INTERVAL_ACCEPTED_NOT_BOOK_PROOF")
+    def test_depth_later_overlap_rejected(self):
+        s=a.BinanceDepthSequence(bus(),"s1",snap(),"BTCUSDT")
+        s.apply(diff(101,102))
+        with self.assertRaisesRegex(p.Unqualified,"DEPTH_SEQUENCE_GAP"):
+            s.apply(diff(102,104,T+1))
     def test_depth_request_binding(self):
         with self.assertRaisesRegex(p.Unqualified,"DEPTH_REQUEST_BINDING"):
             a.BinanceDepthSequence(bus(),"s1",snap(),"ETHUSDT")

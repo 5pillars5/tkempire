@@ -269,7 +269,8 @@ class BinanceDepthSequence:
 
     REST snapshot symbol is bound by request context; response has no symbol.
     No top-of-book prices emitted from a truncated/partially reconstructed book.
-    First bridge uses conservative Binance.US documented overlap requirement.
+    First bridge covers snapshot lastUpdateId + 1; subsequent intervals must
+    begin at the preceding final update ID + 1 (Binance.US specification).
     """
     def __init__(self,binding,session_id,snapshot_raw,request_symbol):
         binding_check(binding);p.ident(session_id)
@@ -296,8 +297,8 @@ class BinanceDepthSequence:
             depth_levels(d["b"]);depth_levels(d["a"])
             if last<=self.last:return "STALE_OR_DUPLICATE_IGNORED"
             need(self.event is None or t>=self.event,"DEPTH_TIME_REGRESSION")
-            boundary=self.last if not self.bridged else self.last+1
-            need(first<=boundary<=last,"DEPTH_SEQUENCE_GAP")
+            boundary=self.last+1
+            need((first==boundary if self.bridged else first<=boundary<=last),"DEPTH_SEQUENCE_GAP")
             self.last=last;self.event=t;self.bridged=True
             return "INTERVAL_ACCEPTED_NOT_BOOK_PROOF"
         except BaseException:
