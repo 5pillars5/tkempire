@@ -121,4 +121,4 @@ function createCapacity(redis,{namespace,limits={}}={}){
   publish(key,owner,payload,ttl){if(typeof owner!=='string'||typeof payload!=='string'||Buffer.byteLength(payload)<1||Buffer.byteLength(payload)>p.maxPayload||!Number.isSafeInteger(ttl)||ttl<1000||ttl>3600000)throw new CapacityError('INVALID_REQUEST');return call('publish',key,owner,payload,ttl)},
   read:key=>call('read',key)};
 }
-module.exports={createCapacity,CapacityError,initialState,DEFAULT,charge,CONTROL};
+module.exports={createCapacity,CapacityError,initialState,DEFAULT,charge,CONTROL,SCRIPT};
