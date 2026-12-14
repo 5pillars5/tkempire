@@ -48,8 +48,11 @@ def sha(x):
 
 def validate(receipt,now):
     keys={"mode","source","source_url","observed_at","coverage","payload","payload_sha256"}
-    if not isinstance(receipt,dict) or set(receipt)!=keys or receipt["mode"]!="SYNTHETIC_ONLY":
+    if not isinstance(receipt,dict) or set(receipt) not in (keys,keys|{"fixture_origin"}) or receipt["mode"]!="SYNTHETIC_ONLY":
         raise ValueError("synthetic receipt required")
+    if "fixture_origin" in receipt:
+        from phase6_fixtures import verify_origin
+        verify_origin(receipt)
     source=receipt["source"]
     if source not in SOURCES or receipt["coverage"] not in {"COMPLETE_QUERY","PARTIAL_QUERY"}:
         raise ValueError("source/coverage")
