@@ -82,3 +82,10 @@ jobs:
       - name: Measured synthetic capacity and encrypted archive benchmark
         run: |
           "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B research/architect_vault_v1/phase7_capacity_benchmark.py
+
+      - name: Actual disposable Linux namespace and systemd enforcement
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          test "$RUNNER_KIND" = github-hosted
+          sudo -n env VAULT_DISPOSABLE_CI=github-hosted GITHUB_ACTIONS=true "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B research/architect_vault_v1/phase9_enforcement_probe.py
