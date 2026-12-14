@@ -5,7 +5,7 @@
  * Telegram pings only when SMART_MONEY_ALERTS_ENABLED=true. No keys, no orders, no execution. */
 const core=require('./core');
 const {postInfo}=require('../../lib/eai-market-core.js');
-const {notifyTelegram,_store:{assertContext,readJson,storeJson}}=require('../eai-setup-alerts-v1/scan.js');
+const {notifyTelegram,_store:{assertContext,session}}=require('../eai-setup-alerts-v1/scan.js');
 const PREFIX='data/smart-money-v1/';
 const LEADERBOARD='https://stats-data.hyperliquid.xyz/Mainnet/leaderboard';
 const REFRESH_MS=20*3600000,HEARTBEAT_MS=60*60000,PING_MIN_USD=250000,MAX_PINGS=8;
@@ -22,7 +22,8 @@ async function snapshot(addr){const s=await postInfo({type:'clearinghouseState',
 async function run({env=process.env,now=Date.now(),io={}}={}){
   assertContext(env);
   const token=env.GITHUB_TOKEN,at=new Date(now).toISOString();
-  const read=io.read||(p=>readJson(PREFIX+p,token)),store=io.store||((p,o,m)=>storeJson(PREFIX+p,o,token,m));
+  const repo=session(token);
+  const read=io.read||(p=>repo.read(PREFIX+p)),store=io.store||((p,o,m)=>repo.store(PREFIX+p,o,m));
   const leaderboard=io.leaderboard||fetchLeaderboard,snap=io.snapshot||snapshot,mids=io.mids||(()=>postInfo({type:'allMids'},400000));
   // 1) watchlist, refreshed about daily
   let watch=await read('WATCHLIST.json');

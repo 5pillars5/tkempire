@@ -6,7 +6,7 @@
  * Optional Telegram alerts when RADAR_ALERTS_ENABLED=true. Public data only; no trading. */
 const radar=require('../../lib/radar-core.js');
 const O=require('./outcome-integrity.js');
-const {notifyTelegram,_store:{assertContext,readJson,storeJson}}=require('../eai-setup-alerts-v1/scan.js');
+const {notifyTelegram,_store:{assertContext,session}}=require('../eai-setup-alerts-v1/scan.js');
 const PREFIX='data/radar-v1/';
 const DAY_MS=86400000,PING_USD=25000,MAX_PINGS=5,TIMEOUT_MS=3*DAY_MS;
 // History files are partitioned by TRADE day, but follow-ups are timed from seen_at (up to ~24h later).
@@ -34,7 +34,8 @@ function describe(a,moves){
 async function run({env=process.env,now=Date.now(),io={}}={}){
   assertContext(env);
   const token=env.GITHUB_TOKEN;
-  const read=io.read||(p=>readJson(PREFIX+p,token)),store=io.store||((p,o,m)=>storeJson(PREFIX+p,o,token,m));
+  const repo=session(token);
+  const read=io.read||(p=>repo.read(PREFIX+p)),store=io.store||((p,o,m)=>repo.store(PREFIX+p,o,m));
   const get=io.get||radar.getter();
   const startedWall=Date.now(),clock=io.clock||(()=>now+Math.max(0,Date.now()-startedWall));
   const full=await radar.scanAll(get,now);if(!full)throw Error('RADAR_SCAN_EMPTY');

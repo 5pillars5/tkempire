@@ -22,39 +22,8 @@ function assertContext(env){
   if(env.GITHUB_REF&&env.GITHUB_REF!=='refs/heads/main')throw Error('WRONG_BRANCH');
   if(env.GITHUB_EVENT_NAME==='pull_request')throw Error('PR_WRITE_DISABLED');
 }
-async function github(method,path,body,token){
-  const r=await fetch(BASE+pathUri(path)+(method==='GET'?'?ref='+BRANCH:''),{method,redirect:'error',
-    headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
-    body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(20000)});
-  if(method==='GET'&&r.status===404)return null;
-  if(!r.ok)throw Error('GITHUB_'+method+'_'+r.status);
-  return r.json();
-}
-async function readGithub(path,token){
-  const res=await github('GET',path,null,token);
-  if(!res)return {sha:null,bytes:null};
-  if(res.encoding!=='base64'||typeof res.content!=='string')throw Error('UNEXPECTED_GITHUB_SCHEMA');
-  const bytes=Buffer.from(res.content.replace(/\s/g,''),'base64');
-  if(bytes.length>MAX_BYTES)throw Error('REPO_OBJECT_OVERSIZE');
-  return {sha:res.sha,bytes};
-}
-async function readJson(path,token){const d=await readGithub(path,token);return d.bytes?JSON.parse(d.bytes.toString('utf8')):null;}
-async function storeJson(path,obj,token,message){
-  const bytes=Buffer.from(JSON.stringify(obj,null,2)+'\n');
-  if(bytes.length>MAX_BYTES)throw Error('WRITE_SIZE_CAP');
-  for(let attempt=0;attempt<4;attempt++){
-    const cur=await readGithub(path,token);
-    if(cur.bytes&&cur.bytes.equals(bytes))return {sha256:hash(bytes),unchanged:true};
-    const body={message,content:bytes.toString('base64'),branch:BRANCH};if(cur.sha)body.sha=cur.sha;
-    try{
-      await github('PUT',path,body,token);
-      const after=await readGithub(path,token);
-      if(!after.bytes||hash(after.bytes)!==hash(bytes))throw Error('WRITE_READBACK_SHA_MISMATCH');
-      return {sha256:hash(bytes),unchanged:false};
-    }catch(e){if(/GITHUB_PUT_(409|422)/.test(String(e.message))&&attempt<3){await sleep(900*(attempt+1));continue;}throw e;}
-  }
-  throw Error('REPO_WRITE_RETRY_EXHAUSTED');
-}
+const {createRepositoryStore}=require('./repository-store.js');
+const {readGithub,readJson,storeJson,storeBytes,session}=createRepositoryStore();
 async function notifyTelegram(text,env){
   const token=env.EAI_SETUP_TELEGRAM_BOT_TOKEN,chat=env.EAI_SETUP_TELEGRAM_CHAT_ID;
   if(!/^\d{6,20}:[A-Za-z0-9_-]{25,}$/.test(token||'')||!/^(-?\d{5,20}|@[A-Za-z0-9_]{5,32})$/.test(chat||''))throw Error('TELEGRAM_DESTINATION_NOT_CONFIGURED');
@@ -81,6 +50,7 @@ async function gather(now,fetcher=fetchCandles){
 async function run({env=process.env,now=Date.now(),fetcher}={}){
   assertContext(env);
   const token=env.GITHUB_TOKEN,at=new Date(now).toISOString();
+  const {read,store}=session(token);
   const result=core.scan(await gather(now,fetcher),now);
   const ok=result.coverage.filter(c=>c.status==='ok').length;
   if(!ok)throw Error('ALL_MARKET_SERIES_UNAVAILABLE');
@@ -88,21 +58,21 @@ async function run({env=process.env,now=Date.now(),fetcher}={}){
     timeframes:Object.keys(core.TFS),series_ok:ok,series_total:result.coverage.length,board:result.board,
     disclosure:'CHART_STUDY_FROM_CLOSED_CANDLES_NOT_A_GENESIS_SIGNAL_NOT_ADVICE',execution_authority:'none'};
   // Keep commits low: rewrite only when the board changed or the last write is ~50+ minutes old.
-  const prev=await readJson(PREFIX+'LATEST.json',token);
+  const prev=await read(PREFIX+'LATEST.json');
   const changed=!prev||JSON.stringify(prev.board)!==JSON.stringify(latest.board)||now-Date.parse(prev.scanned_at)>50*60000;
   if(changed){
-    await storeJson(PREFIX+'LATEST.json',latest,token,'Update EAI setup scanner board');
-    const head=await readJson(PREFIX+'LATEST.json',token);
+    await store(PREFIX+'LATEST.json',latest,'Update EAI setup scanner board');
+    const head=await read(PREFIX+'LATEST.json');
     if(head?.scanned_at!==at)throw Error('BOARD_READBACK_FAIL');
   }
   // Step 1: keep every event permanently (daily files, merged by id, read back).
   let archived=0;
   for(const [day,evs] of core.archiveGroups(result.events,now)){
     const file=PREFIX+'history/'+day+'.json';
-    const {archive,added}=core.mergeDay(await readJson(file,token),day,evs,now);
+    const {archive,added}=core.mergeDay(await read(file),day,evs,now);
     if(!added.length)continue;
-    await storeJson(file,archive,token,'Archive EAI setup events '+day);
-    const back=await readJson(file,token);
+    await store(file,archive,'Archive EAI setup events '+day);
+    const back=await read(file);
     if(!back||added.some(a=>!back.events.some(e=>e.id===a.id)))throw Error('HISTORY_READBACK_FAIL');
     archived+=added.length;
   }
@@ -111,25 +81,25 @@ async function run({env=process.env,now=Date.now(),fetcher}={}){
   if(env.EAI_SETUP_ALERTS_ENABLED!=='true'){console.log('TELEGRAM_ALERTS=DISABLED_NO_SEND');return {latest,telegram:'disabled'};}
   if(!env.EAI_SETUP_TELEGRAM_BOT_TOKEN||!env.EAI_SETUP_TELEGRAM_CHAT_ID)throw Error('ALERTS_ENABLED_BUT_DESTINATION_MISSING');
   const file=PREFIX+'DELIVERY.json';
-  let ledger=await readJson(file,token);
+  let ledger=await read(file);
   if(!ledger){
     // First enabled run: acknowledge everything that already exists, send nothing.
     ledger=core.acknowledge(core.initialLedger(at),result.events.map(e=>e.id),now);
-    await storeJson(file,ledger,token,'Initialize EAI setup alert baseline; no backfill');
+    await store(file,ledger,'Initialize EAI setup alert baseline; no backfill');
     console.log('TELEGRAM_BASELINE=PASS NO_HISTORICAL_ALERTS');return {latest,telegram:'baseline'};
   }
   const stale=core.staleIds(result.events,ledger,now);
   const send=core.planDelivery(result.events,ledger,now);
   if(!send.length){
-    if(stale.length)await storeJson(file,core.acknowledge(ledger,stale,now),token,'Acknowledge expired EAI setup events without sending');
+    if(stale.length)await store(file,core.acknowledge(ledger,stale,now),'Acknowledge expired EAI setup events without sending');
     console.log('TELEGRAM_PENDING=0');return {latest,telegram:'no_new_eligible'};
   }
   // One message per event, oldest first; stop at the first failure so nothing is acknowledged unsent.
   const delivered=[];
   for(const e of send){try{await notifyTelegram(core.describe(e),env);delivered.push(e.id);}catch(err){if(!delivered.length)throw err;break;}}
   const acked=core.acknowledge(ledger,[...delivered,...stale],now);
-  await storeJson(file,acked,token,'Acknowledge EAI setup alerts');
-  const confirmed=await readJson(file,token);
+  await store(file,acked,'Acknowledge EAI setup alerts');
+  const confirmed=await read(file);
   if(!confirmed||delivered.some(id=>!confirmed.acknowledged[id]))throw Error('DELIVERY_ACK_READBACK_FAIL');
   console.log('TELEGRAM_ALERTS=PASS ACK_READBACK=PASS sent='+delivered.length+' of '+send.length);
   return {latest,telegram:'sent',sent:delivered.length};
@@ -154,13 +124,7 @@ const _gh={
     const back=await readJson(PREFIX+'scorecard/LATEST.json',token);
     if(back?.generated_at!==report.generated_at)throw Error('SCORECARD_READBACK_FAIL');
     const path=PREFIX+'scorecard/backtest-trades.json.gz';
-    for(let attempt=0;attempt<4;attempt++){
-      const cur=await readGithub(path,token);
-      if(cur.bytes&&cur.bytes.equals(tradesGz))return;
-      const body={message:'Publish EAI setup backtest trades',content:tradesGz.toString('base64'),branch:BRANCH};if(cur.sha)body.sha=cur.sha;
-      try{await github('PUT',path,body,token);const after=await readGithub(path,token);if(!after.bytes||hash(after.bytes)!==hash(tradesGz))throw Error('TRADES_READBACK_FAIL');return;}
-      catch(e){if(/GITHUB_PUT_(409|422)/.test(String(e.message))&&attempt<3){await sleep(900*(attempt+1));continue;}throw e;}
-    }
+    await storeBytes(path,tradesGz,token,'Publish EAI setup backtest trades');
   }
 };
-module.exports={run,gather,notifyTelegram,_gh,_store:{assertContext,readJson,storeJson}};
+module.exports={run,gather,notifyTelegram,_gh,_store:{assertContext,readJson,storeJson,session}};

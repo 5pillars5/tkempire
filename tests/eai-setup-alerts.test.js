@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const core=require('../ops/eai-setup-alerts-v1/core.js');
 const scanner=require('../api/eai-scanner.js');
+const {fixture}=require('./helpers/scanner-github-fixture.cjs');
 
 const NOW=Date.UTC(2026,11,9,18,6);
 function series(step,{n=300,forming=true,seed=0}={}){
@@ -69,13 +70,10 @@ test('telegram alerts use the TK Empire signal style, escaped and labelled',()=>
 test('scheduled run: no send when disabled, silent baseline, then one acknowledged digest',async()=>{
   const {run}=require('../ops/eai-setup-alerts-v1/scan.js');
   const files=new Map(),sent=[];const oldFetch=global.fetch;
+  const git=fixture(files);
   global.fetch=async(url,opts={})=>{
-    url=String(url);
-    if(url.startsWith('https://api.telegram.org/')){sent.push(JSON.parse(opts.body));return {ok:true,json:async()=>({ok:true,result:{message_id:sent.length}})};}
-    const m=url.match(/contents\/(.+?)(\?|$)/);const path=decodeURIComponent(m[1]);
-    if((opts.method||'GET')==='GET'){const f=files.get(path);if(!f)return {ok:false,status:404};
-      return {ok:true,status:200,json:async()=>({encoding:'base64',content:f.toString('base64'),sha:'s'+f.length})};}
-    files.set(path,Buffer.from(JSON.parse(opts.body).content,'base64'));return {ok:true,status:200,json:async()=>({})};
+    if(String(url).startsWith('https://api.telegram.org/')){sent.push(JSON.parse(opts.body));return {ok:true,json:async()=>({ok:true,result:{message_id:sent.length}})};}
+    return git.api(url,opts);
   };
   try{
     let data=sets();const fetcher=async(p,tf)=>data[p]?.[tf]||null;
@@ -179,9 +177,7 @@ test('scorecard job: walk-forward backtest scored by ops/scorecard-v1, published
 test('scheduled run archives new events into permanent daily history',async()=>{
   const {run}=require('../ops/eai-setup-alerts-v1/scan.js');
   const files=new Map();const oldFetch=global.fetch;
-  global.fetch=async(url,opts={})=>{url=String(url);const m=url.match(/contents\/(.+?)(\?|$)/);const p=decodeURIComponent(m[1]);
-    if((opts.method||'GET')==='GET'){const f=files.get(p);if(!f)return {ok:false,status:404};return {ok:true,status:200,json:async()=>({encoding:'base64',content:f.toString('base64'),sha:'s'})};}
-    files.set(p,Buffer.from(JSON.parse(opts.body).content,'base64'));return {ok:true,status:200,json:async()=>({})};};
+  global.fetch=fixture(files).api;
   try{
     const data={SOL:{'4h':series(144e5,{seed:10})}};const fetcher=async(p,tf)=>data[p]?.[tf]||null;
     const env={GITHUB_TOKEN:'t',GITHUB_REF:'refs/heads/main'};
