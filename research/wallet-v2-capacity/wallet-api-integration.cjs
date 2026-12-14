@@ -67,12 +67,17 @@ function createProviderTransport({meter,sendOnce,permitMs=15000,maxPayload=MAX_B
  if(typeof sendOnce!=='function'||!meter||!Number.isSafeInteger(permitMs)||permitMs<1||permitMs>15000||!Number.isSafeInteger(maxPayload)||maxPayload<1||maxPayload>MAX_BYTES)throw Error('INVALID_PROVIDER');
  return async args=>{
   if(args[0]!=='EVAL'||args[1]!==SCRIPT||Number(args[2])!==2)throw Error('UNAPPROVED_COMMAND');
-  const op=args[5],cacheKey=args[4];if(!['reserve','publish','read'].includes(op))throw Error('UNAPPROVED_COMMAND');
+  // Fixed prefix: EVAL, script, numkeys, 2 keys, op, id, 7 policy values.
+  // The first operation-specific argument is index 14, not 15.
+  const op=args[5],cacheKey=args[4],tail=args.slice(14);
+  const counts={read:0,reserve:2,publish:3};
+  if(!Object.hasOwn(counts,op)||tail.length!==counts[op])throw Error('UNAPPROVED_COMMAND');
+  const started=performance.now();
   const req=encodeCommand(args),replyLimit=op==='read'?6*maxPayload+8192:CONTROL_REPLY;
   const reserved=req.bytes+replyLimit+OVERHEAD;
   if(op==='publish'){
-   const owner=args[15],payload=args[16],n=typeof payload==='string'?Buffer.byteLength(payload):0;
-   if(typeof owner!=='string'||!n||n>maxPayload)throw Error('PERMIT_INVALID');
+   const [owner,payload,ttl]=tail,n=typeof payload==='string'?Buffer.byteLength(payload):0;
+   if(typeof owner!=='string'||owner.length!==36||!n||n>maxPayload||!Number.isSafeInteger(ttl)||ttl<1000||ttl>3600000)throw Error('PERMIT_INVALID');
    await meter.consume(digest([cacheKey,owner]),reserved,n);
   }else await meter.debit(reserved);
   const raw=await sendOnce(req.body,replyLimit); // response-loss or malformed response retains debit
@@ -80,9 +85,13 @@ function createProviderTransport({meter,sendOnce,permitMs=15000,maxPayload=MAX_B
   let j;try{j=JSON.parse(raw)}catch{throw Error('PROVIDER_RESPONSE_INVALID')}
   if(!j||j.error||!Array.isArray(j.result))throw Error('PROVIDER_RESPONSE_INVALID');
   if(op==='reserve'&&j.result[0]==='OK'){
-   const n=Number(args[15]),owner=args[16];
+   const [rawN,owner]=tail,n=Number(rawN);
    if(j.result[1]!==owner||!Number.isSafeInteger(n)||n<1||n>maxPayload)throw Error('PROVIDER_RESPONSE_INVALID');
-   await meter.register(digest([cacheKey,owner]),n,permitMs);
+   // The remote lease began no later than its ACK. Do not extend it
+   // by starting a full local permit lifetime after a slow response.
+   const remaining=permitMs-Math.ceil(performance.now()-started);
+   if(remaining<1)throw Error('PERMIT_EXPIRED');
+   await meter.register(digest([cacheKey,owner]),n,remaining);
   }
   return j.result;
  };

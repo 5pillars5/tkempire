@@ -1,7 +1,7 @@
 'use strict';
 const {test,before,after}=require('node:test'),assert=require('node:assert/strict');
 const {spawn,execFile}=require('node:child_process'),{promisify}=require('node:util'),{mkdtempSync,rmSync,existsSync}=require('node:fs'),{tmpdir}=require('node:os'),{join}=require('node:path');
-const {createCapacity,initialState}=require('./atomic-capacity.cjs');
+const {createCapacity,initialState,SCRIPT}=require('./atomic-capacity.cjs');
 const {createMeter,meterInitial,createProviderTransport,createIntegratedBudget,createCandidateRoute}=require('./wallet-api-integration.cjs');
 const exec=promisify(execFile),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const dir=mkdtempSync(join(tmpdir(),'wallet-api-integration-'));let seq=0,servers=[];
@@ -90,4 +90,61 @@ test('capacity denial and provider outage are fail closed, no evidence returned'
  assert.equal(f.calls.filter(x=>x.op==='publish').length,0);
  await control(['DEL',f.meter.stateKey]);
  await assert.rejects(b.read(['next'],1,60000,async()=>{loads++;return []},undefined,'v'),e=>e.code==='BUDGET_UNAVAILABLE');assert.equal(loads,1);
+});
+
+test('actual atomic command field layout and permit size remain aligned',async()=>{
+ const permits=[],consumes=[],debits=[],requests=[];
+ const meter={register:async(...a)=>permits.push(a),consume:async(...a)=>consumes.push(a),debit:async n=>debits.push(n)};
+ const transport=createProviderTransport({meter,maxPayload:25000,sendOnce:async body=>{
+  const a=JSON.parse(body);requests.push(a);
+  assert.equal(a[1],SCRIPT);assert.equal(a[2],2);
+  if(a[5]==='reserve')return JSON.stringify({result:['OK',a[15]]});
+  return JSON.stringify({result:['OK','PUBLISHED']});
+ }});
+ const c=createCapacity(transport,{namespace:'research-wallet-capacity-layout',limits:{maxPayload:25000}});
+ const owner=await c.reserve('a',123);
+ assert.equal(requests[0][14],123);assert.equal(requests[0][15],owner);assert.equal(permits.length,1);
+ assert.equal(permits[0][1],123);assert.ok(permits[0][2]>0&&permits[0][2]<=15000);
+ await c.publish('a',owner,'payload',1000);
+ assert.deepEqual(requests[1].slice(14),[owner,'payload',1000]);
+ assert.equal(consumes.length,1);assert.equal(consumes[0][0],permits[0][0]);assert.equal(consumes[0][2],7);assert.equal(debits.length,1);
+});
+test('late reserve ACK cannot create a fresh full-lifetime permit',async()=>{
+ let registered=0;
+ const meter={debit:async()=>{},register:async()=>{registered++}};
+ const transport=createProviderTransport({meter,permitMs:50,maxPayload:25000,sendOnce:async body=>{
+  await sleep(80);return JSON.stringify({result:['OK',JSON.parse(body)[15]]});
+ }});
+ const c=createCapacity(transport,{namespace:'research-wallet-capacity-late',limits:{maxPayload:25000,lease:50}});
+ await assert.rejects(c.reserve('a',10));assert.equal(registered,0);
+});
+test('candidate preserves original visitor, global request and weight limits',async()=>{
+ const f=await fixture(),b=f.budget(),other=f.budget();
+ for(let i=0;i<24;i++)await b.admit('one');
+ await assert.rejects(other.admit('one'),e=>e.code==='VISITOR_REQUEST_LIMIT');
+ for(let i=0;i<216;i++)await b.admit('unique-'+i);
+ await assert.rejects(other.admit('extra'),e=>e.code==='REQUEST_LIMIT');
+ assert.equal(f.calls.length,0);
+ const w=await fixture(),x=w.budget(),y=w.budget();
+ await x.read('one',120,60000,async()=>({a:1}),undefined,'v1');
+ await assert.rejects(y.read('two',120,60000,async()=>({a:2}),undefined,'v1'),e=>e.code==='VISITOR_UPSTREAM_BUDGET');
+ await y.read('three',120,60000,async()=>({a:3}),undefined,'v2');
+ await assert.rejects(x.read('four',120,60000,async()=>({a:4}),undefined,'v3'),e=>e.code==='UPSTREAM_BUDGET');
+ let loads=0;assert.deepEqual(await y.read('one',120,60000,async()=>{loads++;return null},undefined,'v1'),{a:1});assert.equal(loads,0);
+});
+test('control store bounded fixture at full minute-window and active visitor cardinality',async()=>{
+ const f=await fixture(),raw=JSON.parse(await control(['GET',f.meter.stateKey]));
+ const [sec,micro]=await control(['TIME']),now=Number(sec)*1000+Math.floor(Number(micro)/1000),base=Math.floor(now/60000)*60000;
+ raw.last=now;for(let i=0;i<43200;i++)raw.buckets[String(base-i*60000)]=1000000;
+ const payload=JSON.stringify(raw),child=spawn('redis-cli',['-s',join(dir,'control.sock'),'--json','-x','SET',f.meter.stateKey],{stdio:['pipe','pipe','pipe']});
+ const result=new Promise((resolve,reject)=>{let out='',err='';child.stdout.on('data',c=>out+=c);child.stderr.on('data',c=>err+=c);child.on('error',reject);child.on('close',code=>code===0?resolve(JSON.parse(out)):reject(Error(err)));});
+ child.stdin.end(payload);assert.equal(await result,'OK');
+ const start=performance.now();await f.meter.debit(10000);const debitMs=performance.now()-start;
+ const b=f.budget();for(let i=0;i<240;i++)await b.admit('sample-'+i);
+ const [meterMemory,keys]=await Promise.all([control(['MEMORY','USAGE',f.meter.stateKey]),control(['KEYS','research:*:controls:visitor-admit:sample-*'])]);
+ // Visitor identifiers in this isolated direct-budget fixture are synthetic.
+ assert.equal(keys.length,240);
+ const memory=await control(['EVAL',"local n=0; for _,k in ipairs(KEYS) do n=n+(redis.call('MEMORY','USAGE',k) or 0) end; return n",keys.length,...keys]);
+ console.log('CONTROL_STORE_EVIDENCE='+JSON.stringify({minuteBuckets:43200,seedBytes:Buffer.byteLength(payload),meterMemoryBytes:meterMemory,visitorKeys:keys.length,visitorKeyMemoryBytes:memory,debitMs}));
+ assert.ok(meterMemory>=Buffer.byteLength(payload));assert.ok(memory>0);assert.ok(debitMs<1000);
 });
