@@ -1,0 +1,18 @@
+name: Genesis decision outcome provenance v1 qualification
+on:
+  pull_request:
+    paths:
+      - 'research/genesis_learning_v2/**'
+      - '.github/workflows/genesis-decision-outcome-provenance.yml'
+permissions:
+  contents: read
+jobs:
+  offline-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m py_compile research/genesis_learning_v2/decision_outcome_provenance.py research/genesis_learning_v2/test_decision_outcome_provenance.py
+      - run: python3 -B -m unittest discover -s research/genesis_learning_v2 -p 'test_*.py' -v
