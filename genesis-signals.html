@@ -245,7 +245,10 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
   const price=n=>typeof n==='number'&&Number.isFinite(n)&&n>0?
     '$'+new Intl.NumberFormat('en-US',{minimumFractionDigits:n>=100?2:n>=1?3:4,maximumFractionDigits:n>=100?2:n>=1?3:5}).format(n):'Not provided';
   const age=s=>{
-    const a=Math.max(0,Math.floor(((typeof tkNow==='function'?tkNow():Date.now())-Date.parse(s))/1000));
+    const observed=typeof s==='number'?s:Date.parse(s);
+    const clock=typeof tkNow==='function'?tkNow():Date.now();
+    if(!Number.isFinite(observed)||!Number.isFinite(clock))return 'Observation age unavailable';
+    const a=Math.max(0,Math.floor((clock-observed)/1000));
     return a<60?'Just observed':a<3600?Math.floor(a/60)+'m ago':a<86400?Math.floor(a/3600)+'h ago':Math.floor(a/86400)+'d ago';
   };
   function set(id,text){$(id).textContent=String(text);}
