@@ -10,7 +10,7 @@ permissions:
 jobs:
   synthetic-only:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -68,3 +68,7 @@ jobs:
         run: sudo -n /usr/bin/python3 -I -B research/architect_vault_v1/permission_probe.py
       - name: Phase 6 actual distinct UID private-service handoff
         run: sudo -n env FDA_FIXTURE_ROOT="$FDA_FIXTURE_ROOT" "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B research/architect_vault_v1/phase6_uid_probe.py
+
+      - name: Measured synthetic capacity and encrypted archive benchmark
+        run: |
+          "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B research/architect_vault_v1/phase7_capacity_benchmark.py
