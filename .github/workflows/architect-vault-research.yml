@@ -21,6 +21,16 @@ jobs:
           ref: 384c61e1f4c824ffeab941115cdc0ad99727e76d
           path: .phase6-fda-fixtures
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Verify exact Node runtime and local SQLite Web Crypto
+        run: |
+          test "$(node --version)" = v22.23.5
+          node --input-type=module -e 'import {DatabaseSync} from "node:sqlite"; const db=new DatabaseSync(":memory:"); db.exec("CREATE TABLE probe(id INTEGER)"); db.close(); if(!globalThis.crypto?.subtle)process.exit(1)'
+          node --check research/architect_vault_v1/phase8_floor.mjs
+          node --check research/architect_vault_v1/phase8_floor_fixture.mjs
+          echo VAULT_PINNED_NODE_SQLITE_WEBCRYPTO_PASS
       - name: Verify pinned FDA fixture identity and prior suite
         run: |
           test "$(git -C .phase6-fda-fixtures rev-parse HEAD)" = 384c61e1f4c824ffeab941115cdc0ad99727e76d
