@@ -48,12 +48,12 @@ async function main(){
   };
   const snapshot=()=>page.evaluate(()=>{
    const a=window.__experienceAnchor,r=a.row.getBoundingClientRect();
-   return {same:a.row===document.getElementById(a.row.id),connected:a.row.isConnected,top:r.top,height:r.height,listHeight:a.list.getBoundingClientRect().height,downstream:a.downstream.getBoundingClientRect().top,scrollY,open:a.summary?a.summary.parentElement.open:null,focus:a.summary?document.activeElement===a.summary:null,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
+   return {same:a.row===document.getElementById(a.row.id),connected:a.row.isConnected,top:r.top,documentTop:r.top+scrollY,height:r.height,listHeight:a.list.getBoundingClientRect().height,downstream:a.downstream.getBoundingClientRect().top,scrollY,open:a.summary?a.summary.parentElement.open:null,focus:a.summary?document.activeElement===a.summary:null,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
   });
   const check=async(label,b,{focus=false}={})=>{
    const s=await snapshot();evidence.phases.push({label,...s});
    assert.ok(s.same&&s.connected&&!s.overflow,label+' DOM identity and viewport');
-   for(const k of ['top','height','listHeight','downstream','scrollY'])assert.ok(Math.abs(s[k]-b[k])<=2,label+' '+k+' '+b[k]+' -> '+s[k]);
+   for(const k of ['top','height','listHeight','downstream','scrollY','documentTop'])assert.ok(Math.abs(s[k]-b[k])<=2,label+' '+k+' '+b[k]+' -> '+s[k]);
    if(focus){assert.equal(s.open,true,label+' expanded');assert.equal(s.focus,true,label+' focus')}
   };
   await page.goto(srv.origin+'/experience/index.html',{waitUntil:'domcontentloaded'});
@@ -91,7 +91,7 @@ async function main(){
   assert.equal(nav,navBase,'no unsolicited navigation/reload');
   for(const view of ['home','signals']){const q=evidence.requests.filter(r=>r.view===view);assert.ok(q.length>=3&&q[2].at-q[0].at>=39000,view+' actual polling intervals')}
   evidence.pass=true;console.log('EXPERIENCE_STABILITY='+JSON.stringify(evidence));
- }catch(e){evidence.error=String(e);throw e}
+ }catch(e){evidence.error=String(e);console.error('EXPERIENCE_FAILURE='+JSON.stringify(evidence));throw e}
  finally{fs.writeFileSync('experience-stability-'+width+'.json',JSON.stringify(evidence,null,2));if(context)await context.close();await browser.close();await new Promise(r=>srv.server.close(r))}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

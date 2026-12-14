@@ -16,6 +16,10 @@ a.tk-sparkle{position:relative;font-weight:700!important;background:linear-gradi
    Placeholder slots contain no expired prices, levels or signal identifiers. */
 .live-list-status{min-block-size:132px;padding:16px 20px}
 .live-list-status span{display:block}
+/* Stable outer boxes are eligible anchors; changing text/levels inside them
+   must not make the browser compensate for a different text baseline. */
+.performance>*,.live-list-status>*,.rows>li[data-current]>*,
+#page-signals .panel.inline>*{overflow-anchor:none}
 .rows>li[data-current="false"] .row{color:var(--muted)}
 .rows>li[data-current="false"] .value{color:var(--muted)}
 @media(min-width:761px){.live-list-status{min-block-size:104px}}
@@ -67,7 +71,7 @@ function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.class
 // old values; outages, disabled publication and shorter feeds redact vacated slots.
 const slotFloor={"home-signals":3,"home-history":3,"results-history":3,"quotes":3,"signals":0};
 let layoutWidth=0;
-function reserveHeight(el){if(!el||!el.getClientRects().length)return;const height=el.offsetHeight;if(height>0&&height>(parseFloat(el.style.minHeight)||0))el.style.minHeight=height+"px"}
+function reserveHeight(el){if(!el||!el.getClientRects().length)return;const height=parseFloat(getComputedStyle(el).height);if(Number.isFinite(height)&&height>0&&height>(parseFloat(el.style.minHeight)||0))el.style.minHeight=height+"px"}
 function syncSlot(dst,src){
   if(dst.nodeType!==src.nodeType||dst.nodeName!==src.nodeName){dst.replaceWith(src);return}
   if(dst.nodeType===3){if(dst.nodeValue!==src.nodeValue)dst.nodeValue=src.nodeValue;return}
