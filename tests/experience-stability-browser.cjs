@@ -48,12 +48,15 @@ async function main(){
   };
   const snapshot=()=>page.evaluate(()=>{
    const a=window.__experienceAnchor,r=a.row.getBoundingClientRect();
-   return {same:a.row===document.getElementById(a.row.id),connected:a.row.isConnected,top:r.top,documentTop:r.top+scrollY,height:r.height,listHeight:a.list.getBoundingClientRect().height,downstream:a.downstream.getBoundingClientRect().top,scrollY,open:a.summary?a.summary.parentElement.open:null,focus:a.summary?document.activeElement===a.summary:null,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
+   const state=a.list.previousElementSibling;const statusHeight=state.getBoundingClientRect().height;const statusFloor=innerWidth<=760?132:104;
+   return {same:a.row===document.getElementById(a.row.id),connected:a.row.isConnected,top:r.top,documentTop:r.top+scrollY,statusHeight,statusFloor,statusMin:parseFloat(getComputedStyle(state).minHeight),height:r.height,listHeight:a.list.getBoundingClientRect().height,downstream:a.downstream.getBoundingClientRect().top,scrollY,open:a.summary?a.summary.parentElement.open:null,focus:a.summary?document.activeElement===a.summary:null,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
   });
   const check=async(label,b,{focus=false}={})=>{
    const s=await snapshot();evidence.phases.push({label,...s});
    assert.ok(s.same&&s.connected&&!s.overflow,label+' DOM identity and viewport');
-   for(const k of ['top','height','listHeight','downstream','scrollY','documentTop'])assert.ok(Math.abs(s[k]-b[k])<=2,label+' '+k+' '+b[k]+' -> '+s[k]);
+   for(const k of ['top','height','listHeight','downstream','scrollY','documentTop','statusHeight'])assert.ok(Math.abs(s[k]-b[k])<=2,label+' '+k+' '+b[k]+' -> '+s[k]);
+   assert.ok(b.statusHeight>=b.statusFloor&&b.statusMin>=b.statusFloor,label+' initial responsive status floor');
+   assert.ok(s.statusHeight>=s.statusFloor&&s.statusMin>=s.statusFloor,label+' responsive status floor retained');
    if(focus){assert.equal(s.open,true,label+' expanded');assert.equal(s.focus,true,label+' focus')}
   };
   await page.goto(srv.origin+'/experience/index.html',{waitUntil:'domcontentloaded'});

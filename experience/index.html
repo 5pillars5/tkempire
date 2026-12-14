@@ -100,6 +100,9 @@ function listStatus(state,title,detail){
 }
 function drawSlots(id,rows,fn,title,detail,expand=false){
   const list=$(id+"-rows"),state=$(id+"-state");
+  // Apply the responsive minimum before reading geometry. A physical inline
+  // min-height set on the unstyled placeholder otherwise overrides min-block-size.
+  state.classList.add("live-list-status");
   reserveHeight(state);listStatus(state,title,detail);
   const count=Math.max(rows.length,list.children.length,slotFloor[id]||0);
   list.hidden=false;
