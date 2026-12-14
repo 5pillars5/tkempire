@@ -20,3 +20,6 @@ Dedicated collector process writes append-only canonical source receipts and has
 3. Test origin bypass from external and neighboring process, DNS/host/preview and direct IP, cache/Vary headers, browser back/logout, public route and artifact leak scans. Verify existing public site/trader unchanged.
 4. Verify private storage owner/modes, separate service permissions, atomic publish and readback, no private data in Git or build artifacts, restart/backup recovery. Demonstrate no live engine imports or execution authority.
 5. Separate explicit approval for any provisioning or activation; no paid subscriptions, merge, production deployment, trading, or registry change.
+
+## Phase 3 evidence contracts
+See cloudflare_adapter.py and private_spool.py. These are synthetic interfaces, not actual gateway or live ingestion. Production requires real RS256/JWKS verifier and evidence that actual owner-only independent MFA policy applies to the specific request/token; no documented AMR proof in ordinary app JWT. Confirm free plan account entitlement and actual negative/positive MFA tests before approval. Atomic generation pointer with immutable hashed receipts, explicit failed-source retention, no public output and all equity data unqualified. Separate private writer/read identities, encryption, retention, source schema adaptation and actual integration remain gates.
