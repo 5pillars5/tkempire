@@ -10,7 +10,7 @@ permissions:
 jobs:
   synthetic-only:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -39,7 +39,7 @@ jobs:
           reject="$(mktemp -d "$RUNNER_TEMP/vault-reject.XXXXXX")"
           trap 'rm -rf "$wheels" "$bad" "$reject"' EXIT
           "$py" -m pip --isolated download --only-binary=:all: --no-deps --require-hashes --index-url https://pypi.org/simple --dest "$wheels" -r "$lock"
-          test "$(find "$wheels" -maxdepth 1 -type f -name '*.whl' | wc -l)" -eq 4
+          test "$(find "$wheels" -maxdepth 1 -type f -name '*.whl' | wc -l)" -eq 5
           sha256sum "$wheels"/*.whl
           cp "$wheels"/*.whl "$bad/"
           printf tamper >> "$bad/pyjwt-2.15.1-py3-none-any.whl"

@@ -4,6 +4,9 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-14 — OpenAI / Clu
+**Vault Phase 7 offline:** separate synthetic witness/floor histories, signed nonce-bound reads, owner-authorized witness rotation and exact-anchor recovery; ES256 WebAuthn assertion verification using FIDO2 2.3.0 and pinned hash; 24 new fixture cases. Preserve 244 prior tests and four feeds. No actual authorities, network/MFA enrollment, install, provisioning, merge, deploy, paid subscriptions, trading or registry. Claude review and CI required.
+
+## 2026-12-14 — OpenAI / Clu
 **Vault Phase 6 signed outage journal:** publication gate binds signed run replay, coverage and successful receipt hashes, and authority verifies failed-source retention against committed prior. Added nine tests and actual full-outage cross-UID crash checks. Preserve 235 previous tests and four feeds; synthetic only, no live changes. Claude exact-head review required.
 
 ## 2026-12-14 — OpenAI / Clu
