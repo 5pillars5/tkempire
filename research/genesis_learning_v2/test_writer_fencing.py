@@ -89,7 +89,7 @@ class BudgetTests(unittest.TestCase):
 class ReadinessTests(unittest.TestCase):
     def setUp(self):
         self.plan={"schema":core.VERSION,"frozen_at":"2026-12-14T12:00:00Z","train_start":"2026-12-15T00:00:00Z","train_end":"2027-01-05T00:00:00Z","holdout_start":"2027-01-06T00:00:00Z","holdout_end":"2027-02-05T00:00:00Z","baseline_sources":core.PINNED_BASELINE.copy(),"baseline_config_sha256":"1"*64}
-        self.head="2"*64;self.now="2026-12-14T13:00:00Z"
+        self.head="2"*40;self.now="2026-12-14T13:00:00Z"
         self.pilot={"slots":360,"assets":list(core.ASSETS),"qualified_rows":360,"missing_rows":0,"duplicate_rows":0,"gap_rows":0,"baseline_none_recorded":True,"manifest_sha256":"3"*64,"end_at":"2026-12-14T11:00:00Z"}
         self.receipts={g:{"gate":g,"verdict":"PASS","research_head":self.head,"plan_sha256":core.sha(self.plan),"evidence_sha256":"3"*64,"reviewed_at":self.now} for g in r.GATES}
     def evaluate(self):
@@ -107,7 +107,7 @@ class ReadinessTests(unittest.TestCase):
         self.pilot["gap_rows"]=1
         self.assertEqual(self.evaluate()["structural_preflight"],"HOLD")
     def test_wrong_head(self):
-        self.receipts["WRITER_FENCING"]["research_head"]="4"*64
+        self.receipts["WRITER_FENCING"]["research_head"]="4"*40
         self.assertEqual(self.evaluate()["invalid_gates"],["WRITER_FENCING"])
     def test_late_freeze(self):
         self.now="2026-12-15T00:00:00Z"

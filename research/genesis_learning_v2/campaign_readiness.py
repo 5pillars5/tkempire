@@ -4,7 +4,7 @@ This module checks declared evidence receipts and exact plan bindings. It
 does not authenticate external operators, approve a campaign, access data,
 start collectors, freeze a plan, or grant execution authority.
 """
-from datetime import timedelta
+import re
 import core
 import decision_outcome_provenance as p
 
@@ -18,10 +18,18 @@ GATES=(
     "OPERATOR_RESEARCH_APPROVAL",
 )
 PILOT_SLOTS=360
+GIT_SHA1=re.compile(r"[0-9a-f]{40}")
+
+def git_revision(value):
+    p.need(type(value) is str and GIT_SHA1.fullmatch(value) is not None,"GIT_REVISION_INVALID")
+    return value
 
 def evaluate(plan,plan_sha,now,receipts,expected_head,pilot):
-    """Preflight checks only. Independent verification of claims is mandatory."""
-    p.pin(expected_head);p.pin(plan_sha)
+    """Legacy aggregate claims check only. Use pilot_evidence.evaluate_exact for manifest verification.
+
+    This cannot establish actual coverage or authorize a campaign.
+    """
+    git_revision(expected_head);p.pin(plan_sha)
     p.need(core.sha(plan)==plan_sha,"READINESS_PLAN_PIN")
     start,end,hstart,hend=core.plan_info(plan)
     current=core.timestamp(now)
@@ -42,6 +50,7 @@ def evaluate(plan,plan_sha,now,receipts,expected_head,pilot):
         if r is None:missing.append(gate);continue
         p.fields(r,"gate verdict research_head plan_sha256 evidence_sha256 reviewed_at")
         p.pin(r["evidence_sha256"])
+        git_revision(r["research_head"])
         reviewed=core.timestamp(r["reviewed_at"])
         if not (r["gate"]==gate and r["verdict"]=="PASS" and
                 r["research_head"]==expected_head and r["plan_sha256"]==plan_sha and
@@ -54,7 +63,7 @@ def evaluate(plan,plan_sha,now,receipts,expected_head,pilot):
     time_ok=pend<=frozen<=current<start
     candidate=not missing and not invalid and coverage and time_ok
     return {"schema":VERSION,"missing_gates":missing,"invalid_gates":invalid,
-            "pilot_declared_complete":coverage,"prospective_time_order":time_ok,
+            "pilot_declared_complete":coverage,"pilot_manifest_verified":False,"prospective_time_order":time_ok,
             "training_rows_required":(end-start).days*24*len(core.ASSETS),
             "holdout_rows_required":(hend-hstart).days*24*len(core.ASSETS),
             "structural_preflight":"PASS_CLAIMS_ONLY" if candidate else "HOLD",
