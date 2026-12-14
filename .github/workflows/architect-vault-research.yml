@@ -66,3 +66,5 @@ jobs:
           "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B -m unittest discover -s research/architect_vault_v1 -p 'test_*.py' -v
       - name: Distinct OS identities in ephemeral runner only
         run: sudo -n /usr/bin/python3 -I -B research/architect_vault_v1/permission_probe.py
+      - name: Phase 6 actual distinct UID private-service handoff
+        run: sudo -n env FDA_FIXTURE_ROOT="$FDA_FIXTURE_ROOT" "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B research/architect_vault_v1/phase6_uid_probe.py
