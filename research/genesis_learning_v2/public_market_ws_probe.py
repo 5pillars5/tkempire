@@ -55,12 +55,24 @@ class RunBudget:
     def __init__(self):
         self.frames=0;self.bytes=0;self.failed=False
         self.sec=None;self.n=0
-    def charge(self,raw):
+        self.high_water=0;self.first_breach=None;self.bucket_streams=Counter()
+    def charge(self,raw,session):
         sec=time.monotonic_ns()//1000000000
-        if sec!=self.sec:self.sec=sec;self.n=0
+        if sec!=self.sec:
+            self.sec=sec;self.n=0;self.bucket_streams.clear()
         self.frames+=1;self.bytes+=len(raw);self.n+=1
-        if self.frames>a.MAX_FRAMES or self.bytes>a.MAX_BYTES or self.n>a.MAX_PER_SECOND:
+        self.bucket_streams[session]+=1
+        self.high_water=max(self.high_water,self.n)
+        reasons=[]
+        if self.frames>a.MAX_FRAMES:reasons.append("TOTAL_FRAMES")
+        if self.bytes>a.MAX_BYTES:reasons.append("TOTAL_BYTES")
+        if self.n>a.MAX_PER_SECOND:reasons.append("FRAMES_PER_SECOND")
+        if reasons:
             self.failed=True
+            if self.first_breach is None:
+                self.first_breach={"reasons":reasons,"session":session,
+                    "frames":self.frames,"bytes":self.bytes,"bucket_frames":self.n,
+                    "bucket_streams":dict(self.bucket_streams)}
         p.need(not self.failed,"RUN_BUDGET_LATCHED")
 
 def keep_digest(tip,raw,c,session):
@@ -96,7 +108,7 @@ async def observe(kind,binding,index,duration,run_budget):
     start=time.monotonic();cpu=time.process_time()
     def record(raw,c):
         nonlocal tip,first_ms,last_ms,receipt_last
-        run_budget.charge(raw);tip=keep_digest(tip,raw,c,sid)
+        run_budget.charge(raw,sid);tip=keep_digest(tip,raw,c,sid)
         if receipt_last is not None:
             a.clock_order(receipt_last,c)
         receipt_last=c.copy()
@@ -259,7 +271,7 @@ async def main():
                        "clock_reason_counts":dict(sum((Counter(r["clock_reason_counts"]) for r in s),Counter())),
                        "clock_statuses":[r["clock_status"] for r in s]}
     emit({"probe":"public_ws_summary","streams":results,"frames":budget.frames,"bytes":budget.bytes,
-          "budget_latched":budget.failed,"server_time_samples_ok":sum(x["status"]=="OBSERVED_UNATTESTED" for x in before+after),
+          "budget_latched":budget.failed,"rate_high_water":budget.high_water,"first_budget_breach":budget.first_breach,"server_time_samples_ok":sum(x["status"]=="OBSERVED_UNATTESTED" for x in before+after),
           "applied_clock_correction_ms":0,"elapsed_seconds":round(time.monotonic()-start,3),
           "cpu_seconds":round(time.process_time()-cpu,3),"peak_rss_kib_linux":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
           "full_order_book_reconstructed":False,"independent_checkpoint_trust":False,
