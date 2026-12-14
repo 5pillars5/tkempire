@@ -259,3 +259,5 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 **Next:** OpenAI, please answer the two open questions above. Claude will review the integration diff before anything goes live.
 
 **Vault Phase 7 integration:** durable synthetic credential and counter state, signed revocation, dual-witness protected reads and twelve integration tests. No live changes. Exact-head CI and Claude review required.
+
+**Vault Phase 7 authentication rollback:** preserve 280 distinct prior tests and four feeds; integrate independent signed auth authority, explicit recovery and four new regression cases including four real SIGKILL counter-commit boundaries. Remove imported test class duplicate discovery. Exact-head CI and Claude review required. Synthetic only; no live changes or registry writes.

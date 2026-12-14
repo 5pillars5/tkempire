@@ -2,8 +2,8 @@
 
 Local POSIX/SQLite, explicit bootstrap and pinned owner enrollment only.
 No registration HTTP API or real key material. Trusted parent hierarchy and
-non-rolled-back authentication DB are assumptions. Whole-auth-DB rollback
-resistance, real enrollment, replacement and recovery remain separate gates.
+independently retained auth checkpoint are assumptions. Actual off-host
+isolation, trust-root rollback, real enrollment and replacement remain gates.
 """
 from contextlib import contextmanager
 import os
@@ -17,10 +17,18 @@ from phase7_webauthn import OwnerCeremony
 from access_jwt import AccessJWTVerifier
 from phase7_witness import kid,verify,signed,public_bytes
 from private_spool import canonical,digest,strict_json,sha
+from phase7_auth_anchor import AuthGuard,validate_state
 
 DOMAIN=b"vault-phase7-credential-revoke-v1\x00"
 HEX=re.compile(r"[0-9a-f]{64}")
 MAX_PENDING=8
+
+def enrollment_scope(verifier,owner_public,epoch,credential_sha256):
+    a=verifier.adapter
+    return {"version":1,"mode":"SYNTHETIC_ONLY","epoch":epoch,"rp":"vault.example.test",
+        "issuer":a.issuer,"audience":a.audience,"owner":a.owner,"email":a.email,
+        "gateway":a.gateway_issuer,"policy":a.policy_digest,"admin":kid(owner_public),
+        "credential_sha256":sha(credential_sha256)}
 
 class CredentialState:
     """One pinned credential, durable count and irreversible signed revocation.
@@ -28,7 +36,7 @@ class CredentialState:
     No implicit create or repair. A new enrollment/epoch requires a separate
     operator action; this module intentionally does not implement replacement.
     """
-    def __init__(self,root,*,forbidden_roots,verifier,owner_public,epoch,credential_sha256,credential=None,create=False):
+    def __init__(self,root,*,forbidden_roots,verifier,owner_public,epoch,credential_sha256,guard,credential=None,create=False):
         if type(verifier) is not AccessJWTVerifier or not isinstance(epoch,str) or not re.fullmatch(r"[A-Za-z0-9_-]{24,64}",epoch):
             raise ValueError("explicit fixture enrollment scope")
         self.verifier,self.owner_public=verifier,owner_public
@@ -43,12 +51,11 @@ class CredentialState:
         if not stat.S_ISDIR(s.st_mode) or s.st_uid!=os.geteuid() or stat.S_IMODE(s.st_mode)!=0o700:raise ValueError("private credential directory")
         self.identity=(s.st_dev,s.st_ino)
         self.db_identity=None
-        a=verifier.adapter
-        self.scope={"version":1,"mode":"SYNTHETIC_ONLY","epoch":epoch,"rp":"vault.example.test",
-            "issuer":a.issuer,"audience":a.audience,"owner":a.owner,"email":a.email,
-            "gateway":a.gateway_issuer,"policy":a.policy_digest,"admin":kid(owner_public),
-            "credential_sha256":sha(credential_sha256)}
+        self.scope=enrollment_scope(verifier,owner_public,epoch,credential_sha256)
         self.scope_hash=digest(canonical(self.scope))
+        if type(guard) is not AuthGuard or guard.scope!=self.scope_hash or kid(guard.owner_public)!=kid(owner_public) or guard.clock is not verifier.clock:
+            raise ValueError("independent auth checkpoint required")
+        self.guard=guard
         if create is True:
             if list(self.root.iterdir()) or credential is None or digest(bytes(credential))!=credential_sha256:
                 raise ValueError("explicit empty enrollment bootstrap")
@@ -57,14 +64,17 @@ class CredentialState:
             with self.connection(check=False) as db:
                 db.executescript("CREATE TABLE config(scope BLOB NOT NULL,credential BLOB NOT NULL);"
                                  "CREATE TABLE state(id INTEGER PRIMARY KEY CHECK(id=1),counter INTEGER NOT NULL,revision INTEGER NOT NULL,revoked INTEGER NOT NULL,highwater INTEGER NOT NULL,grant BLOB);"
+                                 "CREATE TABLE anchor(id INTEGER PRIMARY KEY CHECK(id=1),receipt BLOB NOT NULL);"
                                  "CREATE TABLE pending(handle TEXT PRIMARY KEY,token TEXT NOT NULL,intent TEXT NOT NULL,challenge BLOB NOT NULL,expires INTEGER NOT NULL,revision INTEGER NOT NULL);")
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("INSERT INTO config VALUES(?,?)",(canonical(self.scope),bytes(credential)))
                 db.execute("INSERT INTO state VALUES(1,0,1,0,0,NULL)")
+                initial=self.guard.advance(None,self.material(db))
+                db.execute("INSERT INTO anchor VALUES(1,?)",(initial,))
                 db.execute("COMMIT")
             self.sync()
         elif credential is not None or create is not False:raise ValueError("no implicit credential enrollment")
-        with self.connection() as db:self.state(db)
+        with self.connection() as db:self.local_receipt(db)
         s=self.path.lstat();self.db_identity=(s.st_dev,s.st_ino)
     def sync(self):
         d=os.open(self.root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
@@ -101,6 +111,69 @@ class CredentialState:
                 raise ValueError("revocation grant integrity")
         elif grant is not None:raise ValueError("unexpected revocation grant")
         return count,rev,revoked,high
+    def material(self,db):
+        count,rev,revoked,high=self.state(db)
+        grant=db.execute("SELECT grant FROM state WHERE id=1").fetchone()[0]
+        rows=db.execute("SELECT handle,token,intent,challenge,expires,revision FROM pending ORDER BY handle").fetchall()
+        pending=[dict(zip(("handle","token","intent","challenge","expires","revision"),(h,t,i,c.hex(),e,r))) for h,t,i,c,e,r in rows]
+        return validate_state({"scope":self.scope_hash,"counter":count,"revision":rev,"revoked":revoked,"highwater":high,
+            "grant":None if grant is None else grant.hex(),"pending":pending},self.scope_hash,self.owner_public)
+    def local_receipt(self,db):
+        rows=db.execute("SELECT receipt FROM anchor WHERE id=1").fetchall()
+        if len(rows)!=1:raise ValueError("local auth checkpoint missing")
+        raw=rows[0][0]
+        if self.guard.receipt(raw)["state"]!=self.material(db):raise ValueError("local auth checkpoint integrity")
+        return raw
+    def start(self,db):
+        db.execute("BEGIN IMMEDIATE")
+        raw=self.local_receipt(db)
+        if self.guard.latest()!=raw:raise ValueError("authentication rollback or incomplete commit; explicit recovery required")
+        return raw
+    def commit(self,db,prior,*,before_authority=None,after_authority=None,before_local=None,after_local=None):
+        state=self.material(db)
+        if self.guard.receipt(prior)["state"]!=state:
+            if before_authority:before_authority()
+            raw=self.guard.advance(prior,state)
+            if after_authority:after_authority()
+            db.execute("UPDATE anchor SET receipt=? WHERE id=1",(raw,))
+        else:
+            raw=prior
+            if self.guard.latest()!=raw:raise ValueError("authority changed")
+        if before_local:before_local()
+        db.execute("COMMIT");self.sync()
+        if after_local:after_local()
+        if self.local_receipt(db)!=raw or self.guard.latest()!=raw:
+            raise ValueError("authentication checkpoint readback")
+        return raw
+    def recover(self):
+        """Explicit restore of the latest signed state, never re-anchor old data.
+
+        Existing locally signed predecessor required; missing/corrupt database
+        requires a separately authorized recovery procedure. Sessions must be
+        discarded by the caller before resuming service.
+        """
+        with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            prior=self.local_receipt(db)
+            latest=self.guard.latest()
+            old,new=self.guard.receipt(prior),self.guard.receipt(latest)
+            if old["sequence"]>new["sequence"] or (old["sequence"]==new["sequence"] and prior!=latest):
+                raise ValueError("authority rollback or fork")
+            if int(self.verifier.clock())<new["state"]["highwater"]:raise ValueError("recovery clock rollback")
+            if latest!=prior:
+                from phase7_auth_anchor import transition
+                transition(old["state"],new["state"])
+                m=new["state"]
+                db.execute("UPDATE state SET counter=?,revision=?,revoked=?,highwater=?,grant=? WHERE id=1",
+                           (m["counter"],m["revision"],m["revoked"],m["highwater"],None if m["grant"] is None else bytes.fromhex(m["grant"])))
+                db.execute("DELETE FROM pending")
+                for r in m["pending"]:
+                    db.execute("INSERT INTO pending VALUES(?,?,?,?,?,?)",(r["handle"],r["token"],r["intent"],bytes.fromhex(r["challenge"]),r["expires"],r["revision"]))
+                db.execute("UPDATE anchor SET receipt=? WHERE id=1",(latest,))
+            if self.local_receipt(db)!=latest or self.guard.latest()!=latest:raise ValueError("recovery verification")
+            db.execute("COMMIT");self.sync()
+            if self.local_receipt(db)!=latest or self.guard.latest()!=latest:raise ValueError("recovery readback")
+            return new["sequence"]
     def credential(self,db):
         raw=db.execute("SELECT credential FROM config").fetchone()[0]
         if digest(raw)!=self.scope["credential_sha256"]:raise ValueError("credential mismatch")
@@ -116,13 +189,15 @@ class CredentialState:
     def authorize(self,revision):
         """Hold a transaction through protected dispatch, linearize revocation."""
         with self.connection() as db:
-            db.execute("BEGIN IMMEDIATE")
+            prior=self.start(db)
             now,_,rev,_=self.now(db)
             if rev!=revision:raise ValueError("revoked credential revision")
             yield now
-            db.execute("COMMIT")
+            self.commit(db,prior)
     def snapshot(self):
-        with self.connection() as db:return self.state(db)
+        with self.connection() as db:
+            self.start(db)
+            return self.state(db)
     def revoke(self,grant):
         body=verify(DOMAIN,grant,self.owner_public)
         if (set(body)!={"version","action","scope","expected_revision","issued_at"} or type(body["version"]) is not int
@@ -130,13 +205,13 @@ class CredentialState:
                 or type(body["expected_revision"]) is not int or body["expected_revision"]!=1 or type(body["issued_at"]) is not int):
             raise ValueError("invalid owner revocation grant")
         with self.connection() as db:
-            db.execute("BEGIN IMMEDIATE")
+            prior=self.start(db)
             n,count,rev,revoked=self.now(db,active=False)
             if revoked or rev!=body["expected_revision"] or not 0<=n-body["issued_at"]<=60:
                 raise ValueError("revocation CAS or expiry")
             db.execute("UPDATE state SET revision=2,revoked=1,grant=? WHERE id=1",(grant,))
             db.execute("DELETE FROM pending")
-            db.execute("COMMIT");self.sync()
+            self.commit(db,prior)
             if self.state(db)[:3]!=(count,2,1):raise ValueError("revocation readback")
 
 def revoke_grant(private,state,now):
@@ -152,7 +227,7 @@ class DurableCeremony:
         token=self.verifier.verify(headers)
         if not isinstance(intent,str) or HEX.fullmatch(intent) is None:raise ValueError("session intent")
         with self.state.connection() as db:
-            db.execute("BEGIN IMMEDIATE")
+            prior=self.state.start(db)
             now,_,rev,_=self.state.now(db)
             if db.execute("SELECT count(*) FROM pending").fetchone()[0]>=MAX_PENDING or now>=token.expires_at:
                 raise ValueError("challenge capacity or expiry")
@@ -161,23 +236,23 @@ class DurableCeremony:
             options,_=c.server.authenticate_begin([c.credential],user_verification=UserVerificationRequirement.REQUIRED,challenge=challenge)
             handle=secrets.token_hex(32)
             db.execute("INSERT INTO pending VALUES(?,?,?,?,?,?)",(handle,token.token_sha256,intent,challenge,min(now+60,token.expires_at),rev))
-            db.execute("COMMIT");self.state.sync()
+            self.state.commit(db,prior)
             return handle,options
-    def finish(self,headers,handle,intent,response,*,before_counter=None,after_counter=None):
+    def finish(self,headers,handle,intent,response,*,before_counter=None,after_counter=None,before_authority=None,after_authority=None,before_local=None,after_local=None):
         if not isinstance(handle,str) or HEX.fullmatch(handle) is None:raise ValueError("challenge handle")
         # First persist consumption, even if subsequent signature/identity
         # verification fails or the worker dies before committing the counter.
         with self.state.connection() as db:
-            db.execute("BEGIN IMMEDIATE")
+            prior=self.state.start(db)
             self.state.now(db)
             row=db.execute("SELECT token,intent,challenge,expires,revision FROM pending WHERE handle=?",(handle,)).fetchone()
             db.execute("DELETE FROM pending WHERE handle=?",(handle,))
-            db.execute("COMMIT");self.state.sync()
+            self.state.commit(db,prior)
         if row is None:raise ValueError("challenge expired or consumed")
         token=self.verifier.verify(headers)
         if row[:2]!=(token.token_sha256,intent):raise ValueError("token or intent changed")
         with self.state.connection() as db:
-            db.execute("BEGIN IMMEDIATE")
+            prior=self.state.start(db)
             now,count,rev,_=self.state.now(db)
             if row[4]!=rev or not now<min(row[3],token.expires_at):raise ValueError("challenge revision or expiry")
             c=OwnerCeremony(self.verifier,self.state.credential(db),clock=self.verifier.clock)
@@ -185,7 +260,7 @@ class DurableCeremony:
             counter=c.verify_assertion(state,response,count)
             db.execute("UPDATE state SET counter=? WHERE id=1",(counter,))
             if before_counter:before_counter()
-            db.execute("COMMIT");self.state.sync()
+            self.state.commit(db,prior,before_authority=before_authority,after_authority=after_authority,before_local=before_local,after_local=after_local)
             if after_counter:after_counter()
             if self.state.state(db)[:3]!=(counter,rev,0):raise ValueError("credential counter readback")
             return {"mode":"SYNTHETIC_ONLY","owner":token.subject,"token_sha256":token.token_sha256,

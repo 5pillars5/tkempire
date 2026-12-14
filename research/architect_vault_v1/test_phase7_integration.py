@@ -6,16 +6,23 @@ import secrets
 import tempfile
 import time
 import unittest
+import signal
+import subprocess
+import sys
+import json
+from cryptography.hazmat.primitives import serialization
 from unittest import mock
 import jwt
 from cryptography.hazmat.primitives.asymmetric import ec,rsa,ed25519
 from fido2.cose import ES256
 from fido2.webauthn import AttestedCredentialData
-from test_phase7_webauthn import WebAuthnTests,RP
+import test_phase7_webauthn as webauthn_fixture
+from test_phase7_webauthn import RP
 from test_access_jwt import jwk,ISS,AUD,OWNER,EMAIL,POLICY
 from access_jwt import AccessJWTVerifier,KeyCache
 from cloudflare_adapter import OwnerAdapter
-from phase7_credentials import CredentialState,DurableCeremony,revoke_grant
+from phase7_credentials import CredentialState,DurableCeremony,revoke_grant,enrollment_scope
+from phase7_auth_anchor import AuthAuthority,AuthGuard
 from phase7_service import DualArchive,IntegratedService,FixturePolicy
 from phase7_witness import Trust,History,Witness,Floor,Reader
 from phase6_run import sign_run
@@ -33,7 +40,7 @@ class IntegratedTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
-        for name in ("web","repo","credential","witness","floor","replay"):
+        for name in ("web","repo","credential","witness","floor","replay","auth-authority"):
             (self.root/name).mkdir(mode=0o700)
         self.bounds=[self.root/"web",self.root/"repo"]
         self.now=int(time.time());self.t=self.now
@@ -53,6 +60,9 @@ class IntegratedTests(unittest.TestCase):
         self.receipt=self.w.advance(self.raw,expected=ZERO,now=self.t);self.f.retain(self.receipt)
         self.a=self.trust.receipt(self.receipt)[0]
         self.bundles={digest(self.raw):self.raw}
+        self.authkey=ed25519.Ed25519PrivateKey.generate()
+        self.authscope=digest(canonical(enrollment_scope(self.verifier,self.owner.public_key(),EPOCH,digest(bytes(self.cred)))))
+        self.authority=self.open_authority(create=True)
         self.state=self.open_state(create=True)
         self.service=self.open_service()
         self.token=self.mint()
@@ -60,10 +70,15 @@ class IntegratedTests(unittest.TestCase):
         c={"iss":ISS,"aud":[AUD],"sub":OWNER,"email":EMAIL,"iat":self.now-1,"nbf":self.now-1,"exp":self.now+180,"type":"app"}
         c.update(kw)
         return jwt.encode(c,self.rsa,algorithm="RS256",headers={"kid":"fixture","typ":"JWT"})
+    def open_authority(self,create=False):
+        return AuthAuthority(self.root/"auth-authority",forbidden_roots=self.bounds+[self.root/"credential"],
+            scope=self.authscope,owner_public=self.owner.public_key(),private=self.authkey,create=create)
     def open_state(self,create=False):
+        guard=AuthGuard(scope=self.authscope,owner_public=self.owner.public_key(),public=self.authkey.public_key(),
+            latest=self.authority.latest,advance=self.authority.advance,clock=self.clock)
         return CredentialState(self.root/"credential",forbidden_roots=self.bounds,verifier=self.verifier,
             owner_public=self.owner.public_key(),epoch=EPOCH,credential_sha256=digest(bytes(self.cred)),
-            credential=self.cred if create else None,create=create)
+            guard=guard,credential=self.cred if create else None,create=create)
     def open_service(self):
         self.reader=Reader(self.trust,self.writer.public_key(),self.fkey.public_key(),self.clock)
         self.archive=DualArchive(self.reader,self.w.latest,self.f.latest,self.bundles.__getitem__)
@@ -77,7 +92,7 @@ class IntegratedTests(unittest.TestCase):
         if cookie:h.append(["Cookie",cookie])
         return h
     def response(self,options,**kw):
-        return WebAuthnTests.response(self,options,**kw)
+        return webauthn_fixture.WebAuthnTests.response(self,options,**kw)
     def begin(self):return self.service.begin(self.headers(post=True))
     def login(self,count=1):
         h,i,o=self.begin()
@@ -175,3 +190,65 @@ class IntegratedTests(unittest.TestCase):
         r=self.read(c)
         self.assertEqual(r["status"],"200 OK")
         self.assertIn(b"STALE",r["body"])
+
+    def test_rollback_counter_and_consumed_challenge_denied(self):
+        h,i,o=self.begin()
+        old=self.state.path.read_bytes()
+        self.assertEqual(self.service.exchange(self.headers(post=True),h,i,self.response(o))["status"],"303 See Other")
+        self.state.path.write_bytes(old)
+        self.state=self.open_state()
+        self.service=self.open_service()
+        with self.assertRaises(ValueError):self.state.snapshot()
+        self.assertEqual(self.service.exchange(self.headers(post=True),h,i,self.response(o))["status"],"403 Forbidden")
+        self.state.recover()
+        self.assertEqual(self.state.snapshot()[0],1)
+        self.assertEqual(self.service.exchange(self.headers(post=True),h,i,self.response(o))["status"],"403 Forbidden")
+        self.assertEqual(self.read(self.login(2))["status"],"200 OK")
+    def test_rollback_revocation_requires_signed_recovery(self):
+        c=self.login()
+        old=self.state.path.read_bytes()
+        self.state.revoke(revoke_grant(self.owner,self.state,self.t))
+        self.state.path.write_bytes(old)
+        self.assertEqual(self.read(c)["status"],"403 Forbidden")
+        self.state=self.open_state()
+        self.state.recover()
+        self.assertEqual(self.state.snapshot()[:3],(1,2,1))
+        self.assertEqual(self.read(c)["status"],"403 Forbidden")
+        with self.assertRaises(ValueError):self.begin()
+    def test_independent_authority_missing_or_stale_denies(self):
+        c=self.login()
+        original=self.authority.path.read_bytes()
+        self.login(2)
+        self.authority.path.write_bytes(original)
+        self.assertEqual(self.read(c)["status"],"403 Forbidden")
+        with self.assertRaises(ValueError):self.state.recover()
+        self.authority.path.unlink()
+        self.assertEqual(self.read(c)["status"],"403 Forbidden")
+    def test_actual_credential_process_crashes(self):
+        # A child opens the same private local DBs and receives only synthetic
+        # fixture keys. SIGKILL happens at each real transaction boundary.
+        for boundary,expected in (("before_authority",0),("after_authority",1),("before_local",2),("after_local",3)):
+            h,i,o=self.begin()
+            counter=self.state.snapshot()[0]+1
+            data={"root":str(self.root),"scope":self.authscope,"epoch":EPOCH,
+                  "credential_sha":digest(bytes(self.cred)),"clock":self.t,
+                  "owner":self.owner.public_key().public_bytes_raw().hex(),
+                  "authority":self.authkey.private_bytes_raw().hex(),
+                  "jwks":self.keys,"headers":self.headers(post=True),"handle":h,"intent":i,
+                  "response":self.response(o,counter=counter),"boundary":boundary}
+            child=self.root/"child.json"
+            fd=os.open(child,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
+            with os.fdopen(fd,"wb") as f:f.write(canonical(data))
+            run=subprocess.run([sys.executable,"-B",str(Path(__file__).with_name("phase7_auth_crash_probe.py")),str(child)],
+                               capture_output=True,timeout=30)
+            self.assertEqual(run.returncode,-signal.SIGKILL,run.stderr.decode()[-2000:])
+            child.unlink()
+            self.authority=self.open_authority()
+            self.state=self.open_state()
+            self.service=self.open_service()
+            if boundary in ("after_authority","before_local"):
+                with self.assertRaises(ValueError):self.state.snapshot()
+                self.state.recover()
+            self.assertEqual(self.state.snapshot()[0],counter-1 if boundary=="before_authority" else counter)
+            self.assertEqual(self.service.exchange(self.headers(post=True),h,i,self.response(o,counter=counter))["status"],"403 Forbidden")
+        self.assertEqual(self.read(self.login(self.state.snapshot()[0]+1))["status"],"200 OK")
