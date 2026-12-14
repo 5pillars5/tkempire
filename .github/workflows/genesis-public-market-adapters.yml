@@ -26,7 +26,7 @@ jobs:
       - run: python3 -B research/genesis_learning_v2/public_market_probe.py
   public-websocket-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -38,4 +38,4 @@ jobs:
       - name: Bounded public observations and resource measurement
         run: |
           export PYTHONPATH="$RUNNER_TEMP/genesis-ws-deps"
-          /usr/bin/time -v timeout --kill-after=5s 80s python3 -B research/genesis_learning_v2/public_market_ws_probe.py
+          /usr/bin/time -v timeout --kill-after=5s 165s python3 -B research/genesis_learning_v2/public_market_ws_probe.py

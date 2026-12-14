@@ -17,11 +17,12 @@ from websockets.asyncio.client import connect
 import public_market_adapters as a
 import prospective_evidence as q
 import decision_outcome_provenance as p
+import public_market_clock_diagnostics as clocks
 
 HL="wss://api.hyperliquid.xyz/ws"
 BUS="wss://stream.binance.us:9443/ws/"
 REST="https://api.binance.us/api/v3/"
-DURATIONS=(20,6)
+DURATIONS=(40,40)
 MAX_BUFFER_FRAMES=256
 MAX_BUFFER_BYTES=2*1024*1024
 EPOCH="ci-public-probe"
@@ -90,11 +91,15 @@ async def observe(kind,binding,index,duration,run_budget):
          "snapshot_bridge":False,"exchange_gap_free":False,
          "checkpoint_trust":"UNATTESTED","status":"HOLD","errors":{}}
     errors=Counter();tip=p.ZERO;opened=None;obs=None;depth=None
+    clock_diag=clocks.ClockDiagnostics(); receipt_last=None
     snapshot_task=None;buf=[];bufbytes=0;first_ms=None;last_ms=None
     start=time.monotonic();cpu=time.process_time()
     def record(raw,c):
-        nonlocal tip,first_ms,last_ms
+        nonlocal tip,first_ms,last_ms,receipt_last
         run_budget.charge(raw);tip=keep_digest(tip,raw,c,sid)
+        if receipt_last is not None:
+            a.clock_order(receipt_last,c)
+        receipt_last=c.copy()
         out["frames"]+=1;out["bytes"]+=len(raw)
         if first_ms is None:first_ms=c["mono_ns"]
         last_ms=c["mono_ns"]
@@ -107,9 +112,7 @@ async def observe(kind,binding,index,duration,run_budget):
         p.need(a.integer(d["U"],1)<=a.integer(d["u"],1),"DEPTH_INTERVAL")
         p.ms(d["E"]);a.depth_levels(d["b"]);a.depth_levels(d["a"])
         out["schema_frames"]+=1
-        if d["E"]<=c["wall_ms"]-c["uncertainty_ms"] and c["wall_ms"]+c["uncertainty_ms"]-d["E"]<=a.MAX_SOURCE_AGE_MS:
-            out["clock_accepted"]+=1
-        else:out["clock_rejected"]+=1
+        clock_diag.observe(d["E"],c)
         if depth is not None:
             outcome=depth.apply(raw)
             out["depth_intervals"]+=int(outcome=="INTERVAL_ACCEPTED_NOT_BOOK_PROOF")
@@ -164,18 +167,15 @@ async def observe(kind,binding,index,duration,run_budget):
                     continue
                 d=a.decode_quote(raw,binding,kind)
                 out["schema_frames"]+=1;out["two_sided"]+=int(d["top"] is not None)
+                clock_diag.observe(d["exchange_event_ms"],c)
                 # Once a session rejects clock/sequence it remains closed.
                 # Continue schema-only inspection; do not repair observations.
                 if not obs.closed:
                     try:
                         r=obs.ingest(raw,c)
-                        out["clock_accepted"]+=1
                         out["duplicates"]+=int(r["duplicate_bytes"])
                     except p.Unqualified as e:
                         errors[reason(e)]+=1
-                        out["clock_rejected"]+=1
-                else:
-                    out["clock_rejected"]+=1
             if snapshot_task is not None and depth is None:
                 await asyncio.wait_for(attach_snapshot(),timeout=7)
             out["full_window_observed"]=time.monotonic()>=deadline
@@ -187,7 +187,8 @@ async def observe(kind,binding,index,duration,run_budget):
                 out["status"]="PASS_SCHEMA_ONLY"
             # Clock qualification is separate; no receipt-only feed can
             # establish venue event time. No gap-free claims.
-            out["clock_status"]="OBSERVED_UNATTESTED" if not errors and out["clock_accepted"] else "HOLD"
+            if out["status"]=="HOLD" and out["schema_frames"]<2:
+                out["coverage_reason"]="INSUFFICIENT_MARKET_UPDATES"
     except Exception as e:
         errors[reason(e)]+=1
         out["status"]="HOLD"
@@ -206,6 +207,8 @@ async def observe(kind,binding,index,duration,run_budget):
                 depth.apply(b"{}")
             except p.Unqualified as e:
                 out["old_session_rejected"]=str(e)=="DEPTH_RESYNC_REQUIRED"
+        out.update(clock_diag.report())
+        if errors:out["clock_status"]="HOLD"
         out["errors"]=dict(errors)
         out["local_frame_chain_tip"]=tip
         out["duration_seconds"]=round(time.monotonic()-start,3)
@@ -214,6 +217,21 @@ async def observe(kind,binding,index,duration,run_budget):
         out["frame_span_seconds"]=round((last_ms-first_ms)/1e9,3) if first_ms is not None else 0
         emit(out)
     return out
+
+def sample_server_time(stage):
+    samples=[]
+    for i in range(3):
+        try:
+            before=now();raw=get(REST+"time");after=now()
+            d=q.strict_json(raw,1024)
+            p.fields(d,"serverTime")
+            samples.append({"sample":i+1,"status":"OBSERVED_UNATTESTED",
+                "response_sha256":q.sha(raw),**clocks.server_time_bracket(d["serverTime"],before,after)})
+        except Exception as e:
+            samples.append({"sample":i+1,"status":"HOLD","error":reason(e)})
+    emit({"probe":"binance_us_server_time","stage":stage,"samples":samples,
+          "trusted_clock_verified":False,"applied_clock_correction_ms":0})
+    return samples
 
 async def main():
     start=time.monotonic();cpu=time.process_time()
@@ -227,23 +245,28 @@ async def main():
     jobs=[("HL_BBO",hm["bindings"]["BTC"]),("BUS_BOOK_TICKER",bm["bindings"]["BTC"]),
           ("BUS_DEPTH",bm["bindings"]["BTC"])]
     all_sessions=[]
+    before=await asyncio.to_thread(sample_server_time,"before")
     for idx,dur in enumerate(DURATIONS,1):
         all_sessions.extend(await asyncio.gather(*(observe(k,v,idx,dur,budget) for k,v in jobs)))
+    after=await asyncio.to_thread(sample_server_time,"after")
     results={}
     for kind,_ in jobs:
         s=[r for r in all_sessions if r["stream"]==kind]
         results[kind]={"sessions":len(s),"new_connection_schema_pass":all(r["status"].startswith("PASS") for r in s),
                        "old_session_rejected":all(r.get("old_session_rejected") is True for r in s),
                        "fresh_snapshot_bridge_each_session":all(r["snapshot_bridge"] for r in s) if kind=="BUS_DEPTH" else None,
-                       "schema_frames":sum(r["schema_frames"] for r in s)}
+                       "schema_frames":sum(r["schema_frames"] for r in s),
+                       "clock_reason_counts":dict(sum((Counter(r["clock_reason_counts"]) for r in s),Counter())),
+                       "clock_statuses":[r["clock_status"] for r in s]}
     emit({"probe":"public_ws_summary","streams":results,"frames":budget.frames,"bytes":budget.bytes,
-          "budget_latched":budget.failed,"elapsed_seconds":round(time.monotonic()-start,3),
+          "budget_latched":budget.failed,"server_time_samples_ok":sum(x["status"]=="OBSERVED_UNATTESTED" for x in before+after),
+          "applied_clock_correction_ms":0,"elapsed_seconds":round(time.monotonic()-start,3),
           "cpu_seconds":round(time.process_time()-cpu,3),"peak_rss_kib_linux":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
           "full_order_book_reconstructed":False,"independent_checkpoint_trust":False,
           "trusted_clock_verified":False,"real_data_verdict":"DATA_NOT_QUALIFIED","execution_authority":"NONE"})
 
 if __name__=="__main__":
     try:
-        asyncio.run(asyncio.wait_for(main(),timeout=65))
+        asyncio.run(asyncio.wait_for(main(),timeout=150))
     except Exception as e:
         emit({"probe":"public_ws_summary","status":"HOLD","error":reason(e),"real_data_verdict":"DATA_NOT_QUALIFIED","execution_authority":"NONE"})
