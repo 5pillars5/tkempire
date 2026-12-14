@@ -6,7 +6,7 @@
  * Optional Telegram alerts when RADAR_ALERTS_ENABLED=true. Public data only; no trading. */
 const radar=require('../../lib/radar-core.js');
 const O=require('./outcome-integrity.js');
-const {notifyTelegram,_store:{assertContext,session}}=require('../eai-setup-alerts-v1/scan.js');
+const {notifyTelegram,_store:{assertContext,session,verifiedJson}}=require('../eai-setup-alerts-v1/scan.js');
 const PREFIX='data/radar-v1/';
 const DAY_MS=86400000,PING_USD=25000,MAX_PINGS=5,TIMEOUT_MS=3*DAY_MS;
 // History files are partitioned by TRADE day, but follow-ups are timed from seen_at (up to ~24h later).
@@ -78,8 +78,8 @@ async function run({env=process.env,now=Date.now(),io={}}={}){
         if(O.classification(a)==='verified_24h')filled++;
       }
     }}
-  for(const [d,D] of days)if(D.dirty){D.file.updated_at=new Date(now).toISOString();await store('history/'+d+'.json',D.file,'Radar: archive '+d);
-    const back=await read('history/'+d+'.json');if(!back||back.alerts.length!==D.file.alerts.length)throw Error('RADAR_HISTORY_READBACK_FAIL');}
+  for(const [d,D] of days)if(D.dirty){D.file.updated_at=new Date(now).toISOString();const receipt=await store('history/'+d+'.json',D.file,'Radar: archive '+d);
+    const back=io.store?await read('history/'+d+'.json'):verifiedJson(receipt);if(!back||back.alerts.length!==D.file.alerts.length)throw Error('RADAR_HISTORY_READBACK_FAIL');}
   const stillPending=[...days].filter(([,D])=>D.file.alerts.some(a=>!a.after24h)).map(([d])=>d).sort();
   if(JSON.stringify(stillPending)!==JSON.stringify(pend.days||[]))await store('pending.json',{schema_version:1,source:'TK_EMPIRE_RADAR',updated_at:new Date(now).toISOString(),days:stillPending},'Radar: pending follow-ups');
   // 3) hourly odds snapshot

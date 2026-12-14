@@ -5,7 +5,7 @@
  * Telegram pings only when SMART_MONEY_ALERTS_ENABLED=true. No keys, no orders, no execution. */
 const core=require('./core');
 const {postInfo}=require('../../lib/eai-market-core.js');
-const {notifyTelegram,_store:{assertContext,session}}=require('../eai-setup-alerts-v1/scan.js');
+const {notifyTelegram,_store:{assertContext,session,verifiedJson}}=require('../eai-setup-alerts-v1/scan.js');
 const PREFIX='data/smart-money-v1/';
 const LEADERBOARD='https://stats-data.hyperliquid.xyz/Mainnet/leaderboard';
 const REFRESH_MS=20*3600000,HEARTBEAT_MS=60*60000,PING_MIN_USD=250000,MAX_PINGS=8;
@@ -31,8 +31,8 @@ async function run({env=process.env,now=Date.now(),io={}}={}){
     const rows=await leaderboard();const wallets=core.selectWinners(rows);
     if(wallets.length<5)throw Error('TOO_FEW_WINNERS_'+wallets.length);
     watch={schema_version:1,source:'TK_SMART_MONEY',updated_at:at,ranked_from:rows.length,rules:core.RULES,wallets};
-    await store('WATCHLIST.json',watch,'Refresh Smart Money watchlist');
-    const back=await read('WATCHLIST.json');if(back?.updated_at!==at)throw Error('WATCHLIST_READBACK_FAIL');
+    const receipt=await store('WATCHLIST.json',watch,'Refresh Smart Money watchlist');
+    const back=io.store?await read('WATCHLIST.json'):verifiedJson(receipt);if(back?.updated_at!==at)throw Error('WATCHLIST_READBACK_FAIL');
   }
   // 2) positions
   const prices=await mids();if(!prices||typeof prices!=='object')throw Error('MIDS_UNAVAILABLE');
@@ -44,8 +44,8 @@ async function run({env=process.env,now=Date.now(),io={}}={}){
   live.stats=core.stats(live.closed);
   const due=!prev||events.length||Object.keys(live.baseline_done).length!==Object.keys(prev.baseline_done||{}).length||now-Date.parse(prev.updated_at)>HEARTBEAT_MS;
   if(due){
-    await store('LIVE.json',live,'Smart Money: '+(events.length?events.length+' wallet moves':'heartbeat'));
-    const back=await read('LIVE.json');if(back?.updated_at!==at)throw Error('LIVE_READBACK_FAIL');
+    const receipt=await store('LIVE.json',live,'Smart Money: '+(events.length?events.length+' wallet moves':'heartbeat'));
+    const back=io.store?await read('LIVE.json'):verifiedJson(receipt);if(back?.updated_at!==at)throw Error('LIVE_READBACK_FAIL');
   }
   console.log('SMART_MONEY=PASS '+JSON.stringify({at,wallets:watch.wallets.length,snapshots:ok,events:events.length,open_copies:live.open.length,closed_copies:live.closed.length,written:!!due}));
   // 3) optional pings, sent once, after the record is safely stored

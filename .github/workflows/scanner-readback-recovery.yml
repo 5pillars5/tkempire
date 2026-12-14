@@ -6,6 +6,7 @@ on:
       - 'ops/eai-setup-alerts-v1/**'
       - 'ops/radar-v1/**'
       - 'ops/smart-money-v1/**'
+      - 'ops/coinbase-live-v1/**'
       - 'tests/**'
       - '.github/workflows/scanner-readback-recovery.yml'
 permissions:
@@ -25,7 +26,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js tests/smart-money.test.js tests/coinbase-live.test.js tests/radar.test.js tests/radar-watch.test.js tests/radar-outcome-integrity.test.js tests/radar-phase3-invocation.test.cjs tests/scanner-readback-recovery.test.cjs | tee scanner-readback-results.txt
+          node --test tests/eai-setup-alerts.test.js tests/eai-live-deck.test.js tests/smart-money.test.js tests/coinbase-live.test.js tests/radar.test.js tests/radar-watch.test.js tests/radar-outcome-integrity.test.js tests/radar-phase3-invocation.test.cjs tests/scanner-readback-recovery.test.cjs tests/scanner-shared-storage.test.cjs | tee scanner-readback-results.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

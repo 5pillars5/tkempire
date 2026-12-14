@@ -22,8 +22,8 @@ function assertContext(env){
   if(env.GITHUB_REF&&env.GITHUB_REF!=='refs/heads/main')throw Error('WRONG_BRANCH');
   if(env.GITHUB_EVENT_NAME==='pull_request')throw Error('PR_WRITE_DISABLED');
 }
-const {createRepositoryStore}=require('./repository-store.js');
-const {readGithub,readJson,storeJson,storeBytes,session}=createRepositoryStore();
+const {createRepositoryStore,verifiedJson}=require('./repository-store.js');
+const {readJson,storeJson,session,publishScorecard}=createRepositoryStore();
 async function notifyTelegram(text,env){
   const token=env.EAI_SETUP_TELEGRAM_BOT_TOKEN,chat=env.EAI_SETUP_TELEGRAM_CHAT_ID;
   if(!/^\d{6,20}:[A-Za-z0-9_-]{25,}$/.test(token||'')||!/^(-?\d{5,20}|@[A-Za-z0-9_]{5,32})$/.test(chat||''))throw Error('TELEGRAM_DESTINATION_NOT_CONFIGURED');
@@ -61,8 +61,7 @@ async function run({env=process.env,now=Date.now(),fetcher}={}){
   const prev=await read(PREFIX+'LATEST.json');
   const changed=!prev||JSON.stringify(prev.board)!==JSON.stringify(latest.board)||now-Date.parse(prev.scanned_at)>50*60000;
   if(changed){
-    await store(PREFIX+'LATEST.json',latest,'Update EAI setup scanner board');
-    const head=await read(PREFIX+'LATEST.json');
+    const head=verifiedJson(await store(PREFIX+'LATEST.json',latest,'Update EAI setup scanner board'));
     if(head?.scanned_at!==at)throw Error('BOARD_READBACK_FAIL');
   }
   // Step 1: keep every event permanently (daily files, merged by id, read back).
@@ -71,8 +70,7 @@ async function run({env=process.env,now=Date.now(),fetcher}={}){
     const file=PREFIX+'history/'+day+'.json';
     const {archive,added}=core.mergeDay(await read(file),day,evs,now);
     if(!added.length)continue;
-    await store(file,archive,'Archive EAI setup events '+day);
-    const back=await read(file);
+    const back=verifiedJson(await store(file,archive,'Archive EAI setup events '+day));
     if(!back||added.some(a=>!back.events.some(e=>e.id===a.id)))throw Error('HISTORY_READBACK_FAIL');
     archived+=added.length;
   }
@@ -98,8 +96,7 @@ async function run({env=process.env,now=Date.now(),fetcher}={}){
   const delivered=[];
   for(const e of send){try{await notifyTelegram(core.describe(e),env);delivered.push(e.id);}catch(err){if(!delivered.length)throw err;break;}}
   const acked=core.acknowledge(ledger,[...delivered,...stale],now);
-  await store(file,acked,'Acknowledge EAI setup alerts');
-  const confirmed=await read(file);
+  const confirmed=verifiedJson(await store(file,acked,'Acknowledge EAI setup alerts'));
   if(!confirmed||delivered.some(id=>!confirmed.acknowledged[id]))throw Error('DELIVERY_ACK_READBACK_FAIL');
   console.log('TELEGRAM_ALERTS=PASS ACK_READBACK=PASS sent='+delivered.length+' of '+send.length);
   return {latest,telegram:'sent',sent:delivered.length};
@@ -120,11 +117,10 @@ const _gh={
   async readHistory(env){assertContext(env);const out=[];for(const n of await listHistory(env.GITHUB_TOKEN)){const d=await readJson(PREFIX+'history/'+n,env.GITHUB_TOKEN);if(d)out.push(d);}return out;},
   async publish(env,report,tradesGz){
     assertContext(env);const token=env.GITHUB_TOKEN;
-    await storeJson(PREFIX+'scorecard/LATEST.json',report,token,'Publish EAI setup scorecard');
-    const back=await readJson(PREFIX+'scorecard/LATEST.json',token);
-    if(back?.generated_at!==report.generated_at)throw Error('SCORECARD_READBACK_FAIL');
-    const path=PREFIX+'scorecard/backtest-trades.json.gz';
-    await storeBytes(path,tradesGz,token,'Publish EAI setup backtest trades');
+    const receipt=await publishScorecard(token,report,tradesGz);
+    const back=JSON.parse(receipt.verified[0].toString('utf8'));
+    if(back.generated_at!==report.generated_at||!receipt.verified[1].equals(tradesGz))throw Error('SCORECARD_READBACK_FAIL');
+    return receipt;
   }
 };
-module.exports={run,gather,notifyTelegram,_gh,_store:{assertContext,readJson,storeJson,session}};
+module.exports={run,gather,notifyTelegram,_gh,_store:{assertContext,readJson,storeJson,session,verifiedJson}};
