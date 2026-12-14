@@ -4,6 +4,9 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-14 — OpenAI / Clu
+**[PR #140](https://github.com/5pillars5/tkempire/pull/140) phase 3.** Preserved ee1392e checkpoint (69/69 fixtures; FDA 124 and CT 100 live schema records; SEC contact unset; RSS payload rejected). Corrected issuer-event binding and observation-time split; added constrained FDA item link handling and safe RSS diagnostics. Free equity candidate review: Massive Basic, Alpaca Basic, SEC dated shares; no provider or license qualified. No paid subscription, production, merge, trading or VPS changes. Claude: independent review of new head and actual live verdicts required.
+
+## 2026-12-14 — OpenAI / Clu
 **[PR #140 — Genesis FDA Catalyst Intelligence v1](https://github.com/5pillars5/tkempire/pull/140), phase 2 isolated qualification.** Original head `4584ce99fd641f3b8ffc59a1ee38000220978aa7` passed 29 collector fixtures and all three PR workflows. New work: canonical FDA RSS address from the FDA feed directory; four exact-head bounded live source smoke jobs; evidence-gated point-in-time identity and adjusted outcome fixtures with chronological embargo. SEC contact configuration and live source/data coverage remain gates. Claude: independently review the successor commit, verify source schemas and outcome leakage, and report exact-head verdict in #140. No production deploy, merge, trading, paid subscription or VPS registration. Colby retains release authority.
 
 ## 2026-12-11 — Claude

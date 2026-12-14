@@ -87,6 +87,7 @@ def qualify_issuer(sponsor, anchor, identities, valuations):
     band = "MICRO_CAP" if 50_000_000 <= cap < 300_000_000 else "SMALL_CAP" if 300_000_000 <= cap <= 2_000_000_000 else "OUTSIDE_TARGET"
     return result("IDENTITY_VALUATION_FIXTURE_QUALIFIED", cik=identity["cik"], ticker=identity["ticker"],
                   security_id=identity["security_id"], band=band,
+                  sponsor_key=norm(sponsor), qualification_anchor=a.isoformat(),
                   market_cap_usd=str(cap), median_daily_dollar_volume_usd=str(liquidity),
                   valuation_as_of=at.isoformat(), valuation_known_at=known.isoformat(),
                   identity_evidence_sha256=identity["evidence_sha256"], valuation_evidence_sha256=receipt,
@@ -113,6 +114,10 @@ def outcome(event, identity, schedule, prices, benchmark, *, horizon_bars, as_of
     a, cutoff = event_anchor(event), ts(as_of)
     if identity.get("status") != "IDENTITY_VALUATION_FIXTURE_QUALIFIED":
         return result("IDENTITY_NOT_QUALIFIED")
+    sponsor = event.get("sponsor")
+    if (not isinstance(sponsor, str) or not norm(sponsor) or identity.get("sponsor_key") != norm(sponsor)
+            or identity.get("qualification_anchor") != a.isoformat()):
+        return result("IDENTITY_EVENT_BINDING_MISMATCH")
     if identity.get("band") not in {"MICRO_CAP", "SMALL_CAP"}:
         return result("OUTSIDE_TARGET")
     if cutoff < a or type(horizon_bars) is not int or not 1 <= horizon_bars <= 200:
@@ -164,7 +169,7 @@ def outcome(event, identity, schedule, prices, benchmark, *, horizon_bars, as_of
     stock_return = equity[-1] / equity[0] - 1
     benchmark_return = control[-1] / control[0] - 1
     return result("DESCRIPTIVE_FIXTURE_OUTCOME", event_id=event["id"],
-                  entry_close=targets[0].isoformat(), exit_close=targets[-1].isoformat(),
+                  event_observed_at=a.isoformat(), entry_close=targets[0].isoformat(), exit_close=targets[-1].isoformat(),
                   label_available_at=max(ea+ca).isoformat(), horizon_bars=horizon_bars,
                   stock_return=str(stock_return), benchmark_return=str(benchmark_return),
                   excess_return=str(stock_return-benchmark_return),
@@ -187,11 +192,12 @@ def training_partition(outcomes, split_at):
             raise ValueError("duplicate event outcome")
         seen.add(key)
         entry, exit_, known = ts(r["entry_close"]), ts(r["exit_close"]), ts(r["label_available_at"])
-        if not entry < exit_ <= known:
+        observed = ts(r["event_observed_at"])
+        if not observed < entry < exit_ <= known:
             raise ValueError("invalid outcome chronology")
         if known < split:
             train.append(r)
-        elif entry >= split:
+        elif observed >= split:
             holdout.append(r)
         else:
             embargo.append(r)

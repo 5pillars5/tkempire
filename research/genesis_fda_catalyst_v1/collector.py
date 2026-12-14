@@ -196,28 +196,68 @@ def sec_events(payload, cik, start, end, observed):
                            "regulatory_content_verified": False}))
     return rows
 
+class RSSSchemaError(ValueError):
+    """Fixed diagnostic code only; never includes raw payload or URL."""
+    def __init__(self, code):
+        self.code = code
+        super().__init__(code)
+
+RSS_ITEM_HOSTS = {"www.fda.gov", "fda.gov", "www.accessdata.fda.gov", "accessdata.fda.gov"}
+
+def rss_item_url(value):
+    value = value.strip()
+    # The link is evidence, not fetched. Permit only absolute FDA HTTPS or
+    # an FDA root-relative path. Never relax the transport host allowlist.
+    if value.startswith("/") and not value.startswith("//"):
+        value = "https://www.fda.gov" + value
+    u = urllib.parse.urlsplit(value)
+    if u.scheme != "https" or u.netloc not in RSS_ITEM_HOSTS or u.username or u.password:
+        raise RSSSchemaError("RSS_ITEM_LINK_NOT_APPROVED")
+    if not u.path.startswith("/") or any(c.isspace() for c in value):
+        raise RSSSchemaError("RSS_ITEM_LINK_INVALID")
+    return value
+
 def rss_events(raw, start, end, observed):
+    if not isinstance(raw, str):
+        raise RSSSchemaError("RSS_PAYLOAD_NOT_TEXT")
     if re.search(r"<!DOCTYPE|<!ENTITY", raw, re.I):
-        raise ValueError("XML declaration forbidden")
-    root = ET.fromstring(raw)
+        # Keep XML entity protection. Distinguish an HTML response without parsing it.
+        if re.search(r"<!DOCTYPE\s+html\b", raw, re.I):
+            raise RSSSchemaError("RSS_HTML_RESPONSE")
+        raise RSSSchemaError("RSS_XML_DECLARATION_FORBIDDEN")
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as e:
+        raise RSSSchemaError("RSS_XML_MALFORMED") from e
+    if root.tag.split("}")[-1].lower() == "html":
+        raise RSSSchemaError("RSS_HTML_RESPONSE")
     if root.tag != "rss" or root.find("channel") is None:
-        raise ValueError("unexpected FDA RSS structure")
+        raise RSSSchemaError("RSS_UNEXPECTED_ROOT")
     rows = []
     for item in root.findall("./channel/item"):
         title, url, pub = (item.findtext(k) for k in ("title", "link", "pubDate"))
-        if not title or not url or not pub:
-            raise ValueError("incomplete RSS item")
-        safe_url(url)
-        if urllib.parse.urlsplit(url).netloc != "www.fda.gov":
-            raise ValueError("unexpected RSS link host")
-        t = email.utils.parsedate_to_datetime(pub)
-        if t.tzinfo is None or t > observed:
-            raise ValueError("invalid RSS publication time")
-        day = t.date()
+        if not title or not title.strip():
+            raise RSSSchemaError("RSS_ITEM_TITLE_MISSING")
+        if not url or not url.strip():
+            raise RSSSchemaError("RSS_ITEM_LINK_MISSING")
+        if not pub or not pub.strip():
+            raise RSSSchemaError("RSS_ITEM_DATE_MISSING")
+        canonical_url = rss_item_url(url)
+        try:
+            t = email.utils.parsedate_to_datetime(pub)
+        except (ValueError, TypeError, OverflowError) as e:
+            raise RSSSchemaError("RSS_ITEM_DATE_INVALID") from e
+        if t.tzinfo is None:
+            raise RSSSchemaError("RSS_ITEM_DATE_TIMEZONE_MISSING")
+        if t > observed:
+            raise RSSSchemaError("RSS_ITEM_DATE_FUTURE")
+        day = t.astimezone(UTC).date()
         if start <= day <= end:
-            rows.append(event("FDA_NEWS", [url, stamp(t), title], "FDA_NEWS_REVIEW_REQUIRED",
-                              day.isoformat(), observed, url, {"title": title, "published_at": stamp(t)}))
+            rows.append(event("FDA_NEWS", [canonical_url, stamp(t), title], "FDA_NEWS_REVIEW_REQUIRED",
+                              day.isoformat(), observed, canonical_url,
+                              {"title": title, "published_at": stamp(t), "original_link": url}))
     return rows
+
 
 def collect(client, start, end, *, ciks=(), max_pages=3, now=lambda: dt.datetime.now(UTC), sources=("FDA", "CT", "RSS", "SEC")):
     if not 1 <= max_pages <= 10 or start > end or (end-start).days > 31 or end > now().date():
@@ -241,6 +281,8 @@ def collect(client, start, end, *, ciks=(), max_pages=3, now=lambda: dt.datetime
         except Exception as e:
             # No potentially sensitive error bodies, URLs, or contact strings.
             health[source] = {"status": "ERROR", "error_type": type(e).__name__, "rows": 0}
+            if isinstance(e, RSSSchemaError):
+                health[source]["diagnostic_code"] = e.code
     def load_index():
         nonlocal index
         body, _ = fetch(SEC_MAP, "SEC_MAP")

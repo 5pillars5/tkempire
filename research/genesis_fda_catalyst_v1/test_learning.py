@@ -11,7 +11,7 @@ VALUATION = {"cik":"0000001234", "security_id":"FIXT-1", "currency":"USD",
              "basis":"TOTAL_ISSUER_EQUITY_MARKET_CAP", "as_of":"2026-11-30T21:00:00Z",
              "known_at":"2026-11-30T21:05:00Z", "market_cap_usd":"300000000",
              "median_daily_dollar_volume_usd":"1000000", "evidence_sha256":D}
-EVENT = {"id":"fixture-1", "published_at":"2026-12-01T14:59:00Z", "observed_at":A,
+EVENT = {"id":"fixture-1", "sponsor":"Fixture Bio Inc", "published_at":"2026-12-01T14:59:00Z", "observed_at":A,
          "publication_evidence_sha256":D, "observation_evidence_sha256":D}
 CLOSES = ["2026-11-30T21:00:00Z", "2026-12-01T15:00:00Z", "2026-12-01T16:00:00Z",
           "2026-12-01T17:00:00Z", "2026-12-01T18:00:00Z"]
@@ -109,7 +109,8 @@ class LearningTests(unittest.TestCase):
         cut="2026-12-01T16:30:00Z"
         self.assertEqual(len(training_partition([r],cut)["embargo"]),1)
         self.assertEqual(len(training_partition([r],"2026-12-01T18:00:00Z")["train"]),1)
-        self.assertEqual(len(training_partition([r],"2026-12-01T16:00:00Z")["holdout"]),1)
+        self.assertEqual(len(training_partition([r],"2026-12-01T16:00:00Z")["embargo"]),1)
+        self.assertEqual(len(training_partition([r],A)["holdout"]),1)
     def test_delayed_label_embargo(self):
         s=copy.deepcopy(STOCK);s["bars"][3]["available_at"]="2026-12-01T19:00:00Z"
         r=run(prices=s)
