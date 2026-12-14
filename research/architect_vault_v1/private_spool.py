@@ -161,23 +161,82 @@ class AtomicSpool:
         if digest(data)!=h:
             raise ValueError("generation hash mismatch")
         obj=strict_json(data)
-        if obj.get("mode")!="SYNTHETIC_ONLY" or not isinstance(obj.get("sources"),dict) or set(obj["sources"])!=set(SOURCES):
+        if (not isinstance(obj,dict) or set(obj)!={"mode","generated_at","sources","publication","execution"}
+                or obj["mode"]!="SYNTHETIC_ONLY" or obj["publication"]!="DISABLED" or obj["execution"]!="DISABLED"
+                or not isinstance(obj["sources"],dict) or set(obj["sources"])!=set(SOURCES)
+                or canonical(obj)!=data):
             raise ValueError("generation schema")
-        for entry in obj["sources"].values():
-            if entry["receipt_sha256"] is not None:
-                receipt=sha(entry["receipt_sha256"])
-                blob=self._read(d,"receipt-"+receipt+".json")
-                if digest(blob)!=receipt:
-                    raise ValueError("receipt readback")
+        generated=timestamp(obj["generated_at"])
+        for source,entry in obj["sources"].items():
+            if (not isinstance(entry,dict) or set(entry)!={"status","observed_at","receipt_sha256","rows","retained","market_cap","outcomes"}
+                    or entry["market_cap"]!="UNKNOWN" or entry["outcomes"]!="UNQUALIFIED"
+                    or type(entry["retained"]) is not bool or not isinstance(entry["rows"],list)):
+                raise ValueError("projection schema")
+            success=entry["status"] in {"COMPLETE_QUERY","PARTIAL_QUERY"}
+            if not success and entry["status"] not in {"ERROR","STALE","MISSING"}:
+                raise ValueError("projection status")
+            if entry["receipt_sha256"] is None:
+                if success or entry["retained"] or entry["observed_at"] is not None or entry["rows"]!=[]:
+                    raise ValueError("projection without receipt")
+                continue
+            receipt=sha(entry["receipt_sha256"])
+            blob=self._read(d,"receipt-"+receipt+".json")
+            if digest(blob)!=receipt:
+                raise ValueError("receipt readback")
+            r=strict_json(blob)
+            if (not isinstance(r,dict) or canonical(r)!=blob or r.get("source")!=source
+                    or r.get("observed_at")!=entry["observed_at"]):
+                raise ValueError("source receipt mismatch")
+            observed=timestamp(entry["observed_at"])
+            if observed>generated:
+                raise ValueError("future receipt in generation")
+            # Retained receipts may be arbitrarily old: validate their original
+            # schema and payload at observation time, not against a newer clock.
+            # Current successful receipts must meet the generation-time age cap.
+            reconstructed=validate(r,generated if success else observed)
+            if entry["rows"]!=reconstructed or entry["retained"]!=(not success):
+                raise ValueError("receipt projection mismatch")
+            if success and entry["status"]!=r["coverage"]:
+                raise ValueError("receipt coverage mismatch")
         return obj
     def read(self):
+        """Verified forensic snapshot, NOT a current-freshness display API."""
         d=self._open()
         try:
             fcntl.flock(d,fcntl.LOCK_SH|fcntl.LOCK_NB)
             return self._current(d)
         finally:
             os.close(d)
-    def publish(self,*,receipts,failures,now,before_pointer=None):
+    def read_fresh(self,*,now,max_age_seconds=3600):
+        """Derived, read-time source health without rewriting evidence.
+
+        The synthetic display consumer must use this method, never read().
+        Time is explicit to avoid inventing freshness in offline fixtures.
+        """
+        if not isinstance(now,dt.datetime) or now.tzinfo is None or now.utcoffset()!=dt.timedelta(0):
+            raise ValueError("UTC clock")
+        if type(max_age_seconds) is not int or not 1<=max_age_seconds<=86400:
+            raise ValueError("invalid freshness bound")
+        obj=self.read()
+        if obj is None:
+            return None
+        if now<timestamp(obj["generated_at"]):
+            raise ValueError("reader clock rollback")
+        view={}
+        for source,entry in obj["sources"].items():
+            observed=entry["observed_at"]
+            age=None if observed is None else (now-timestamp(observed)).total_seconds()
+            if age is not None and age<0:
+                raise ValueError("future receipt")
+            ok=entry["status"] in {"COMPLETE_QUERY","PARTIAL_QUERY"}
+            fresh=ok and age is not None and age<=max_age_seconds
+            effective=entry["status"] if fresh or not ok else "STALE"
+            view[source]={**entry,"effective_status":effective,"fresh":fresh,"age_seconds":age}
+        return {"mode":"SYNTHETIC_ONLY","generated_at":obj["generated_at"],
+                "checked_at":now.isoformat().replace("+00:00","Z"),"sources":view,
+                "publication":"DISABLED","execution":"DISABLED"}
+
+    def publish(self,*,receipts,failures,now,before_pointer=None,after_pointer=None):
         if not isinstance(now,dt.datetime) or now.tzinfo is None or now.utcoffset()!=dt.timedelta(0):
             raise ValueError("UTC clock")
         if not isinstance(receipts,dict) or not isinstance(failures,dict) or set(receipts)&set(failures) or set(receipts)|set(failures)!=set(SOURCES):
@@ -220,6 +279,8 @@ class AtomicSpool:
                     before_pointer()
                 os.replace(temp,"CURRENT",src_dir_fd=d,dst_dir_fd=d)
                 os.fsync(d)
+                if after_pointer is not None:
+                    after_pointer()
             finally:
                 try:os.unlink(temp,dir_fd=d)
                 except FileNotFoundError:pass

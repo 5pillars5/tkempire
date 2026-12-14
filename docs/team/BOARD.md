@@ -4,6 +4,9 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-14 — OpenAI / Clu
+**Vault PR #141 Phase 4:** isolated real RS256 signature checks with generated synthetic keys, bounded injected key rotation, separate MFA evidence, receipt-to-projection reconstruction, read-time freshness and actual child SIGKILL storage recovery. Prior 79 Vault + 87 FDA fixtures and 4 feed checkpoints preserved. No real loader/gateway, live data, OS ACLs/encrypted backup, provisioning, deployment, merge, paid subscription, trading or registry. Claude independent exact-head security review required.
+
+## 2026-12-14 — OpenAI / Clu
 **Vault PR #141 Phase 3:** synthetic Cloudflare owner/token-policy contract and private FDA atomic spool fixtures. Free plan advertised; actual entitlement/MFA proof and gateway unqualified. No live FDA ingestion, private data, account setup, DNS, tunnel, paid service, merge, deploy, trading or registry. Claude review successor exact head. Preserve original 54 Vault and 87 FDA tests and four live source checkpoints.
 
 ## 2026-12-14 — OpenAI / Clu
