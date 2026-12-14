@@ -306,6 +306,10 @@ def collect(client, start, end, *, ciks=(), max_pages=3, now=lambda: dt.datetime
             health[source] = {"status": "ERROR", "error_type": type(e).__name__, "rows": 0}
             if isinstance(e, RSSSchemaError):
                 health[source]["diagnostic_code"] = e.code
+            if isinstance(e, urllib.error.HTTPError):
+                # Static numeric transport status, never error body, query, URL or contact.
+                if type(e.code) is int and 100 <= e.code <= 599:
+                    health[source]["http_status"] = e.code
     def load_index():
         nonlocal index
         body, _ = fetch(SEC_MAP, "SEC_MAP")
