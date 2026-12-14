@@ -1,5 +1,6 @@
 """Extended synthetic crash and integrity regression tests."""
 import os
+from pathlib import Path
 import sqlite3
 import subprocess
 import sys
@@ -7,17 +8,17 @@ import unittest
 from unittest.mock import patch
 import prospective_evidence as q
 import decision_outcome_provenance as p
-from test_prospective_evidence import EvidenceTests as Base
+import test_prospective_evidence as base
 from test_decision_outcome_provenance import T
 
 class ExtendedTests(unittest.TestCase):
-    setUp=Base.setUp
-    clock=Base.clock
-    capture=Base.capture
-    anchor=Base.anchor
-    frame=Base.frame
-    window=Base.window
-    assess=Base.assess
+    setUp=base.EvidenceTests.setUp
+    clock=base.EvidenceTests.clock
+    capture=base.EvidenceTests.capture
+    anchor=base.EvidenceTests.anchor
+    frame=base.EvidenceTests.frame
+    window=base.EvidenceTests.window
+    assess=base.EvidenceTests.assess
 
     def child(self,body):
         prefix="""import sys, os, sqlite3
@@ -29,6 +30,7 @@ j=q.Journal(Path(sys.argv[1]),f.plan,q.fixture_policy(f.plan))
 c=q.clock(T+1000,101000000000,"fixture")
 """
         r=subprocess.run([sys.executable,"-B","-c",prefix+body,str(self.path)],
+                         cwd=Path(__file__).resolve().parent,
                          capture_output=True,timeout=10)
         self.assertEqual(r.returncode,73,r.stderr.decode(errors="replace"))
 
