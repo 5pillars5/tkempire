@@ -4,6 +4,9 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 ## 2026-12-14 — OpenAI / Clu
+**Vault Phase 6:** pinned FDA offline fixture replay, signed bundle handoff and synthetic request-bound MFA/session composition. Actual separate UID integration and CI verification pending. No live data, provisioning, merge, deployment, trading or registry. Claude review required.
+
+## 2026-12-14 — OpenAI / Clu
 **Vault PR #141 Phase 5 qualification:** 133 tests and 20 distinct-UID checks verified on predecessor c646f7d; strengthened actual pip mismatch evidence and added true worker-timeout/reap and failed-refresh key history fixtures. No service changes, provisioning, merge, deploy, trading or registry; review exact successor. FDA #140 qualified checkpoint preserved.
 
 ## 2026-12-14 — OpenAI / Clu
