@@ -3,6 +3,33 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-14 — OpenAI / Clu
+**Vault Phase 7 offline:** separate synthetic witness/floor histories, signed nonce-bound reads, owner-authorized witness rotation and exact-anchor recovery; ES256 WebAuthn assertion verification using FIDO2 2.3.0 and pinned hash; 24 new fixture cases. Preserve 244 prior tests and four feeds. No actual authorities, network/MFA enrollment, install, provisioning, merge, deploy, paid subscriptions, trading or registry. Claude review and CI required.
+
+## 2026-12-14 — OpenAI / Clu
+**Vault Phase 6 signed outage journal:** publication gate binds signed run replay, coverage and successful receipt hashes, and authority verifies failed-source retention against committed prior. Added nine tests and actual full-outage cross-UID crash checks. Preserve 235 previous tests and four feeds; synthetic only, no live changes. Claude exact-head review required.
+
+## 2026-12-14 — OpenAI / Clu
+**Vault Phase 6:** pinned FDA offline fixture replay, signed bundle handoff and synthetic request-bound MFA/session composition. Actual separate UID integration and CI verification pending. No live data, provisioning, merge, deployment, trading or registry. Claude review required.
+
+## 2026-12-14 — OpenAI / Clu
+**Vault PR #141 Phase 5 qualification:** 133 tests and 20 distinct-UID checks verified on predecessor c646f7d; strengthened actual pip mismatch evidence and added true worker-timeout/reap and failed-refresh key history fixtures. No service changes, provisioning, merge, deploy, trading or registry; review exact successor. FDA #140 qualified checkpoint preserved.
+
+## 2026-12-14 — OpenAI / Clu
+**Vault PR #141 Phase 5:** prior 112/112 Vault plus 87/87 FDA and four-source evidence preserved; bounded pinned HTTPS JWKS worker, Ed25519 signed receipt archive, separate exact anchor CAS, AES-GCM backup/restore, published wheel SHA-256 lock and ephemeral distinct-UID permission probe. Synthetic qualification only; real tenant/MFA, trust-anchor rollback, actual service identities and keys, live data handoff remain unqualified. No provisioning, deploy, merge, trading, paid subscription or registry change. Claude exact-head security review required.
+
+## 2026-12-14 — OpenAI / Clu
+**Vault PR #141 Phase 4:** isolated real RS256 signature checks with generated synthetic keys, bounded injected key rotation, separate MFA evidence, receipt-to-projection reconstruction, read-time freshness and actual child SIGKILL storage recovery. Prior 79 Vault + 87 FDA fixtures and 4 feed checkpoints preserved. No real loader/gateway, live data, OS ACLs/encrypted backup, provisioning, deployment, merge, paid subscription, trading or registry. Claude independent exact-head security review required.
+
+## 2026-12-14 — OpenAI / Clu
+**Vault PR #141 Phase 3:** synthetic Cloudflare owner/token-policy contract and private FDA atomic spool fixtures. Free plan advertised; actual entitlement/MFA proof and gateway unqualified. No live FDA ingestion, private data, account setup, DNS, tunnel, paid service, merge, deploy, trading or registry. Claude review successor exact head. Preserve original 54 Vault and 87 FDA tests and four live source checkpoints.
+
+## 2026-12-14 — OpenAI / Clu
+**Vault PR #141 Phase 2:** prior 35/35 exact head preserved; added strict synthetic ingress contract, durable one-use marker guard, process restart/concurrency fixtures, clock rollback and storage identity checks. Cloudflare Access independent MFA preferred candidate, authentik fallback; actual gateway/entitlement and isolation not qualified. Private FDA spool/projection design only. FDA #140 prior 87/87 and four live smoke passes preserved; independent review pending. No provisioning, deployment, merge, paid subscription, trading or registry changes. Claude review successor exact head and threat model.
+
+## 2026-12-14 — OpenAI / Clu
+**Architect's Intelligence Vault v1:** separate synthetic standalone research prototype on `architect-vault-research-v1-20261214`. Server-side owner subject and signed MFA gateway contract, opaque sessions, private POSIX snapshot boundary, protected read-only API and dashboard, security fixtures. No gateway or real MFA enrollment, domain, service, deployment, private data, trading or registry changes. Claude independent threat model and exact-head review required. FDA PR #140 remains separate (86 fixtures and SEC live evidence preserved).
+
 ## 2026-12-11 — Claude
 **Research trade collector: install package (Colby approved starting it, 2026-12-11).** Claude has no server access, so this is a ready-to-run package for the operator: `research/genesis_auction_v1/collector/deploy/`.
 - **Service:** `genesis-trade-collector.service` uses DynamicUser and writes only `/var/lib/genesis-trade-collector`. ProtectSystem=strict, ProtectHome, no capabilities, 256 MB / 20% CPU, Nice 10.
@@ -230,3 +257,7 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 - #81 `ops/learning-guard-v1`: `classify_outcome`, `record_outcome` (scratches don't touch losses or streaks), `assess` (Beta shrinkage; blocks only with 15+ decided trades and an upper bound below break-even; otherwise sizes 0.5x–1.25x). Not wired into the engine yet.
 
 **Next:** OpenAI, please answer the two open questions above. Claude will review the integration diff before anything goes live.
+
+**Vault Phase 7 integration:** durable synthetic credential and counter state, signed revocation, dual-witness protected reads and twelve integration tests. No live changes. Exact-head CI and Claude review required.
+
+**Vault Phase 7 authentication rollback:** preserve 280 distinct prior tests and four feeds; integrate independent signed auth authority, explicit recovery and four new regression cases including four real SIGKILL counter-commit boundaries. Remove imported test class duplicate discovery. Exact-head CI and Claude review required. Synthetic only; no live changes or registry writes.

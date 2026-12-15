@@ -1,0 +1,98 @@
+name: Architect Vault isolated research fixtures
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'research/architect_vault_v1/**'
+      - '.github/workflows/architect-vault-research.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 384c61e1f4c824ffeab941115cdc0ad99727e76d
+          path: .phase6-fda-fixtures
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Verify exact Node runtime and local SQLite Web Crypto
+        run: |
+          test "$(node --version)" = v22.23.5
+          node --input-type=module -e 'import {DatabaseSync} from "node:sqlite"; const db=new DatabaseSync(":memory:"); db.exec("CREATE TABLE probe(id INTEGER)"); db.close(); if(!globalThis.crypto?.subtle)process.exit(1)'
+          node --check research/architect_vault_v1/phase8_floor.mjs
+          node --check research/architect_vault_v1/phase8_floor_fixture.mjs
+          echo VAULT_PINNED_NODE_SQLITE_WEBCRYPTO_PASS
+      - name: Verify pinned FDA fixture identity and prior suite
+        run: |
+          test "$(git -C .phase6-fda-fixtures rev-parse HEAD)" = 384c61e1f4c824ffeab941115cdc0ad99727e76d
+          test "$(git -C .phase6-fda-fixtures hash-object research/genesis_fda_catalyst_v1/collector.py)" = c36f2106b308101e464ec5957ad9dfa89cec69d3
+          test "$(git -C .phase6-fda-fixtures hash-object research/genesis_fda_catalyst_v1/test_collector.py)" = 03b2c7072817462e4705e0f217b5f4fed5390a22
+          python3 -B -m unittest discover -s .phase6-fda-fixtures/research/genesis_fda_catalyst_v1 -p 'test_*.py' -v
+          echo "FDA_FIXTURE_ROOT=$GITHUB_WORKSPACE/.phase6-fda-fixtures/research/genesis_fda_catalyst_v1" >> "$GITHUB_ENV"
+      - name: Prepare isolated synthetic crypto test environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/vault-fixture-venv"
+          py="$RUNNER_TEMP/vault-fixture-venv/bin/python"
+          "$py" -c 'import sys,platform; assert sys.version_info[:2]==(3,14) and platform.system()=="Linux" and platform.machine()=="x86_64"'
+          lock=research/architect_vault_v1/requirements-fixtures.txt
+          wheels="$(mktemp -d "$RUNNER_TEMP/vault-wheels.XXXXXX")"
+          bad="$(mktemp -d "$RUNNER_TEMP/vault-bad-wheels.XXXXXX")"
+          reject="$(mktemp -d "$RUNNER_TEMP/vault-reject.XXXXXX")"
+          trap 'rm -rf "$wheels" "$bad" "$reject"' EXIT
+          "$py" -m pip --isolated download --only-binary=:all: --no-deps --require-hashes --index-url https://pypi.org/simple --dest "$wheels" -r "$lock"
+          test "$(find "$wheels" -maxdepth 1 -type f -name '*.whl' | wc -l)" -eq 5
+          sha256sum "$wheels"/*.whl
+          cp "$wheels"/*.whl "$bad/"
+          printf tamper >> "$bad/pyjwt-2.15.1-py3-none-any.whl"
+          expected="$(awk '/^PyJWT==/{sub(/^--hash=sha256:/,"",$2);print $2}' "$lock")"
+          actual="$(sha256sum "$bad/pyjwt-2.15.1-py3-none-any.whl" | cut -d ' ' -f 1)"
+          test "${#expected}" -eq 64
+          test "${#actual}" -eq 64
+          test "$expected" != "$actual"
+          if "$py" -m pip --isolated download --no-cache-dir --no-index --find-links "$bad" --no-deps --require-hashes --only-binary=:all: --dest "$reject" -r "$lock" > "$RUNNER_TEMP/vault-hash-negative.log" 2>&1; then
+            echo "TAMPERED_WHEEL_ACCEPTED"; exit 1
+          fi
+          grep -Fq 'THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE' "$RUNNER_TEMP/vault-hash-negative.log"
+          grep -Eq "Expected sha256[[:space:]]+$expected([[:space:]]|$)" "$RUNNER_TEMP/vault-hash-negative.log"
+          grep -Eq "Got[[:space:]]+$actual([[:space:]]|$)" "$RUNNER_TEMP/vault-hash-negative.log"
+          printf 'TAMPERED_WHEEL_REJECTED_EXPECTED_SHA256=%s ACTUAL_SHA256=%s\n' "$expected" "$actual"
+          echo "TAMPERED_WHEEL_REJECTED"
+          "$py" -m pip --isolated install --no-index --find-links "$wheels" --no-deps --require-hashes --only-binary=:all: -r "$lock"
+          echo "HASH_LOCKED_WHEELS_INSTALLED"
+          "$RUNNER_TEMP/vault-fixture-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/vault-fixture-venv/bin/python" -m pip freeze
+      - name: Exact-head standalone security fixtures
+        run: |
+          git rev-parse HEAD
+          "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B -m unittest discover -s research/architect_vault_v1 -p 'test_*.py' -v
+      - name: Distinct OS identities in ephemeral runner only
+        run: sudo -n /usr/bin/python3 -I -B research/architect_vault_v1/permission_probe.py
+      - name: Phase 6 actual distinct UID private-service handoff
+        run: sudo -n env FDA_FIXTURE_ROOT="$FDA_FIXTURE_ROOT" "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B research/architect_vault_v1/phase6_uid_probe.py
+
+      - name: Measured synthetic capacity and encrypted archive benchmark
+        run: |
+          "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B research/architect_vault_v1/phase7_capacity_benchmark.py
+
+      - name: Actual disposable Linux namespace and systemd enforcement
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          test "$RUNNER_KIND" = github-hosted
+          sudo -n env VAULT_DISPOSABLE_CI=github-hosted GITHUB_ACTIONS=true "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B research/architect_vault_v1/phase9_enforcement_probe.py
+
+      - name: Phase 11 actual independent recovery key custody
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          test "$RUNNER_KIND" = github-hosted
+          sudo -n env VAULT_DISPOSABLE_CI=github-hosted GITHUB_ACTIONS=true "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B research/architect_vault_v1/phase11_uid_probe.py
