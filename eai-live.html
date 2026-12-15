@@ -13,6 +13,10 @@
 <script src="/assets/js/site-tabs.js?v=13" defer></script>
 <script src="/assets/js/volume-profile.js?v=1"></script>
 <script src="/assets/js/eai-setups.js?v=5"></script>
+<script src="/assets/js/eai-gold-precision-v1.js?v=1"></script>
+<script src="/assets/js/eai-tp15.js?v=3&amp;freshness=2"></script>
+<script src="/assets/js/eai-tp15-memory.js?v=1"></script>
+<script src="/assets/js/eai-chart-intelligence-v1.js?v=1&amp;freshness=2"></script>
 <script src="/assets/js/eai-stream.js?v=1"></script>
 <style>
 /* EAI Live Deck: obsidian + champagne gold, emerald up, rose down. Every number on this page
@@ -88,10 +92,14 @@ h1{font-size:clamp(34px,4.4vw,52px);line-height:1.05;margin:12px 0 0;font-weight
 .tabs button[aria-pressed=true]{color:#1b1406;background:var(--gold);border-color:var(--gold)}
 .tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .chartFig{min-height:400px}
+/* Keep the chart header footprint constant through loading, outage and recovery. */
+#chSourceSlot{display:grid;grid-template-columns:minmax(0,1fr);max-width:100%}#chSourceSlot>span{grid-area:1/1;min-width:0;overflow-wrap:anywhere}#chSourceSlot>[aria-hidden=true]{visibility:hidden!important;pointer-events:none;user-select:none}
 .ctools{display:flex;align-items:center;gap:6px;margin:4px 0 8px;flex-wrap:wrap}
 .ctools button{font:600 14px Sora,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:10px;min-width:40px;min-height:36px;padding:0 12px;cursor:pointer}
 .ctools button:hover{border-color:var(--gold)}.ctools button:focus-visible,#chart:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-#zSet[aria-pressed=false],#zVP[aria-pressed=false]{opacity:.5}
+#zSet[aria-pressed=false],#zSet:disabled,#zVP[aria-pressed=false],#zTP[aria-pressed=false],#zTP:disabled{opacity:.5}
+#goldReadout[hidden]{display:none!important}
+#goldReadout{height:5.6em;line-height:1.4;overflow:hidden;font-size:12px;color:var(--mut);margin:4px 0;min-width:0}#goldReadout span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #zLive{color:#1b1406;background:var(--gold);border-color:var(--gold)}#zExp{margin-left:auto}.ctools .hint{margin-left:6px}
 #chart{touch-action:pan-y;cursor:grab}#chart:active{cursor:grabbing}
 #chartCard.expanded{position:fixed;inset:0;z-index:2147483000;border-radius:0;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
@@ -186,10 +194,12 @@ footer{border-top:1px solid var(--ln);text-align:center;padding:36px 16px;color:
 @media(max-width:580px){#eaiPerf .epgrid{grid-template-columns:1fr}}
 </style>
 <section class="band" style="padding-top:clamp(20px,3vw,40px)"><div class="wrap"><div class="bento">
-  <div class="card s8" id="chartCard"><div class="hd"><div><h2 id="chTitle">BTC · 5m</h2><span class="small" id="chSrc">Loading candles…</span><span class="whaleTag" id="chWhale" hidden></span></div><div style="display:grid;gap:6px;justify-items:end"><div class="tabs" id="chTabs" aria-label="Pair"></div><div class="tabs tf" id="tfTabs" aria-label="Timeframe"></div></div></div>
-    <div class="ctools" role="toolbar" aria-label="Chart controls"><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zLive" hidden>Live ›</button><button type="button" id="zSet" aria-pressed="true" title="Show buy/sell setups">B/S</button><button type="button" id="zVP" aria-pressed="false" title="Show volume profile">VP</button><span class="small hint">Drag to scroll · pinch or wheel to zoom</span><button type="button" id="zExp" aria-pressed="false">Expand</button></div>
+  <div class="card s8" id="chartCard"><div class="hd"><div><h2 id="chTitle">BTC · 5m</h2><span class="small" id="chSourceSlot"><span id="chSrcReserve" aria-hidden="true">Live 5m candles · Hyperliquid</span><span aria-hidden="true">Loading candles…</span><span aria-hidden="true">Candles unavailable</span><span id="chSrc">Loading candles…</span></span><span class="whaleTag" id="chWhale" hidden></span></div><div style="display:grid;gap:6px;justify-items:end"><div class="tabs" id="chTabs" aria-label="Pair"></div><div class="tabs tf" id="tfTabs" aria-label="Timeframe"></div></div></div>
+    <div class="ctools" role="toolbar" aria-label="Chart controls"><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zLive" hidden>Live ›</button><button type="button" id="zSet" aria-pressed="true" title="Show buy/sell setups">B/S</button><button type="button" id="zTP" aria-pressed="true" disabled title="Chart-only take-profit overlays">TP</button><button type="button" id="zVP" aria-pressed="false" title="Show volume profile">VP</button><span class="small hint">Drag to scroll · pinch or wheel to zoom</span><button type="button" id="zExp" aria-pressed="false">Expand</button></div>
+    <div id="goldReadout" hidden aria-label="Gold perpetual research study, price touches not fills" title="Experimental GOLD perpetual study only. OHLC range touches, not actual fills or spot XAUUSD."><span id="goldStudyStatus"></span><span id="goldStudyLevels"></span><span id="goldStudyE1"></span><span id="goldStudyE2"></span></div>
     <div class="fig chartFig"><canvas id="chart" tabindex="0" aria-label="Candlestick chart with support and resistance. Arrow keys scroll, plus and minus zoom, zero resets."></canvas></div>
     <div class="lg"><span><i style="background:var(--up)"></i>Support</span><span><i style="background:var(--dn)"></i>Resistance</span><span><i style="background:var(--gold)"></i>Breakout or Genesis signal = burst</span><span><b>VP</b> = volume profile of the candles on screen: bars show volume traded at each price (green up candles, red down candles), dashed gold = POC (most traded price), dotted = 70% value area</span><span><b class="up">B</b> / <b class="dn">S</b> = chart setup at a confirmed level (2+ touches), confirmed by the next closed candle</span><span>On 1H, 4H and 1D, <b class="up">B+</b> / <b class="dn">S+</b> (gold ring) means the setup agrees with the higher-timeframe trend (1H uses 4H, 4H uses 1D, 1D uses its EMA200). In testing these did better than standard setups, but the edge is not proven yet; both grades are tracked separately in the live record. Tap a pin to show its stop and take-profits: TP1–TP3 at 1R, 2R and 3R from a stop half an ATR beyond the level, fixed when the setup confirmed.</span><span>Levels and setups are computed on this page from closed candles only. They are a chart study, not Genesis signals and not advice.</span></div>
+    <p class="small" style="margin:4px 0">15m research: GOLD uses dual entry and TP1–TP4; six other markets use TP1–TP3. One study per market. Closed source price touches, not trade fills. Browser-local history is unverified across restarts; up to 600 eligible candles per market, older evidence ages out. No Genesis execution.</p>
     <section id="eaiPerf" aria-labelledby="epTitle"><div class="ephead"><div><h2 id="epTitle">Setup performance</h2><span class="small" id="epMeta" role="status">Loading research scorecard…</span></div><label class="small">Scope <select id="epScope"><option value="all">All setups</option><option value="current">Current chart</option></select></label></div>
       <div class="epgrid" id="epGrid" hidden><div class="epcard" id="epLive"></div><div class="epcard" id="epBack"></div></div>
       <p class="small" id="epNote" style="margin:0">Research only · archived paper setups and historical backtests, not actual execution.</p></section>
@@ -242,10 +252,11 @@ const by=Object.fromEntries(P.map(x=>[x.s,x]));
 const mkExtra=s=>({s,p:null,o:null,vol:0,fund:null,oi:null,hist:[],score:50,dir:0,extra:true});
 const GOLD=mkExtra('GOLD'),EUR=mkExtra('EUR'),JPY=mkExtra('JPY'),EXTRAS=[GOLD,EUR,JPY];for(const x of EXTRAS)by[x.s]=x;
 // Chart-only markets: gold and FX perps from trade[XYZ] on Hyperliquid. Kept out of the 15-pair stats, scanner and alerts.
-const SRC_NOTE={GOLD:' · gold perp (trade[XYZ]), tracks gold futures',EUR:' · EUR/USD perp (trade[XYZ]) · FX weekend shaded',JPY:' · USD/JPY perp (trade[XYZ]) · FX weekend shaded'};
+const SRC_NOTE={GOLD:' · gold perp (trade[XYZ]), XAU/USD spot reference; contract prices',EUR:' · EUR/USD perp (trade[XYZ]) · FX weekend shaded',JPY:' · USD/JPY perp (trade[XYZ]) · FX weekend shaded'};
 const NAME={EUR:'EUR/USD',JPY:'USD/JPY'},FX={EUR:1,JPY:1};const label=s=>NAME[s]||s;
 let candles=[],chartPair='BTC',chartTF='5m',markers=[],marketOk=false;
 const TF={'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'4h':14400000,'1d':86400000},TFL={'1m':'1m','5m':'5m','15m':'15m','1h':'1H','4h':'4H','1d':'1D'};
+const chartSourceCaption=(pair,tf)=>'Live '+TFL[tf]+' candles · Hyperliquid'+(SRC_NOTE[pair]||'');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>v==null||!isFinite(v)?'—':v>=1000?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):v>=10?v.toFixed(3):v>=1?v.toFixed(4):v.toFixed(v<.1?5:4);
 const big=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v.toFixed(0);
@@ -289,14 +300,26 @@ async function loadHtf(pair,tf){const h=GRADE_HTF[tf];if(!h){htfCandles=null;htf
   const d=await getJSON('/api/eai-candles?coin='+encodeURIComponent(pair)+'&interval='+h);
   if(pair!==chartPair||tf!==chartTF)return;htfCandles=d&&Array.isArray(d.candles)?d.candles:null;htfKey=pair+tf;setupKey=''}
 async function loadCandles(){
-  const pair=chartPair,tf=chartTF;if(htfKey!==pair+tf)htfCandles=null;loadHtf(pair,tf);
-  const d=await getJSON('/api/eai-candles?coin='+encodeURIComponent(pair)+'&interval='+tf);
-  if(pair!==chartPair||tf!==chartTF)return;
-  if(!d||!Array.isArray(d.candles)||d.candles.length<10){$('chSrc').textContent='Candles unavailable';return}
+  const pair=chartPair,tf=chartTF,token=chartOwner.begin(pair,tf),owns=()=>chartOwner.owns(token,chartPair,chartTF);
+  if(htfKey!==pair+tf)htfCandles=null;loadHtf(pair,tf);
+  const d=await getJSON('/api/eai-candles?coin='+encodeURIComponent(pair)+'&interval='+tf+(tf==='15m'?'&provenance=tp15-v1':''));
+  if(!owns())return;
+  const strict=tf==='15m',valid=d&&Array.isArray(d.candles)&&d.candles.length>=10&&(!strict||(chartIntelligence&&chartIntelligence.evidence(d,pair,Date.now())));
+  if(!valid){
+    if(activeMemory)activeMemory.invalidate();activeStudyView=null;goldResult={status:'UNAVAILABLE'};
+    if(strict){setups=[];setupKey='';}updateGoldReadout();$('chSrc').textContent='Candles unavailable';return;
+  }
+  if(strict){
+    const tr=tp15Tracker(pair);const ok=await tr.ingest(d,Date.now(),owns);
+    if(!owns())return;
+    activeMemory=tr;activeStudyView=tr.view();setupKey='';
+    if(!ok){tr.invalidate();setups=[];}
+    goldResult=pair==='GOLD'?tr.goldResult(Date.now()):{status:'WAITING'};updateGoldReadout();
+  }
   const keep=candles.length&&candles.at(-1).t===d.candles.at(-1).t?candles.at(-1):null;
   candles=d.candles.map(k=>({t:k.t,o:k.o,h:k.h,l:k.l,c:k.c,v:k.v*k.c}));
   if(keep){const c=candles.at(-1);c.c=keep.c;c.h=Math.max(c.h,keep.h);c.l=Math.min(c.l,keep.l)}
-  $('chSrc').textContent='Live '+TFL[tf]+' candles · Hyperliquid'+(SRC_NOTE[pair]||'');calcLevels();
+  $('chSrc').textContent=chartSourceCaption(pair,tf);calcLevels();
 }
 
 /* ---------- counter, prices, tape ---------- */
@@ -429,7 +452,29 @@ const ch=$('chart'),cc=ch.getContext('2d');
 const roCh=new ResizeObserver(()=>{const d=devicePixelRatio||1;ch.width=ch.clientWidth*d;ch.height=ch.clientHeight*d;cc.setTransform(d,0,0,d,0,0)});roCh.observe(ch);
 /* view: vStart = fractional index of the left edge, vCount = candles across the plot, follow = stay pinned to the live edge */
 let vStart=0,vCount=60,follow=true,geo=null,setups=[],setupKey='',setupSeen=null,showSetups=true,showVP=false,selT=null,pinHits=[],tpSeen={};
+// One source-backed strategy per market and one visible TP control.
+const chartIntelligence=window.EAIChartIntelligenceV1;
+const chartOwner=chartIntelligence?chartIntelligence.ownership():(()=>{let n=0;return {reset(){n++},begin(){return ++n},owns(x){return x===n}}})();
+const studyByPair=new Map();let activeMemory=null,activeStudyView=null,showGold=false,showTP=true,goldResult={status:'WAITING'};
+function tp15Tracker(pair){if(!studyByPair.has(pair))studyByPair.set(pair,chartIntelligence.open(pair,window));return studyByPair.get(pair)}
+try{showTP=localStorage.getItem('eaiTakeProfit')!=='0'}catch{}
+const goldActive=()=>showGold&&chartPair==='GOLD'&&chartTF==='15m';
+function goldFresh(){return goldResult.status==='READY'&&activeMemory&&activeMemory.fresh(Date.now());}
+function updateGoldReadout(){
+  const on=goldActive();$('goldReadout').hidden=!on;if(!on)return;
+  const r=goldResult,s=goldFresh()?r.setup:null;
+  const state=r.status==='READY'&&!s?'UNAVAILABLE':r.status;
+  const lines=s?['GOLD · '+s.side+' · local history unverified','E1 '+fmt(s.entry)+' · E2 '+fmt(s.second)+' · SL '+fmt(s.stop),...r.legs.map(l=>'E'+l.leg+' · '+l.status.replace(/_/g,' ')+' · TP '+(l.hits.map(h=>h.n).join('/')||'—')+' /4 touches')]:['GOLD perp · '+state.replace(/_/g,' '),'Research only · not spot XAUUSD','OHLC price touches, not trade fills',''];
+  ['goldStudyStatus','goldStudyLevels','goldStudyE1','goldStudyE2'].forEach((id,i)=>{const e=$(id);if(e.textContent!==lines[i]){e.textContent=lines[i];e.title=lines[i];}});
+}
 const LONG_TF={'1h':1,'4h':1,'1d':1};const ptrs=new Map();let pinch=null;
+function goldMarket(){return chartPair==='GOLD'&&chartTF==='15m'}
+function tpEnabled(){return chartTF==='15m'||!!LONG_TF[chartTF]}
+function tpOverlayOn(){return !goldMarket()&&showTP&&(chartTF==='15m'||(showSetups&&!!LONG_TF[chartTF]))}
+function syncTPButton(){const b=$('zTP'),gold=goldMarket();b.disabled=!tpEnabled();b.textContent=gold?'Gold TP':'TP';b.setAttribute('aria-pressed',String(gold?showGold:showTP));$('zSet').disabled=gold;$('zSet').setAttribute('aria-pressed',String(!gold&&showSetups));}
+function outcomeFor(z){return chartTF==='15m'?z.outcome:window.EAISetups.trackOutcome(z,candles,true)}
+function selectedTP(){return tpOverlayOn()?(setups.find(z=>z.t===selT&&z.targets)||[...setups].reverse().find(z=>z.targets)):null}
+syncTPButton();$('zTP').addEventListener('click',()=>{if(!tpEnabled())return;if(goldMarket())showGold=!showGold;else{showTP=!showTP;try{localStorage.setItem('eaiTakeProfit',showTP?'1':'0')}catch{}}syncTPButton();updateGoldReadout();});
 const MINC=12;
 function clampView(){const n=candles.length;if(!n)return;vCount=Math.max(MINC,Math.min(Math.max(MINC,n*1.1),vCount));if(follow)vStart=n-vCount+.6;vStart=Math.max(-vCount*.5,Math.min(n-vCount*.25,vStart))}
 function idxAt(px){return geo?vStart+px/geo.cw-.5:0}
@@ -449,7 +494,7 @@ ch.addEventListener('wheel',e=>{if(!candles.length)return;e.preventDefault();con
   else{follow=follow&&e.deltaY>0;zoomBy(Math.exp(e.deltaY*.0015),e.clientX-r.left)}},{passive:false});
 ch.addEventListener('dblclick',resetView);
 ch.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){follow=false;vStart-=vCount*.1;clampView()}else if(e.key==='ArrowRight'){vStart+=vCount*.1;clampView();if(vStart+vCount>=candles.length+.4)follow=true}else if(e.key==='+'||e.key==='='){zoomBy(.8)}else if(e.key==='-'){zoomBy(1.25)}else if(e.key==='0'){resetView()}else return;e.preventDefault()});
-$('zSet').addEventListener('click',()=>{showSetups=!showSetups;$('zSet').setAttribute('aria-pressed',showSetups)})
+$('zSet').addEventListener('click',()=>{if(goldMarket())return;showSetups=!showSetups;syncTPButton()})
 /* volume profile: off by default, remembered per browser */
 try{showVP=localStorage.getItem('eaiVolumeProfile')==='1'}catch{}
 $('zVP').setAttribute('aria-pressed',showVP);
@@ -459,7 +504,7 @@ function setExpanded(on){const c=$('chartCard');c.classList.toggle('expanded',on
 $('zExp').addEventListener('click',()=>setExpanded(!$('chartCard').classList.contains('expanded')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('chartCard').classList.contains('expanded'))setExpanded(false)});
 $('chTabs').innerHTML=['BTC','ETH','SOL','XRP','GOLD','EUR','JPY'].map(s=>`<button type="button" aria-pressed="${s==='BTC'}" data-p="${s}">${label(s)}</button>`).join('');
-function resetChart(){candleAt=0;if(typeof renderWhale==='function'&&smart)renderWhale();if(stream)stream.setCandle(HL[chartPair]||chartPair,chartTF);vCount=60;follow=true;setups=[];setupKey='';setupSeen=null;selT=null;tpSeen={};markers=[];candles=[];levels=[];lastPx=null;$('chTitle').textContent=label(chartPair)+' · '+TFL[chartTF];$('chSrc').textContent='Loading candles…';loadCandles()}
+function resetChart(){chartOwner.reset();activeMemory=null;activeStudyView=null;goldResult={status:'WAITING'};syncTPButton();updateGoldReadout();candleAt=0;if(typeof renderWhale==='function'&&smart)renderWhale();if(stream)stream.setCandle(HL[chartPair]||chartPair,chartTF);vCount=60;follow=true;setups=[];setupKey='';setupSeen=null;selT=null;tpSeen={};markers=[];candles=[];levels=[];lastPx=null;$('chTitle').textContent=label(chartPair)+' · '+TFL[chartTF];$('chSrcReserve').textContent=chartSourceCaption(chartPair,chartTF);$('chSrc').textContent='Loading candles…';loadCandles()}
 $('chTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.p===chartPair)return;chartPair=b.dataset.p;document.querySelectorAll('#chTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));resetChart()});
 $('tfTabs').innerHTML=Object.keys(TF).map(k=>`<button type="button" aria-pressed="${k==='5m'}" data-tf="${k}">${TFL[k]}</button>`).join('');
 $('tfTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.tf===chartTF)return;chartTF=b.dataset.tf;document.querySelectorAll('#tfTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));resetChart()});
@@ -489,6 +534,12 @@ function boom(kind,price,labelOverride){
   if(kind==='breakout'||kind==='breakdown')phone(`<b class="${kind==='breakout'?'up':'dn'}">${label.toUpperCase()} ${esc(chartPair)}</b><br>Chart level ${fmt(price)} gave way<br><span class="mut">page-computed level</span>`);
 }
 function updateSetups(){
+  // Never derive 15m evidence from mutable display candles or replay cached entries as alerts.
+  if(chartTF==='15m'){
+    if(goldMarket()||!activeMemory||!activeStudyView||!activeMemory.fresh(Date.now())){setups=[];setupKey='';return;}
+    const k=chartPair+'15m|'+activeStudyView.revision+'|'+candles.length+'|'+candles[0]?.t+'|'+candles.at(-1)?.t;
+    if(k!==setupKey){setupKey=k;setups=window.EAITP15.mapToChart(activeStudyView.records,candles);}return;
+  }
   const n=candles.length,k=n>1?chartPair+chartTF+n+'|'+candles[n-2].t+'|'+candles[n-2].c:'';if(k===setupKey||!window.EAISetups)return;setupKey=k;
   // FX: weekend candles are left out of the setup logic, then setups are mapped back onto the full chart.
   const src=FX[chartPair]?candles.filter((k,i)=>i===candles.length-1||fxOpen(k)):candles;
@@ -507,8 +558,13 @@ function drawChart(){
   const W=ch.clientWidth,H=ch.clientHeight;if(!W)return;cc.clearRect(0,0,W,H);
   if(!candles.length){geo=null;cc.fillStyle='#8a90a2';cc.font='14px Inter,sans-serif';cc.textAlign='center';cc.fillText($('chSrc').textContent,W/2,H/2);return}
   clampView();updateSetups();
+  if(goldActive()&&goldResult.status==='READY'&&!goldFresh())updateGoldReadout();
   const n=candles.length,i0=Math.max(0,Math.floor(vStart)),i1=Math.min(n,Math.ceil(vStart+vCount)+1),vis=candles.slice(i0,i1).length?candles.slice(i0,i1):candles.slice(-1);
-  const mx0=Math.max(...vis.map(c=>c.h)),mn0=Math.min(...vis.map(c=>c.l)),pad=(mx0-mn0||mx0*.002)*.06,mx=mx0+pad,mn=mn0-pad,rg=mx-mn||1,last=candles[n-1];
+  const candidate=goldActive()&&goldFresh()?goldResult.setup:null,gi=candidate?candles.findIndex(c=>c.t===candidate.confirmedAt):-1;
+  const goldShown=candidate&&gi>=0&&gi<i1&&i0<=gi+32?candidate:null;
+  const tg=selectedTP(),fitTP=chartTF==='15m'&&tg&&tg.i>=i0&&tg.i<i1?[tg.entry,tg.stop,...tg.targets]:[];
+  const goldLevels=goldShown?[goldShown.entry,goldShown.second,goldShown.stop,...goldShown.targets]:[];
+  const mx0=Math.max(...vis.map(c=>c.h),...goldLevels,...fitTP),mn0=Math.min(...vis.map(c=>c.l),...goldLevels,...fitTP),pad=(mx0-mn0||mx0*.002)*.06,mx=mx0+pad,mn=mn0-pad,rg=mx-mn||1,last=candles[n-1];
   cc.font='600 11px Sora,sans-serif';const padR=Math.ceil(Math.max(cc.measureText(fmt(mx)).width,cc.measureText(fmt(last.c)).width,cc.measureText(fmt(mn)).width))+14;
   const PW=W-padR,TH=18,vh=(H-TH)*.16,cH=H-TH-vh-8,cw=PW/vCount,t=performance.now(),y=v=>8+(mx-v)/rg*(cH-16),xi=i=>(i-vStart)*cw+cw/2;
   geo={cw,PW};G={y,xLast:Math.min(xi(n-1),PW-6)};
@@ -539,22 +595,39 @@ function drawChart(){
   cc.strokeStyle='#e8c37a';cc.lineWidth=2;cc.shadowColor='rgba(232,195,122,.6)';cc.shadowBlur=10;cc.beginPath();em.forEach(([a,b],i)=>i?cc.lineTo(a,b):cc.moveTo(a,b));cc.stroke();cc.shadowBlur=0;
   if(vpLabel){cc.font='600 11px Sora,sans-serif';cc.textAlign='left';const pw=cc.measureText(vpLabel[0]).width+10;cc.fillStyle='rgba(8,10,16,.88)';cc.fillRect(4,vpLabel[1]-19,pw,16);cc.fillStyle='#e8c37a';cc.fillText(vpLabel[0],9,vpLabel[1]-7)}
   markers.forEach(m=>{const i=candles.findIndex(c=>c.t===m.t);if(i<i0||i>=i1)return;const c=candles[i],x=xi(i),yy=m.L?y(c.l)+14:y(c.h)-14;cc.fillStyle=m.L?'#22e0a1':'#ff5274';cc.beginPath();if(m.L){cc.moveTo(x,yy-7);cc.lineTo(x-6,yy+4);cc.lineTo(x+6,yy+4)}else{cc.moveTo(x,yy+7);cc.lineTo(x-6,yy-4);cc.lineTo(x+6,yy-4)}cc.fill()});
-  // take-profit overlay for the selected (or latest) setup on 1H/4H/1D
   let tgAxis=[];
-  const tg=showSetups&&LONG_TF[chartTF]?(setups.find(z=>z.t===selT&&z.targets)||[...setups].reverse().find(z=>z.targets)):null;
-  for(const z of setups){if(!z.targets)continue;const o=window.EAISetups.trackOutcome(z,candles,true),code=o.hits.length+(o.stopped?10:0),prev=tpSeen[z.t];
+  if(chartTF==='15m'&&!goldMarket()){const v=activeStudyView,status=!activeMemory||!activeMemory.fresh(Date.now())?'TP · awaiting fresh local evidence':v.records.at(-1)?.outcome.gap?'TP · unresolved candle gap':'TP · local history unverified';
+    cc.fillStyle='#e8c37a';cc.font='10px Inter,sans-serif';cc.textAlign='left';cc.fillText(status,8,12,PW-16);}
+  for(const z of setups){if(!z.targets)continue;const o=outcomeFor(z),code=o.hits.length+(o.stopped?10:0),prev=tpSeen[z.t];
+    if(chartTF==='15m'){tpSeen[z.t]=code;continue;}
     if(prev!==undefined&&code>prev){tpSeen[z.t]=code;if(o.stopped&&prev<10){log(`<b>Stop hit</b> ${esc(chartPair)} ${fmt(z.stop)}`);phone(`<b class="dn">STOP HIT ${esc(chartPair)} · ${TFL[chartTF]}</b><br>${z.side==='BUY'?'Buy':'Sell'} setup from ${fmt(z.entry)}<br><span class="mut">chart study</span>`)}
       else{const h=o.hits.at(-1),tp=z.targets[h.n-1];boom('tpHit',tp,'TP'+h.n+' hit');phone(`<b class="up">TP${h.n} HIT ${esc(chartPair)} · ${TFL[chartTF]}</b><br>${z.side==='BUY'?'Buy':'Sell'} setup ${fmt(z.entry)} → ${fmt(tp)}<br><span class="mut">chart study</span>`)}}
     else if(prev===undefined)tpSeen[z.t]=code}
-  if(tg){const o=window.EAISetups.trackOutcome(tg,candles,true),x0=Math.max(0,xi(tg.i)),B=tg.side==='BUY',yE=y(tg.entry),yS=y(tg.stop),yT=y(tg.targets[2]);
+  if(tg){const o=outcomeFor(tg),x0=Math.max(0,xi(tg.i)),B=tg.side==='BUY',yE=y(tg.entry),yS=y(tg.stop),yT=y(tg.targets[2]);
     if(x0<PW){cc.fillStyle='rgba(34,224,161,.08)';cc.fillRect(x0,Math.min(yE,yT),PW-x0,Math.abs(yT-yE));cc.fillStyle='rgba(255,82,116,.08)';cc.fillRect(x0,Math.min(yE,yS),PW-x0,Math.abs(yS-yE));
       const L=[[tg.entry,'#e8c37a',[2,3],'Entry',false],[tg.stop,'#ff5274',[6,4],'Stop',!!o.stopped],...tg.targets.map((v,k)=>[v,'#22e0a1',[6,4],'TP'+(k+1),o.hits.length>k])];
       for(const [v,col,dash,,done] of L){const yy=y(v);cc.setLineDash(dash);cc.strokeStyle=col;cc.lineWidth=done?2:1.3;cc.beginPath();cc.moveTo(x0,yy);cc.lineTo(PW,yy);cc.stroke();cc.setLineDash([])}
-      for(const h of o.hits){if(h.i<i0||h.i>=i1)continue;const hx=xi(h.i),hy=y(tg.targets[h.n-1]);cc.fillStyle='#e8c37a';cc.beginPath();cc.arc(hx,hy,4.5,0,7);cc.fill()}
+      for(const h of o.hits){if(chartTF==='15m'||h.i==null||h.i<i0||h.i>=i1)continue;const hx=xi(h.i),hy=y(tg.targets[h.n-1]);cc.fillStyle='#e8c37a';cc.beginPath();cc.arc(hx,hy,4.5,0,7);cc.fill()}
       cc.font='700 11px Sora,sans-serif';cc.textAlign='left';
       for(const [v,col,,lab,done] of L){const yy=y(v),tx=lab+(done?' ✓':''),tw=cc.measureText(tx).width+12,lx=x0>tw+42?x0-tw-18:Math.min(PW-tw-4,x0+22);
         cc.fillStyle='rgba(12,15,23,.9)';cc.fillRect(lx,yy-9,tw,18);cc.strokeStyle=col;cc.lineWidth=1;cc.strokeRect(lx+.5,yy-8.5,tw-1,17);cc.fillStyle=col;cc.fillText(tx,lx+6,yy+4)}
       tgAxis=L.map(([v,col])=>[v,col])}}
+  if(chartTF==='15m'&&!goldMarket()&&showTP){
+    const marks=new Map();for(const z of setups){if(!z.targets)continue;for(const h of z.outcome.hits){if(h.i==null||h.i<i0||h.i>=i1)continue;const v=z.targets[h.n-1],yy=y(v);if(yy<8||yy>cH-8)continue;const key=h.i+'|'+v+'|'+h.n;if(!marks.has(key))marks.set(key,{i:h.i,n:h.n,v,yy});}}
+    const placed=[];for(const m of [...marks.values()].sort((a,b)=>b.i-a.i||a.yy-b.yy)){const x=xi(m.i);if(x<0||x>PW)continue;cc.fillStyle='#e8c37a';cc.beginPath();cc.arc(x,m.yy,4,0,7);cc.fill();const tx='TP'+m.n,lx=Math.max(1,Math.min(PW-27,x+5)),ly=Math.max(16,m.yy-5);if(placed.some(q=>Math.abs(q.x-lx)<27&&Math.abs(q.y-ly)<12))continue;cc.font='700 10px Sora,sans-serif';cc.textAlign='left';cc.fillStyle='rgba(12,15,23,.92)';cc.fillRect(lx,ly-10,25,12);cc.fillStyle='#e8c37a';cc.fillText(tx,lx+2,ly);placed.push({x:lx,y:ly});}
+  }
+  if(goldShown){const s=goldShown,x0=Math.max(0,xi(gi));
+    if(x0<PW){
+      cc.save();cc.fillStyle='rgba(232,195,122,.15)';cc.fillRect(x0,Math.min(y(s.entry),y(s.second)),PW-x0,Math.abs(y(s.entry)-y(s.second)));
+      const L=[[s.entry,'E1','#e8c37a'],[s.second,'E2','#e8c37a'],[s.stop,'SL','#ff5274'],...s.targets.map((v,i)=>[v,'TP'+(i+1),'#22e0a1'])];
+      cc.font='600 10px Sora,sans-serif';cc.textAlign='left';const labels=[];
+      for(const [v,lab,col] of L){const yy=y(v);cc.setLineDash([5,4]);cc.strokeStyle=col;cc.lineWidth=1.2;cc.beginPath();cc.moveTo(x0,yy);cc.lineTo(PW,yy);cc.stroke();labels.push({yy,lab:lab+' '+fmt(v),col});}
+      cc.setLineDash([]);labels.sort((a,b)=>a.yy-b.yy);
+      const gap=15,top=9,bottom=Math.max(top,cH-9);if(bottom-top>=(labels.length-1)*gap){for(let i=0;i<labels.length;i++)labels[i].at=Math.max(labels[i].yy,i?labels[i-1].at+gap:top);for(let i=labels.length-1;i>=0;i--)labels[i].at=Math.min(labels[i].at,i===labels.length-1?bottom:labels[i+1].at-gap);}
+      for(const a of labels){if(a.at==null)continue;const tw=cc.measureText(a.lab).width+8,lx=Math.max(0,PW-tw-3);cc.fillStyle='rgba(12,15,23,.92)';cc.fillRect(lx,a.at-7,tw,14);cc.fillStyle=a.col;cc.fillText(a.lab,lx+4,a.at+3);}
+      const marks=new Set();for(const leg of goldResult.legs)for(const h of leg.hits){const key=h.t+':'+h.n;if(marks.has(key))continue;marks.add(key);const j=candles.findIndex(c=>c.t===h.t);if(j<i0||j>=i1)continue;cc.fillStyle='#e8c37a';cc.beginPath();cc.arc(xi(j),y(h.price),4,0,7);cc.fill();}
+      cc.restore();
+    }}
   pinHits=[];
   if(showSetups)for(const st of setups){if(st.i<i0||st.i>=i1)continue;const c=candles[st.i],x=xi(st.i),B=st.side==='BUY',r=Math.max(7,Math.min(10,cw*.9)),yy=Math.max(r+6,Math.min(H-TH-r-6,B?y(c.l)+r+6:y(c.h)-r-6));
     cc.fillStyle=B?'#22e0a1':'#ff5274';cc.beginPath();cc.arc(x,yy,r,0,7);cc.fill();cc.beginPath();if(B){cc.moveTo(x-4,yy-r+1);cc.lineTo(x,yy-r-5);cc.lineTo(x+4,yy-r+1)}else{cc.moveTo(x-4,yy+r-1);cc.lineTo(x,yy+r+5);cc.lineTo(x+4,yy+r-1)}cc.fill();
