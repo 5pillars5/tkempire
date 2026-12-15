@@ -1,0 +1,93 @@
+name: Smart Money Wallet Intelligence v2
+on:
+  pull_request:
+    paths:
+      - 'assets/js/smart-money-wallet-v2*.js'
+      - 'assets/css/smart-money-wallet-v2.css'
+      - 'lib/smart-money-wallet-v2.js'
+      - 'lib/smart-money-wallet-budget.js'
+      - 'api/smart-money.js'
+      - 'eai-live.html'
+      - 'tests/smart-money-wallet-v2*'
+      - '.github/workflows/smart-money-wallet-v2.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node --test tests/smart-money-wallet-v2.test.js tests/smart-money.test.js tests/eai-live-deck.test.js
+  live-public-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node tests/smart-money-wallet-v2-live.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: wallet-v2-live-evidence
+          path: wallet-v2-live-evidence.json
+          if-no-files-found: error
+  wallet-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [320, 360, 390, 430, 1280]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright-core@1.56.1
+      - name: Wallet expansion, 120-second outage and recovery
+        env:
+          WALLET_WIDTH: ${{ matrix.width }}
+        run: node tests/smart-money-wallet-v2-browser.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: wallet-browser-${{ matrix.width }}
+          path: wallet-v2-browser-${{ matrix.width }}.json
+          if-no-files-found: error
+  redis-concurrency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install disposable runner Redis binaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y redis-server redis-tools
+          redis-server --version
+      - name: Execute private Unix-socket Redis concurrency suite
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test tests/smart-money-wallet-v2-redis.test.js | tee wallet-v2-redis-results.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: wallet-v2-redis-results
+          path: wallet-v2-redis-results.txt
+          if-no-files-found: error
