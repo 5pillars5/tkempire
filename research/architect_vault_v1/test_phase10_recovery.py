@@ -1,6 +1,9 @@
 """Synthetic, actual ES256 assertions and durable recovery regression."""
+from contextlib import closing
 import hashlib
+import multiprocessing
 import os
+import signal
 from pathlib import Path
 import shutil
 import sqlite3
@@ -16,7 +19,9 @@ from fido2.webauthn import AttestedCredentialData
 from access_jwt import AccessJWTVerifier,KeyCache
 from cloudflare_adapter import OwnerAdapter
 from private_spool import canonical,digest,ZERO
-from phase10_recovery import RecoveryJournal,scope_for,grant
+from phase10_recovery import ANCHOR, RecoveryJournal, Store, scope_for, grant
+from phase10_pin import DurableSyntheticPin
+from phase7_witness import signed, verify
 from test_access_jwt import jwk,ISS,AUD,OWNER,EMAIL,POLICY
 from test_phase7_webauthn import b64,RP,INTENT
 
@@ -150,7 +155,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertTrue(self.login("backup",self.backup)["accepted"])
     def test_signed_chain_tamper_and_missing_anchor_denied(self):
         path=self.paths["anchor"]/"phase10.sqlite"
-        with sqlite3.connect(path) as db:db.execute("UPDATE records SET receipt=? WHERE seq=1",(b"{}",))
+        with closing(sqlite3.connect(path)) as db, db:db.execute("UPDATE records SET receipt=? WHERE seq=1",(b"{}",))
         with self.assertRaises(ValueError):self.open(self.pin)
     def test_clock_rollback_and_root_overlap(self):
         self.clock-=1
@@ -159,3 +164,207 @@ class RecoveryTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.open(self.pin,local="anchor")
     def test_duplicate_key_custody_denied(self):
         with self.assertRaises(ValueError):scope_for(self.verifier,self.epoch,self.admin.public_key(),self.admin.public_key(),self.authority.public_key(),self.anchor_key.public_key())
+
+    # Phase 10B: only forked disposable synthetic children are killed.
+    # The parent never acknowledges a receipt without signed CAS + fsync/readback.
+    def _durable_holder(self,create=False):
+        root=Path(self.tmp.name).resolve()/"external-pin"
+        if create:root.mkdir(mode=0o700)
+        holder=DurableSyntheticPin(root,self.scope,self.anchor_key.public_key(),
+                                   forbidden_roots=list(self.paths.values()),create=create)
+        if create:self._ack_known(holder,ZERO,self.pin)
+        return holder
+
+    def _anchor_receipt(self):
+        path=self.paths["anchor"]/"phase10.sqlite"
+        with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
+            return db.execute("SELECT anchor FROM records ORDER BY seq DESC LIMIT 1").fetchone()[0]
+
+    def _ack_known(self,holder,prior,returned_pin):
+        # Only for completed fixture setup calls whose exact returned pin is known.
+        # Never used to infer a missing current pin after a crash.
+        raw=self._anchor_receipt()
+        self.assertEqual(digest(raw),returned_pin)
+        self.assertEqual(holder.acknowledge(prior,raw)["pin"],returned_pin)
+
+    def _process_boundary(self,holder,action,kill_at=None,expect_error=False):
+        ctx=multiprocessing.get_context("fork")
+        parent,child=ctx.Pipe(duplex=True)
+        def entry():
+            parent.close()
+            def boundary(stage,raw):
+                child.send(("boundary",stage,raw))
+                if child.recv()!="ACK":raise RuntimeError("missing synthetic parent ACK")
+                if stage=="after_anchor_commit":
+                    child.send(("boundary","pin_acknowledged",raw))
+                    if child.recv()!="ACK":raise RuntimeError("missing pin ACK")
+            try:child.send(("result",action(boundary)))
+            except Exception as exc:child.send(("error",type(exc).__name__,str(exc)))
+            finally:child.close()
+        proc=ctx.Process(target=entry)
+        proc.start();child.close()
+        try:
+            self.assertNotEqual(proc.pid,os.getpid())
+            for _ in range(12):
+                self.assertTrue(parent.poll(20),"child boundary/result timeout")
+                msg=parent.recv()
+                if msg[0]=="boundary":
+                    _,stage,raw=msg
+                    if stage==kill_at:
+                        proc.kill();proc.join(10)
+                        self.assertEqual(proc.exitcode,-signal.SIGKILL)
+                        print("PHASE10B_ACTUAL_SIGKILL_PASS boundary="+stage,flush=True)
+                        return None
+                    if stage=="after_anchor_commit":
+                        prior=holder.read()["pin"]
+                        self.assertEqual(holder.acknowledge(prior,raw)["pin"],digest(raw))
+                    if stage in ("pin_acknowledged","after_local_commit"):
+                        self.assertEqual(self._durable_holder().read()["pin"],digest(raw))
+                    parent.send("ACK")
+                    continue
+                proc.join(10)
+                self.assertEqual(proc.exitcode,0)
+                self.assertIsNone(kill_at,"child exited before requested crash boundary")
+                if expect_error:
+                    self.assertEqual(msg[0],"error",msg)
+                    self.assertEqual(msg[1],"ValueError",msg)
+                    return msg[2]
+                self.assertEqual(msg[0],"result",msg)
+                return msg[1]
+            self.fail("child boundary count exceeded")
+        finally:
+            if proc.is_alive():proc.kill();proc.join(10)
+            parent.close();proc.close()
+
+    def _fresh(self,holder,pin,local="local",restore=None,*,kill_at=None,expect_error=False):
+        def action(boundary):
+            journal=self.open(pin,local=local,restore=restore,boundary=boundary)
+            return {"pin":journal.last_pin,"state":journal.snapshot(journal.last_pin)}
+        return self._process_boundary(holder,action,kill_at,expect_error)
+
+    def _replacement_child(self):
+        holder=self._durable_holder(create=True)
+        prior=self.pin;self.revoke("primary");self._ack_known(holder,prior,self.pin)
+        prior=self.pin;h,o,p=self.replace();self._ack_known(holder,prior,self.pin)
+        old=self.pin;response=self.response(o,self.backup);candidate=self.response(p,self.new)
+        def action(boundary):
+            journal=self.open(old)
+            return journal.finish(old,self.headers,h,INTENT,response,candidate,boundary=boundary)
+        return holder,old,action
+
+    def _assert_replacement(self,s):
+        old=self.j.device(bytes(self.primary[1]).hex())
+        new=self.j.device(bytes(self.new[1]).hex())
+        self.assertIn(old["id"],s["ids"]);self.assertIn(old["key"],s["keys"])
+        self.assertEqual(s["devices"]["primary"]["id"],new["id"])
+        self.assertFalse(s["devices"]["primary"]["revoked"])
+        self.assertEqual(s["devices"]["primary"]["counter"],1)
+        self.assertEqual(s["devices"]["backup"]["counter"],1)
+        self.assertIsNone(s["pending"])
+        self.assertGreaterEqual(s["revision"],3)
+
+    def test_phase10b_sigkill_before_anchor_commit(self):
+        holder,old,action=self._replacement_child()
+        self._process_boundary(holder,action,"before_anchor_commit")
+        self.assertEqual(self._durable_holder().read()["pin"],old)
+        s=self._fresh(holder,old)["state"]
+        self.assertTrue(s["devices"]["primary"]["revoked"])
+        self.assertIsNotNone(s["pending"])
+        result=self._process_boundary(holder,action)
+        self.assertTrue(result["accepted"])
+        current=self._durable_holder().read()["pin"];self.assertEqual(result["pin"],current)
+        self._assert_replacement(self._fresh(holder,current)["state"])
+        self._fresh(holder,old,expect_error=True)
+
+    def test_phase10b_sigkill_anchor_committed_pin_not_acknowledged(self):
+        holder,old,action=self._replacement_child()
+        self._process_boundary(holder,action,"after_anchor_commit")
+        self.assertEqual(self._durable_holder().read()["pin"],old)
+        self._fresh(holder,old,expect_error=True)
+        self._fresh(holder,old,local="scratch",restore=self.restore_grants(old),expect_error=True)
+        self.assertEqual(list(self.paths["scratch"].iterdir()),[])
+        print("PHASE10B_MISSING_CURRENT_PIN_HOLD_PASS",flush=True)
+
+    def test_phase10b_sigkill_pin_acknowledged_before_local_commit(self):
+        holder,old,action=self._replacement_child()
+        self._process_boundary(holder,action,"pin_acknowledged")
+        current=self._durable_holder().read()["pin"];self.assertNotEqual(current,old)
+        self._fresh(holder,old,expect_error=True)
+        self._fresh(holder,current,expect_error=True)
+        recovered=self._fresh(holder,current,local="scratch",restore=self.restore_grants(current))
+        self.assertEqual(recovered["pin"],self._durable_holder().read()["pin"])
+        self.assertNotEqual(recovered["pin"],current)
+        self._assert_replacement(recovered["state"])
+        self._fresh(holder,current,local="scratch",expect_error=True)
+        print("PHASE10B_FRESH_PROCESS_RECOVERY_PASS",flush=True)
+
+    def test_phase10b_sigkill_local_commit_before_caller_ack(self):
+        holder,old,action=self._replacement_child()
+        self._process_boundary(holder,action,"after_local_commit")
+        current=self._durable_holder().read()["pin"];self.assertNotEqual(current,old)
+        self._assert_replacement(self._fresh(holder,current)["state"])
+        self._fresh(holder,old,expect_error=True)
+
+    def test_phase10b_sigkill_during_fresh_recovery(self):
+        holder,old,action=self._replacement_child()
+        self._process_boundary(holder,action,"pin_acknowledged")
+        current=self._durable_holder().read()["pin"]
+        self._fresh(holder,current,local="scratch",restore=self.restore_grants(current),
+                    kill_at="pin_acknowledged")
+        newest=self._durable_holder().read()["pin"];self.assertNotEqual(current,newest)
+        self._fresh(holder,newest,local="scratch",expect_error=True)
+        self.paths["scratch2"]=Path(self.tmp.name).resolve()/"scratch2"
+        self.paths["scratch2"].mkdir(mode=0o700)
+        grants=self.grants("RECOVER",newest,{"destination":digest(str(self.paths["scratch2"]).encode())})
+        recovered=self._fresh(holder,newest,local="scratch2",restore=grants)
+        self._assert_replacement(recovered["state"])
+        self.assertEqual(recovered["pin"],self._durable_holder().read()["pin"])
+        self.assertGreaterEqual(recovered["state"]["revision"],5)
+
+    def test_phase10b_sigkill_emergency_revocation_retained(self):
+        holder=self._durable_holder(create=True)
+        prior=self.pin;h,o,_=self.begin();self._ack_known(holder,prior,self.pin)
+        old=self.pin;authorization=self.grants("REVOKE",old,{"role":"ALL"})[0]
+        def revoke(boundary):
+            return self.open(old).revoke(old,"ALL",authorization,boundary=boundary)
+        self._process_boundary(holder,revoke,"pin_acknowledged")
+        current=self._durable_holder().read()["pin"]
+        result=self._fresh(holder,current,local="scratch",restore=self.restore_grants(current))
+        s=result["state"];self.assertIsNone(s["pending"])
+        self.assertTrue(all(d["revoked"] for d in s["devices"].values()))
+        for role in ("primary","backup"):
+            def attempt(boundary):
+                return self.open(result["pin"],local="scratch").begin(result["pin"],self.headers,role,INTENT)
+            self._process_boundary(holder,attempt,expect_error=True)
+        print("PHASE10B_EMERGENCY_REVOCATION_RECOVERY_PASS",flush=True)
+
+    def test_phase10b_durable_pin_rejects_stale_forged_missing(self):
+        holder=self._durable_holder(create=True)
+        old=holder.read();raw=self._anchor_receipt()
+        with self.assertRaises(ValueError):holder.acknowledge(old["pin"],raw)
+        with self.assertRaises(ValueError):holder.acknowledge(ZERO,raw)
+        body=verify(ANCHOR,raw,self.anchor_key.public_key())
+        body.update(seq=old["sequence"]+1,previous=old["pin"])
+        with self.assertRaises(ValueError):
+            holder.acknowledge(old["pin"],signed(ANCHOR,body,self.admin))
+        body["scope"]="a"*64
+        with self.assertRaises(ValueError):
+            holder.acknowledge(old["pin"],signed(ANCHOR,body,self.anchor_key))
+        self.assertEqual(self._durable_holder().read(),old)
+        (holder.root/"pin.json").unlink()
+        with self.assertRaises(ValueError):self._durable_holder()
+        with self.assertRaises(ValueError):
+            DurableSyntheticPin(holder.root,self.scope,self.anchor_key.public_key(),
+                                forbidden_roots=list(self.paths.values()),create=True)
+
+    def test_phase10b_sqlite_initialization_closes_connection(self):
+        from unittest.mock import patch
+        opened=[];connect=sqlite3.connect
+        def track(*args,**kwargs):
+            db=connect(*args,**kwargs);opened.append(db);return db
+        with patch("phase10_recovery.sqlite3.connect",side_effect=track):
+            store=Store(self.paths["scratch"],self.scope,True)
+            with store.connect() as db:self.assertEqual(store.rows(db),[])
+        self.assertEqual(len(opened),2)
+        for db in opened:
+            with self.assertRaises(sqlite3.ProgrammingError):db.execute("SELECT 1")

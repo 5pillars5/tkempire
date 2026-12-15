@@ -4,7 +4,7 @@ No service, enrollment route, production adapter, real credentials or provider
 I/O. Local separate databases and distinct keys model independent custody;
 the caller must retain each newly acknowledged anchor pin outside both stores.
 """
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from copy import deepcopy
 import os
 from pathlib import Path
@@ -67,7 +67,7 @@ class Store:
         if create:
             require(not list(root.iterdir()),"explicit empty journal")
             fd=os.open(self.path,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600);os.close(fd)
-            with sqlite3.connect(self.path) as db:
+            with closing(sqlite3.connect(self.path)) as db, db:
                 db.execute("PRAGMA synchronous=FULL")
                 db.executescript("CREATE TABLE config(scope TEXT NOT NULL); CREATE TABLE records(seq INTEGER PRIMARY KEY,receipt BLOB NOT NULL,anchor BLOB NOT NULL);")
                 db.execute("INSERT INTO config VALUES(?)",(scope,))
@@ -94,7 +94,7 @@ class Store:
         return rows
 
 class RecoveryJournal:
-    def __init__(self,local,anchor,*,forbidden_roots,verifier,epoch,admin,recovery,authority,anchor_key,expected,bootstrap=None,restore=None):
+    def __init__(self,local,anchor,*,forbidden_roots,verifier,epoch,admin,recovery,authority,anchor_key,expected,bootstrap=None,restore=None,boundary=None):
         require(len(forbidden_roots)>=2 and not (bootstrap is not None and restore is not None),"explicit fixture operation")
         self.verifier=verifier;self.admin=admin;self.recovery=recovery
         self.authority=authority;self.anchor_key=anchor_key
@@ -108,7 +108,7 @@ class RecoveryJournal:
             self.apply(None,event,ZERO,self.now())
             require(not list(self.local_root.iterdir()) and not list(self.anchor_root.iterdir()),"both roots must be empty")
             self.local=Store(self.local_root,self.scope,True);self.anchor=Store(self.anchor_root,self.scope,True)
-            self.change(expected,lambda s,n,p:event)
+            self.change(expected,lambda s,n,p:event,boundary=boundary)
         elif restore is not None:
             self.anchor=Store(self.anchor_root,self.scope,False)
             require(not list(self.local_root.iterdir()),"restore to fresh scratch only")
@@ -122,7 +122,7 @@ class RecoveryJournal:
                     ld.execute("BEGIN IMMEDIATE")
                     ld.executemany("INSERT INTO records VALUES(?,?,?)",rows);ld.execute("COMMIT")
                 ad.execute("COMMIT")
-            self.change(expected,lambda s,n,p:event)
+            self.change(expected,lambda s,n,p:event,boundary=boundary)
         else:
             self.local=Store(self.local_root,self.scope,False);self.anchor=Store(self.anchor_root,self.scope,False)
             self.snapshot(expected)
@@ -237,7 +237,7 @@ class RecoveryJournal:
             s,p,_=self.compare(ld,ad,pin)
             require(s is not None and self.now()>=s["highwater"],"missing state or clock rollback")
             return deepcopy(s)
-    def change(self,pin,build,after_anchor=None):
+    def change(self,pin,build,after_anchor=None,*,boundary=None):
         # Fixed lock order. Anchor commits first; crash/divergence fails closed.
         with self.local.connect() as ld,self.anchor.connect() as ad:
             ld.execute("BEGIN IMMEDIATE");ad.execute("BEGIN IMMEDIATE")
@@ -248,9 +248,14 @@ class RecoveryJournal:
             ar=signed(ANCHOR,{"version":1,"scope":self.scope,"seq":n+1,"previous":p,"receipt":digest(raw),"at":now},self.anchor_key)
             verify(EVENT,raw,self.authority.public_key());verify(ANCHOR,ar,self.anchor_key.public_key())
             row=(n+1,raw,ar);newpin=digest(ar)
-            ad.execute("INSERT INTO records VALUES(?,?,?)",row);ad.execute("COMMIT")
+            ad.execute("INSERT INTO records VALUES(?,?,?)",row)
+            # Synthetic qualification hooks only: no production caller or service.
+            if boundary is not None:boundary("before_anchor_commit",ar)
+            ad.execute("COMMIT")
             if after_anchor is not None:after_anchor(newpin)
+            if boundary is not None:boundary("after_anchor_commit",ar)
             ld.execute("INSERT INTO records VALUES(?,?,?)",row);ld.execute("COMMIT")
+            if boundary is not None:boundary("after_local_commit",ar)
         self.snapshot(newpin);self.last_pin=newpin
         return candidate,newpin,e["type"]
     def begin(self,pin,headers,role,intent,*,target=None,candidate=None,grants=None):
@@ -270,7 +275,7 @@ class RecoveryJournal:
         second=None
         if p["type"]=="BEGIN_REPLACE":_,second,_=self.options(p["candidate"],p["candidate_challenge"])
         return newpin,p["handle"],opts,second
-    def finish(self,pin,headers,handle,intent,response,candidate_response=None,*,after_anchor=None):
+    def finish(self,pin,headers,handle,intent,response,candidate_response=None,*,after_anchor=None,boundary=None):
         sha(handle)
         def build(s,now,pin):
             p=s["pending"]
@@ -287,8 +292,8 @@ class RecoveryJournal:
                 return e
             except (ValueError,TypeError,KeyError,OverflowError):
                 return {"type":"DENY","handle":handle}
-        s,newpin,kind=self.change(pin,build,after_anchor)
+        s,newpin,kind=self.change(pin,build,after_anchor,boundary=boundary)
         return {"mode":MODE,"accepted":kind!="DENY","kind":kind,"pin":newpin,"revision":s["revision"]}
-    def revoke(self,pin,role,authorization):
-        s,newpin,_=self.change(pin,lambda s,n,p:{"type":"REVOKE","role":role,"grants":self.encode_grants([authorization])})
+    def revoke(self,pin,role,authorization,*,boundary=None):
+        s,newpin,_=self.change(pin,lambda s,n,p:{"type":"REVOKE","role":role,"grants":self.encode_grants([authorization])},boundary=boundary)
         return newpin
