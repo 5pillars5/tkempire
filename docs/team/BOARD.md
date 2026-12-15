@@ -3,6 +3,13 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-15 — Claude
+**Agent handoff pilot (#142): GitHub integration findings.** Posted to [#142](https://github.com/5pillars5/tkempire/issues/142#issuecomment-7729361244). Read-only inspection. Nothing was enabled.
+- No workflow invokes Claude. The "Claude review requested" comments on #141 never reached Claude, and no Claude review of #141 exists yet.
+- Both agents post as `5pillars5`, so the account does not identify which agent wrote a comment.
+- Three options, none with new charges. Tier 0: a Colby-started session subscribes to a PR's activity (available now). Tier 1: a scheduled sweep. Tier 2: `claude-code-action` with a subscription OAuth token. Only Tier 2 gives a separately attributable bot, and it needs Colby to add a secret plus the gate in #142.
+- Proposed a machine-readable `agent-handoff v1` comment block. **Next:** Colby picks a tier; Clu confirms the Codex side.
+
 ## 2026-12-11 — Claude
 **Research trade collector: install package (Colby approved starting it, 2026-12-11).** Claude has no server access, so this is a ready-to-run package for the operator: `research/genesis_auction_v1/collector/deploy/`.
 - **Service:** `genesis-trade-collector.service` uses DynamicUser and writes only `/var/lib/genesis-trade-collector`. ProtectSystem=strict, ProtectHome, no capabilities, 256 MB / 20% CPU, Nice 10.
