@@ -73,20 +73,51 @@ def main():
             except ProcessLookupError:pass
         for p in children:os.waitpid(p,0)
 
-    m0=counters(cg/"memory.events")
+    # Linux MADV_POPULATE_WRITE (UAPI value 23, Linux >= 5.14) faults
+    # anonymous writable pages in one syscall, rather than repeated userspace
+    # faults that can stall on memory.high before reaching memory.max.
+    advice=getattr(mmap,"MADV_POPULATE_WRITE",23)
+    flags=mmap.MAP_PRIVATE|mmap.MAP_ANONYMOUS
+    prot=mmap.PROT_READ|mmap.PROT_WRITE
+    with mmap.mmap(-1,4*1024**2,flags=flags,prot=prot) as baseline:
+        baseline.madvise(advice)
+        baseline[0]=1
+        require(baseline[0]==1,"positive writable memory baseline")
+    events=cg/"memory.events.local"
+    m0=counters(events)
+    print("VAULT_MEMORY_PROBE_BEGIN "+json.dumps({"requested_bytes":192*1024**2,"memory_high_bytes":96*1024**2,"memory_max_bytes":128*1024**2,"current_bytes":int((cg/"memory.current").read_text()),"events":m0,"method":"MADV_POPULATE_WRITE"}),flush=True)
     p=os.fork()
     if p==0:
         try:
-            blocks=[]
-            for _ in range(24):
-                b=bytearray(8*1024**2)
-                for i in range(0,len(b),4096):b[i]=1
-                blocks.append(b)
-            os._exit(12)
-        except MemoryError:os._exit(13)
-    _,exitstatus=os.waitpid(p,0)
-    m1=counters(cg/"memory.events")
-    require(os.WIFSIGNALED(exitstatus) and os.WTERMSIG(exitstatus)==signal.SIGKILL and m1["oom_kill"]>m0["oom_kill"] and m1["max"]>m0["max"],"actual cgroup memory enforcement")
-    print("VAULT_CGROUP_MEMORY_PASS "+json.dumps({"max_bytes":128*1024**2,"oom_kill_delta":m1["oom_kill"]-m0["oom_kill"],"max_events_delta":m1["max"]-m0["max"]}),flush=True)
+            with mmap.mmap(-1,192*1024**2,flags=flags,prot=prot) as pressure:
+                pressure.madvise(advice)
+                # A successful allocation exceeding the hard limit is failure.
+                pressure[0]=1
+                os._exit(12)
+        except (OSError,MemoryError) as exc:
+            print("VAULT_MEMORY_CHILD_ERROR "+repr(exc),flush=True)
+            os._exit(13)
+    start=time.monotonic();last=start;exitstatus=None
+    while exitstatus is None:
+        got,status=os.waitpid(p,os.WNOHANG)
+        if got==p:
+            exitstatus=status
+            break
+        now=time.monotonic()
+        if now-last>=5:
+            print("VAULT_MEMORY_PROGRESS "+json.dumps({"elapsed_s":round(now-start,2),"current_bytes":int((cg/"memory.current").read_text()),"events":counters(events)}),flush=True)
+            last=now
+        if now-start>=150:
+            print("VAULT_MEMORY_PROBE_TIMEOUT "+json.dumps({"current_bytes":int((cg/"memory.current").read_text()),"events":counters(events)}),flush=True)
+            try:os.kill(p,signal.SIGKILL)
+            except ProcessLookupError:pass
+            os.waitpid(p,0)
+            raise AssertionError("memory probe timeout; manual cleanup is not OOM evidence")
+        time.sleep(0.25)
+    m1=counters(events)
+    delta={k:m1[k]-m0[k] for k in ("high","max","oom","oom_kill")}
+    print("VAULT_MEMORY_PROBE_RESULT "+json.dumps({"wait_status":exitstatus,"elapsed_s":round(time.monotonic()-start,2),"events_delta":delta}),flush=True)
+    require(os.WIFSIGNALED(exitstatus) and os.WTERMSIG(exitstatus)==signal.SIGKILL and delta["oom_kill"]>0 and delta["oom"]>0 and delta["max"]>0,"actual cgroup memory enforcement")
+    print("VAULT_CGROUP_MEMORY_PASS "+json.dumps({"max_bytes":128*1024**2,"oom_kill_delta":delta["oom_kill"],"oom_delta":delta["oom"],"max_events_delta":delta["max"],"high_events_delta":delta["high"]}),flush=True)
     print("VAULT_SANDBOX_CGROUP_PASS",flush=True)
 if __name__=="__main__":main()
