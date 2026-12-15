@@ -1,0 +1,35 @@
+name: Experience live-list stability
+on:
+  pull_request:
+    paths:
+      - 'experience/index.html'
+      - 'tests/experience-stability-browser.cjs'
+      - '.github/workflows/experience-stability.yml'
+permissions:
+  contents: read
+jobs:
+  experience-outage-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [320, 360, 390, 430, 1280]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright-core@1.56.1
+      - name: Real polling, outage, shorter recovery and embargo redaction
+        env:
+          EXPERIENCE_WIDTH: ${{ matrix.width }}
+        run: node tests/experience-stability-browser.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: experience-stability-${{ matrix.width }}
+          path: experience-stability-${{ matrix.width }}.json
+          if-no-files-found: error
