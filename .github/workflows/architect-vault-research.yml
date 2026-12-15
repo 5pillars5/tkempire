@@ -89,3 +89,10 @@ jobs:
         run: |
           test "$RUNNER_KIND" = github-hosted
           sudo -n env VAULT_DISPOSABLE_CI=github-hosted GITHUB_ACTIONS=true "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B research/architect_vault_v1/phase9_enforcement_probe.py
+
+      - name: Phase 11 actual independent recovery key custody
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          test "$RUNNER_KIND" = github-hosted
+          sudo -n env VAULT_DISPOSABLE_CI=github-hosted GITHUB_ACTIONS=true "$RUNNER_TEMP/vault-fixture-venv/bin/python" -B research/architect_vault_v1/phase11_uid_probe.py
