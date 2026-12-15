@@ -164,7 +164,7 @@ test('targets are walk-forward too: later candles never move an earlier stop or 
   }
 });
 
-test('gold futures: chart-only market served from the trade[XYZ] gold perp, kept out of the EAI universe',async()=>{
+test('gold spot-referenced perpetual: chart-only market served from the trade[XYZ] gold perp, kept out of the EAI universe',async()=>{
   const {EXTRA_MARKETS,EAI_UNIVERSE:U}=require('../lib/eai-market-core.js');
   assert.equal(EXTRA_MARKETS.GOLD.hl,'xyz:GOLD');assert.equal(U.includes('GOLD'),false);
   // candles: GOLD maps to xyz:GOLD upstream
@@ -185,7 +185,7 @@ test('gold futures: chart-only market served from the trade[XYZ] gold perp, kept
   assert.equal(m.statusCode,200);assert.equal(Object.hasOwn(m.body.assets,'GOLD'),false);assert.ok(m.body.unavailable.includes('GOLD'));assert.equal(m.body.assets.BTC.mark,50000);
   // page: GOLD tab, labelled source, excluded from the 15-pair stats
   const html=read('eai-live.html');
-  assert.match(html,/\['BTC','ETH','SOL','XRP','GOLD','EUR','JPY'\]/);assert.match(html,/gold perp \(trade\[XYZ\]\), tracks gold futures/);
+  assert.match(html,/\['BTC','ETH','SOL','XRP','GOLD','EUR','JPY'\]/);assert.match(html,/gold perp \(trade\[XYZ\]\), XAU\/USD spot reference; contract prices/);
   assert.match(html,/function paintTile\(x\)\{if\(x\.extra\)return;/);
 });
 
@@ -231,4 +231,16 @@ test('FX levels and touches follow FX candle ranges, not the crypto-sized 0.15% 
   const html=read('eai-live.html');
   assert.match(html,/lvTol=Math\.max\(FX\[chartPair\]\?\.00005:\.0015,rp\*\.35\)/);
   assert.match(html,/computeSetups\(src,FX\[chartPair\]\?\{minTol:\.00005\}:undefined\)/);
+});
+
+
+test('chart source status reserves the live, loading and unavailable footprints without hiding the active caption',()=>{
+  const html=read('eai-live.html');
+  assert.match(html,/#chSourceSlot\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(html,/#chSourceSlot>span\{grid-area:1\/1/);
+  assert.match(html,/#chSourceSlot>\[aria-hidden=true\]\{visibility:hidden!important/);
+  assert.match(html,/<span class="small" id="chSourceSlot"><span id="chSrcReserve" aria-hidden="true">Live 5m candles · Hyperliquid<\/span><span aria-hidden="true">Loading candles…<\/span><span aria-hidden="true">Candles unavailable<\/span><span id="chSrc">Loading candles…<\/span><\/span>/);
+  assert.ok(html.includes("$('chSrcReserve').textContent=chartSourceCaption(chartPair,chartTF)"));
+  assert.ok(html.includes("$('chSrc').textContent=chartSourceCaption(pair,tf)"));
+  assert.ok(html.includes("$('chSrc').textContent='Candles unavailable'"));
 });

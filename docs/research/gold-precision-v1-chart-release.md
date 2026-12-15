@@ -1,0 +1,20 @@
+# Gold Precision V1 — separate chart release gate, 2026-12-15
+
+Parent 52e1f548fe889c3c4f4a1a884c0159cb85e4d875. User authorized isolated chart qualification, separate from historical strategy validation. Existing 42 Node test definitions, 56 prior component checks and original gold module preserved. No tuning, execution, risk, API routing or trader/scanner changes. No branch publication, CI dispatch, merge, deployment or VPS registration.
+
+## Correct reference
+Official trade[XYZ] Specification Index, GOLD row 6: https://docs.trade.xyz/perpetuals/specifications-and-schedules/specification-index/ (read Dec 15, 2026). Underlying XAU/USD spot gold (USD per troy ounce). External session Sunday 18:00 to Friday 17:00 Eastern, daily maintenance 17:00–18:00 Mon–Thu, subject to holiday closures. The chart shows the perpetual contract's OHLC prices; not a spot broker feed or actual fills. Corrected source note and stale core comment; adjusted existing reference assertion, not the API mapping or strategy. The original study session exclusion remains a research filter, not a claim of official holiday/session enforcement. Prior notes' futures-reference description is superseded by this correction.
+
+## Exact preservation
+Core Git blob 1d660842a00946d3ce8e0b4bd66ea3b4b082e7c0; original tests 75f76ba5c8794ffb661f2e33f6c82a3f3adfedf0 and 4317dae7ed0542ce38ca4ee9577e283af6e9332c unchanged. 42 committed test definitions re-executed in isolated JavaScript with assertion/require adapters against the full corrected HTML read through GitHub, plus four source/parse/fixture checks: 46/46 pass. This is not a new Node or Chromium run. Earlier documented actual Node 42/42 and mobile 56/56 component evidence remains attached to the parent, not reclassified as full-site evidence.
+
+## Full page gate
+New tests/gold-precision-full-page.cjs targets the real EAI page with Gold TP enabled on all four phone widths; 120 wall-clock seconds per width, genuine Chromium, network blocked except local static file GETs, intercepted offline candle fixture, synthetic known TP touch, outage and recovery, no reload/navigation, no focus theft, bounded reader drift/overflow, higher-timeframe and market switching. Designed and syntax/fixture checked, NOT browser executed. Existing sitewide regression and original browser tests remain required. The full commit tree enumerates 464 files / 11,036,347 bytes. Local environment has Node and Chromium, but GitHub DNS and archive download failed; existing 9 KB HTML in workspace is only an extracted component harness and not the committed 83 KB page. Complete archive required, with tree/blob validation in a disposable environment. Do not fetch into or test from the production VPS. No install/provisioning to resolve this.
+
+## Release criteria (chart only)
+1. Recover full exact-head archive and verify tracked contents against the Git tree. Run complete existing Node suites and deterministic sitewide/mobile regression with preinstalled dependencies. Run new Gold-enabled probe, report real duration, all widths, asset integrity, raw failure evidence. Fix only isolated defects.
+2. Qualify data-source integrity, no lookahead, no fake fills, explicit experimental and perpetual-versus-spot disclosure, outage handling, mobile stability, and unchanged existing chart and engine semantics. Do not claim a historical edge or persistent cross-reload memory.
+3. Claude exact-head independent review using included subscription only; no API key/usage-credit fallback, no automated invocation unless account-level paid usage credits and auto-reload disabled and identity verified. https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans . Handoff prepared, not dispatched.
+4. Historical quote rights, timestamped spot/perp matching, and profitability/ablation research tracked separately; required before any predictive-performance claim or execution use, not a prerequisite for an explicitly experimental chart display after all functional safety gates pass.
+
+No branch refs moved or CI invoked by this candidate. Do not release until Colby's explicit approval. No VPS milestone.
