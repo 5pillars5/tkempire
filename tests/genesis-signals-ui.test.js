@@ -9,15 +9,15 @@ const file=name=>fs.readFileSync(path.join(root,name),'utf8');
 test('Genesis signals page is mobile-responsive, accessible and error-safe',()=>{
   const html=file('genesis-signals.html');
   assert.match(html,/<title>Genesis Signals \| TK Empire<\/title>/);
-  for(const id of ['feed-pill','last-update','feed-message','signal-cards',
+  for(const id of ['feed-pill','last-update','latest-observation','feed-message','signal-cards',
     'status-filter','search','refresh','all-count','qualified-count','paper-count',
     'mode-label','view-positions','view-closed','view-signals','tab-open-count','tab-closed-count','tab-signal-count','price-feed-status']){
     assert.ok(html.includes('id="'+id+'"'),'missing '+id);
   }
   assert.match(html,/@media\(max-width:720px\)/);
   assert.match(html,/aria-label="Choose Genesis view"/);
-  assert.match(html,/id="view-positions"[^>]*aria-pressed="true"/);
-  assert.match(html,/id="view-signals"[^>]*aria-pressed="false"/);
+  assert.match(html,/id="view-positions"[^>]*aria-pressed="false"/);
+  assert.match(html,/id="view-signals"[^>]*aria-pressed="true"/);
   assert.match(html,/id="view-closed"[^>]*aria-pressed="false"/);
   assert.match(html,/view==='closed'/);
   assert.match(html,/Verified closed paper trades/);
@@ -106,8 +106,9 @@ const signals=pack(200,{status:'ok',source:'GENESIS_PUBLIC_SIGNAL_PROJECTION',mo
 const disabled=pack(503,{status:'publication_disabled'});
 const published=pack(200,{schema_version:1,status:'ok',source:'GENESIS_VERIFIED_PAPER_HISTORY_V1',execution_authority:'none',mode:'PAPER',pnl_unit:'LEDGER_UNIT_UNVERIFIED',generated_at:now,revision:'a'.repeat(64),page:1,page_size:50,verified_count:0,excluded_count:0,total_closed_count:0,has_more:false,closed_trades:[]});
 async function show(routes,hash=''){
- const els=new Map(),create=()=>({textContent:'',hidden:false,value:'',children:[],addEventListener(){},setAttribute(){},append(...kids){this.children.push(...kids)},replaceChildren(){this.children=[]}});
+ const els=new Map(),create=()=>({textContent:'',hidden:false,value:'',children:[],dataset:{},style:{},events:{},attrs:{},addEventListener(name,fn){this.events[name]=fn},setAttribute(name,value){this.attrs[name]=value},append(...kids){this.children.push(...kids)},replaceChildren(){this.children=[]}});
  const get=id=>els.get(id)??(els.set(id,create()),els.get(id));
+ get('status-filter').value='all';
  const calls=[];
  const body=vm.runInNewContext(script.replace(/\n  refresh\(\);\n  setInterval[\s\S]+?\n\}\)\(\);/,'\n  return refresh();\n})();'),{
    document:{getElementById:get,createElement:create,querySelectorAll:()=>[]},
@@ -148,5 +149,66 @@ test('verified empty signal feed still renders zero and stale health stays unkno
  assert.equal(get('feed-pill').textContent,'VERIFIED PAPER FEED');
  assert.equal(get('all-count').textContent,'0');
  assert.equal(get('history-status').textContent,'Closed paper history: feed unavailable');
+ assert.match(get('latest-observation').textContent,/No published observations/);
+});
+async function adapter(snapshot){
+ const module={exports:{}};
+ vm.runInNewContext(read('api/genesis/signals.js'),{
+   module,Buffer,AbortSignal,
+   process:{env:{GENESIS_SIGNALS_PUBLICATION_ENABLED:'true',
+     GENESIS_STATUS_URL:'https://api.tkempire.io/internal/genesis/health',
+     GENESIS_STATUS_TOKEN:'t'.repeat(48),GENESIS_STATUS_USERNAME:'tkempire-prod'}},
+   fetch:async()=>({ok:true,headers:{get:()=>null},text:async()=>JSON.stringify(snapshot)})
+ });
+ const res={code:0,body:null,setHeader(){return this},status(n){this.code=n;return this},json(v){this.body=v;return this}};
+ await module.exports({method:'GET'},res);
+ return pack(res.code,JSON.parse(JSON.stringify(res.body)));
+}
+const projection=(observed_at,generated_at=now)=>({
+ schema_version:1,source:'GENESIS_PUBLIC_SIGNAL_PROJECTION',publication_scope:'PUBLIC_APPROVED',
+ execution_authority:'none',engine:{mode:'paper',running:true},generated_at,
+ signals:[{id:'SYNTHETIC_SOL_0001',asset:'SOL',side:'SELL',stage:'QUALIFIED',observed_at,
+ confidence:78,trigger:100,stop_loss:105,target:95,reason_code:'CHECKS_PASSED'}]
+});
+test('actual API adapter to UI: zero positions cannot hide an approved qualified signal',async()=>{
+ const old=new Date(Date.now()-7*86400000).toISOString();
+ const routes={'/api/health':health(0),'/api/genesis/signals':await adapter(projection(old))};
+ const {get}=await show(routes);
+ assert.equal(get('signals-title').textContent,'Genesis signal activity');
+ assert.equal(get('view-signals').attrs['aria-pressed'],'true');
+ assert.equal(get('all-count').textContent,'1');
+ assert.equal(get('paper-count').textContent,'0');
+ assert.equal(get('signal-cards').children[0].className,'signal-card');
+ assert.match(get('latest-observation').textContent,/7d ago|6d ago/);
+ assert.match(get('last-update').textContent,/Snapshot generated/);
+ get('view-positions').events.click();
+ assert.equal(get('view-positions').attrs['aria-pressed'],'true');
+ await get('refresh').events.click();
+ assert.equal(get('view-positions').attrs['aria-pressed'],'true');
+ get('view-signals').events.click();
+ assert.equal(get('signal-cards').children[0].className,'signal-card');
+ routes['/api/genesis/signals']=await adapter(projection(old,new Date(Date.now()-121000).toISOString()));
+ await get('refresh').events.click();
+ assert.equal(get('feed-pill').textContent,'SIGNAL SNAPSHOT STALE');
+ assert.equal(get('all-count').textContent,'—');
+ assert.equal(get('signal-cards').children[0].className,'empty');
+ assert.equal(get('latest-observation').textContent,'Latest published observation: unavailable');
+ routes['/api/genesis/signals']=await adapter(projection(new Date().toISOString()));
+ await get('refresh').events.click();
+ assert.equal(get('feed-pill').textContent,'VERIFIED PAPER FEED');
+ assert.equal(get('signal-cards').children[0].className,'signal-card');
+ assert.match(get('latest-observation').textContent,/Just observed/);
+ const body=await routes['/api/genesis/signals'].json();
+ assert.equal(body.signals[0].levels_embargoed,true);
+ assert.equal(body.signals[0].trigger,null);
+ assert.equal(body.signals[0].stop_loss,null);
+ assert.equal(body.signals[0].target,null);
+});
+test('explicit positions deep link remains available and config failures are not zero signals',async()=>{
+ const {get}=await show({'/api/health':health(0),'/api/genesis/signals':pack(503,{status:'not_configured'})},'#positions');
+ assert.equal(get('view-positions').attrs['aria-pressed'],'true');
+ assert.equal(get('feed-pill').textContent,'SIGNAL FEED NOT CONFIGURED');
+ assert.equal(get('all-count').textContent,'—');
+ assert.equal(get('latest-observation').textContent,'Latest published observation: unavailable');
 });
 }
