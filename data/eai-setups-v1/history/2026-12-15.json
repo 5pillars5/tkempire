@@ -2258,6 +2258,22 @@
       "lag_ms": 186987
     },
     {
+      "id": "APT|1h|1797285600000|stop",
+      "type": "stop",
+      "at": 1797339600000,
+      "pair": "APT",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 0.3187,
+      "price": 0.326746,
+      "after_tp": 0,
+      "pnl_r": -1.0356,
+      "result": "STOPPED",
+      "at_iso": "2026-12-15T13:00:00.000Z",
+      "observed_at": "2026-12-15T20:03:10.963Z",
+      "lag_ms": 25390963
+    },
+    {
       "id": "APT|1h|1797321600000|tp2",
       "type": "tp",
       "n": 2,
@@ -3496,7 +3512,105 @@
       "at_iso": "2026-12-15T19:00:00.000Z",
       "observed_at": "2026-12-15T19:00:17.348Z",
       "lag_ms": 17348
+    },
+    {
+      "id": "ADA|1h|1797361200000|setup",
+      "type": "setup",
+      "at": 1797364800000,
+      "pair": "ADA",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "breakout",
+      "level": 0.120515,
+      "touches": 2,
+      "entry": 0.12147,
+      "stop": 0.119756,
+      "targets": [
+        0.123184,
+        0.124897,
+        0.126611
+      ],
+      "at_iso": "2026-12-15T20:00:00.000Z",
+      "observed_at": "2026-12-15T20:03:10.963Z",
+      "lag_ms": 190963
+    },
+    {
+      "id": "AVAX|4h|1797336000000|stop",
+      "type": "stop",
+      "at": 1797364800000,
+      "pair": "AVAX",
+      "tf": "4h",
+      "side": "SELL",
+      "entry": 5.5094,
+      "price": 5.5965,
+      "after_tp": 0,
+      "pnl_r": -1.0569,
+      "result": "STOPPED",
+      "at_iso": "2026-12-15T20:00:00.000Z",
+      "observed_at": "2026-12-15T20:03:10.963Z",
+      "lag_ms": 190963
+    },
+    {
+      "id": "DOT|4h|1797350400000|setup",
+      "type": "setup",
+      "at": 1797364800000,
+      "pair": "DOT",
+      "tf": "4h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "resistance rejection",
+      "level": 0.557503,
+      "touches": 3,
+      "entry": 0.5427,
+      "stop": 0.564442,
+      "targets": [
+        0.520958,
+        0.499216,
+        0.477474
+      ],
+      "at_iso": "2026-12-15T20:00:00.000Z",
+      "observed_at": "2026-12-15T20:03:10.963Z",
+      "lag_ms": 190963
+    },
+    {
+      "id": "ETH|4h|1797292800000|stop",
+      "type": "stop",
+      "at": 1797364800000,
+      "pair": "ETH",
+      "tf": "4h",
+      "side": "SELL",
+      "entry": 1380.3,
+      "price": 1420.82,
+      "after_tp": 0,
+      "pnl_r": -1.0307,
+      "result": "STOPPED",
+      "at_iso": "2026-12-15T20:00:00.000Z",
+      "observed_at": "2026-12-15T20:03:10.963Z",
+      "lag_ms": 190963
+    },
+    {
+      "id": "LINK|4h|1797350400000|setup",
+      "type": "setup",
+      "at": 1797364800000,
+      "pair": "LINK",
+      "tf": "4h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "support bounce",
+      "level": 6.8909,
+      "touches": 3,
+      "entry": 7.1249,
+      "stop": 6.8111,
+      "targets": [
+        7.4387,
+        7.7525,
+        8.0663
+      ],
+      "at_iso": "2026-12-15T20:00:00.000Z",
+      "observed_at": "2026-12-15T20:03:10.963Z",
+      "lag_ms": 190963
     }
   ],
-  "updated_at": "2026-12-15T19:00:17.348Z"
+  "updated_at": "2026-12-15T20:03:10.963Z"
 }
