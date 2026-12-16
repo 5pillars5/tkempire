@@ -66,7 +66,10 @@
         "thin": false,
         "sharp": true
       },
-      "after24h": null
+      "after24h": {
+        "status": "unavailable",
+        "reason": "missed_24h_window"
+      }
     },
     {
       "tx": "0x7328bb77ec6521d57f7fda0e48af52d5c1fa45ffa13e72bebf829f4da006c43b",
@@ -736,8 +739,37 @@
         "sharp": true
       },
       "after24h": null
+    },
+    {
+      "tx": "0xf61197e31fc0224781d7c01ea8ef848d1a89c99aa96bb1cc9276948677bbe452",
+      "at": "2026-12-15T13:39:27.000Z",
+      "seen_at": "2026-12-16T05:10:02.908Z",
+      "wallet": "0xde989b472fe9f106bbfb8b2c127bd51a18f8d0a6",
+      "who": "Agile-Tender",
+      "flags": [
+        "THIN"
+      ],
+      "usd": 11745,
+      "side": "SELL",
+      "outcome": "No",
+      "toward_yes": true,
+      "price": 0.87,
+      "market": "0xf36edb44b661bacc57be95ed6a7062809e91a0aec6802f16aac62398dbbce69e",
+      "question": "Will Satoshi move any Bitcoin by June 30, 2027?",
+      "label": "June 30, 2027",
+      "cat": "crypto",
+      "yes_at_scan": 0.115,
+      "wallet_profile": {
+        "trades": 12,
+        "age_days": 393,
+        "pnl": 1599,
+        "new_wallet": false,
+        "thin": true,
+        "sharp": false
+      },
+      "after24h": null
     }
   ],
   "sent": [],
-  "updated_at": "2026-12-16T01:25:16.536Z"
+  "updated_at": "2026-12-16T05:10:02.908Z"
 }
