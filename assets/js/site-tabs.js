@@ -16,6 +16,7 @@
     ['Wallet Watch','/wallet-watch.html','smart'],
     ['Market Outcomes','/smart-money-market.html','smart'],
     ['Empire Radar','/radar.html','learn'],
+    ['Capital Intelligence','/capital-flow.html','learn'],
     ['Research','/research.html','learn'],
     ['Kalshi Predictions','/kalshi-predictions.html','learn'],
     ['Learn Trading','/learn.html','learn'],
