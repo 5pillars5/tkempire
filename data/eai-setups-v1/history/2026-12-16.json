@@ -5708,6 +5708,28 @@
       "lag_ms": 211731
     },
     {
+      "id": "OP|1h|1797454800000|setup",
+      "type": "setup",
+      "at": 1797458400000,
+      "pair": "OP",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "resistance rejection",
+      "level": 0.062934,
+      "touches": 9,
+      "entry": 0.06249,
+      "stop": 0.063455,
+      "targets": [
+        0.061525,
+        0.06056,
+        0.059595
+      ],
+      "at_iso": "2026-12-16T22:00:00.000Z",
+      "observed_at": "2026-12-18T09:03:00.609Z",
+      "lag_ms": 126180609
+    },
+    {
       "id": "ARB|1h|1797458400000|setup",
       "type": "setup",
       "at": 1797462000000,
@@ -5930,6 +5952,22 @@
       "lag_ms": 93883198
     },
     {
+      "id": "OP|1h|1797454800000|stop",
+      "type": "stop",
+      "at": 1797462000000,
+      "pair": "OP",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 0.06249,
+      "price": 0.063455,
+      "after_tp": 0,
+      "pnl_r": -1.0583,
+      "result": "STOPPED",
+      "at_iso": "2026-12-16T23:00:00.000Z",
+      "observed_at": "2026-12-18T09:03:00.609Z",
+      "lag_ms": 122580609
+    },
+    {
       "id": "XRP|1h|1797433200000|stop",
       "type": "stop",
       "at": 1797462000000,
@@ -5962,5 +6000,5 @@
       "lag_ms": 62757
     }
   ],
-  "updated_at": "2026-12-18T07:01:07.272Z"
+  "updated_at": "2026-12-18T09:03:00.609Z"
 }
