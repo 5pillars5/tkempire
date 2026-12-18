@@ -19,13 +19,14 @@ test('every link on the home page points at a file that exists',()=>{
     assert.ok(fs.existsSync(path.join(__dirname,'..',href)),'missing '+href);
 });
 
-test('home page shows no hard-coded performance numbers and keeps the paper gate',()=>{
+test('home page carries no paper-trade scoreboard or Genesis menu clutter',()=>{
   const home=read('home/index.html');
-  for(const id of ['wr','nT','nW','nL'])assert.match(home,new RegExp('id="'+id+'"[^>]*>—<'),id+' must start empty');
-  assert.match(home,/source==='GENESIS_PAPER_AGGREGATE'/);
-  assert.match(home,/engine\.mode==='paper'/);
+  for(const id of ['wr','nT','nW','nL','sigs','gstamp'])assert.doesNotMatch(home,new RegExp('id="'+id+'"'),id+' must be gone');
+  assert.doesNotMatch(home,/\/api\/genesis\//,'homepage must not pull Genesis paper data');
+  for(const r of ['/app.html','/dashboard.html','/testnet.html','/portfolio.html','/kalshi-predictions.html','/learn.html','/recovery.html'])
+    assert.ok(!home.includes('href="'+r+'"'),'hidden page back in home menu: '+r);
   assert.doesNotMatch(home,/TK_SNAPSHOT=/,'preview snapshot must not ship');
-  assert.match(home,/paper validation/i);
+  assert.doesNotMatch(home,/win rate|guaranteed/i);
 });
 
 test('root redirects to the Tron homepage',()=>{
