@@ -108,13 +108,14 @@ test('scanner API validates the board and fails closed',async()=>{
   const oldFetch=global.fetch;const res=()=>({headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},json(b){this.body=b;return this}});
   try{
     const board={schema_version:1,source:'EAI_SETUP_SCANNER',scanned_at:new Date().toISOString(),board:[
-      {pair:'BTC',tf:'4h',last_close:50000,setup:{side:'BUY',kind:'breakout',level:49000,touches:3,entry:50000,stop:49500,targets:[50500,51000,51500],confirmed_at:new Date().toISOString(),status:'open',tp_hits:0}},
+      {pair:'BTC',tf:'4h',last_close:50000,setup:{side:'SELL',gated:true,kind:'breakdown',level:49000,touches:3,entry:50000,stop:50500,targets:[49500,49000,48500],confirmed_at:new Date().toISOString(),status:'open',tp_hits:0}},
       {pair:'PEPE',tf:'4h',last_close:1,setup:null},{pair:'ETH',tf:'5m',last_close:1,setup:null},
       {pair:'ETH',tf:'1h',last_close:1400,setup:{side:'HOLD',entry:1,stop:1,level:1,targets:[1,2,3]}}]};
     global.fetch=async()=>({ok:true,status:200,text:async()=>JSON.stringify(board)});
     let r=res();await scanner({method:'GET',url:'/api/eai-scanner'},r);
     assert.equal(r.code,200);assert.deepEqual(r.body.board.map(b=>b.pair+b.tf),['BTC4h','ETH1h']);
     assert.equal(r.body.board[1].setup,null);assert.equal(r.body.stale,false);
+    assert.equal(r.body.board[0].setup.gated,true,'gated flag passes through the API');
     global.fetch=async()=>({ok:false,status:404});r=res();await scanner({method:'GET'},r);assert.equal(r.code,503);
     global.fetch=async()=>({ok:true,status:200,text:async()=>'{"schema_version":2}'});r=res();await scanner({method:'GET'},r);assert.equal(r.code,502);
     r=res();await scanner({method:'POST'},r);assert.equal(r.code,405);
