@@ -5,6 +5,7 @@ prices. Private: everything stays on the server.
   python -m tracker setup    one-time: Telegram login, pick channels, alerts
   python -m tracker run      the service (systemd)
   python -m tracker report   print the scoreboard
+  python -m tracker history  every scored trade, per channel
 """
 from __future__ import annotations
 
@@ -20,12 +21,12 @@ import urllib.request
 
 from . import messages, prices, store
 from .parser import parse
-from .scorer import scoreboard, score
+from .scorer import RULES_VERSION, scoreboard, score
 
 log = logging.getLogger("tracker")
 BACKFILL_DAYS = 16          # fits inside the 5m price history (about 17 days)
 RESCORE_SECONDS = 600
-FINAL = {"CLOSED", "NOT_FILLED", "NO_DATA", "INVALID_FILL"}
+FINAL = {"CLOSED", "NOT_FILLED", "LATE", "NO_DATA", "INVALID_FILL"}
 BOARD_HOUR_UTC = 3          # 9 PM Chicago
 
 
@@ -109,7 +110,9 @@ def setup() -> None:
 # ---------- scoring ----------
 def rescore(signals: dict, now_ms: int, fetch=prices.fetch) -> list[tuple[str, dict, str]]:
     """Update results; return [(key, record, event)] for newly final records."""
-    todo = {k: r for k, r in signals.items() if r.get("result", {}).get("status") not in FINAL}
+    # Re-score anything scored under older rules, plus everything not final yet.
+    todo = {k: r for k, r in signals.items()
+            if r.get("rules") != RULES_VERSION or r.get("result", {}).get("status") not in FINAL}
     if not todo:
         return []
     oldest = min(r["posted_ms"] for r in todo.values())
@@ -117,9 +120,13 @@ def rescore(signals: dict, now_ms: int, fetch=prices.fetch) -> list[tuple[str, d
     candles = fetch(start, now_ms)
     events = []
     for k, r in todo.items():
+        was = r.get("result", {}).get("status")
         res = score(r["signal"], r["posted_ms"], candles, prices.STEP_MS, now_ms)
-        r["result"] = res
-        if res.get("status") in ("CLOSED", "NOT_FILLED"):
+        if res.get("status") == "NO_DATA" and was in FINAL:
+            r["rules"] = RULES_VERSION  # too old to re-score; keep the earlier result
+            continue
+        r["result"], r["rules"] = res, RULES_VERSION
+        if was not in FINAL and res.get("status") in ("CLOSED", "NOT_FILLED", "LATE"):
             events.append((k, r, res["status"]))
     return events
 
@@ -188,6 +195,7 @@ async def _run() -> None:
                     if rec.get("backfill"):
                         continue
                     text = (messages.closed(rec["channel"], rec["signal"], rec["result"]) if kind == "CLOSED"
+                            else messages.late(rec["channel"], rec["signal"], rec["result"]) if kind == "LATE"
                             else messages.not_filled(rec["channel"], rec["signal"]))
                     await _send(client, cfg, text)
                 store.save_signals(signals)
@@ -210,6 +218,10 @@ def report() -> None:
     print(messages.board(scoreboard(board_rows(store.load_signals()))))
 
 
+def history() -> None:
+    print(messages.history(store.load_signals()))
+
+
 def main(argv=None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     cmd = (argv or sys.argv[1:] or ["run"])[0]
@@ -217,6 +229,8 @@ def main(argv=None) -> None:
         setup()
     elif cmd == "report":
         report()
+    elif cmd == "history":
+        history()
     elif cmd == "run":
         asyncio.run(_run())
     else:

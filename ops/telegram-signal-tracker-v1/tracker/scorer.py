@@ -10,12 +10,15 @@ Rules (one unit, split equally across the take profits):
 - On a LIMIT fill candle only the stop is checked (the order inside that candle
   is unknown).
 - Whatever is still open after MAX_HOURS closes at that candle's close (TIME).
+- LATE: a MARKET signal whose fill is already past its first target (the post
+  came after the move, or the price sources disagree). Not scored.
 Result is in R: profit divided by the distance from entry to stop.
 Prices come from Hyperliquid's xyz:GOLD perpetual, which tracks XAU/USD spot but
 is not a broker quote; small differences from a channel's broker are expected.
 """
 from __future__ import annotations
 
+RULES_VERSION = 2
 FILL_HOURS = 24
 MAX_HOURS = 72
 HOUR = 3_600_000
@@ -56,6 +59,8 @@ def score(sig: dict, posted_ms: int, candles: list[dict], step_ms: int, now_ms: 
             if waited >= FILL_HOURS * HOUR:
                 return {"status": "NOT_FILLED"}
             return {"status": "WAITING"}
+    if sig["order"] == "MARKET" and d * (entry - tps[0]) >= 0:
+        return {"status": "LATE", "entry": round(entry, 3)}
     risk = abs(entry - sl)
     if risk <= 0 or (side == "SELL" and entry >= sl) or (side == "BUY" and entry <= sl):
         return {"status": "INVALID_FILL", "entry": entry}
@@ -109,13 +114,15 @@ def scoreboard(rows: list[dict], min_closed: int = 20) -> dict:
     """rows: [{channel, result}] -> per-channel summary."""
     board: dict[str, dict] = {}
     for row in rows:
-        b = board.setdefault(row["channel"], {"signals": 0, "not_filled": 0, "open": 0, "closed": 0,
+        b = board.setdefault(row["channel"], {"signals": 0, "not_filled": 0, "late": 0, "open": 0, "closed": 0,
                                                "wins": 0, "stops_before_tp1": 0, "total_r": 0.0})
         res = row["result"]
         b["signals"] += 1
         st = res.get("status")
         if st == "NOT_FILLED":
             b["not_filled"] += 1
+        elif st == "LATE":
+            b["late"] += 1
         elif st in ("OPEN", "WAITING"):
             b["open"] += 1
         elif st == "CLOSED":

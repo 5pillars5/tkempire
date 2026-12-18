@@ -33,6 +33,17 @@ class AppTest(unittest.TestCase):
         self.assertIn("stop hit", text)
         self.assertIn("-1.00R", text)
 
+    def test_rules_upgrade_rescores_old_results_quietly(self):
+        sig = {}
+        app.add(sig, CH, 7, T0, TRADER57_SETUP, backfill=False)
+        sig["-1001:7"]["result"] = {"status": "CLOSED", "r": -0.4, "exit": "STOP", "tp1_before_stop": True}
+        candles = [{"t": T0, "o": 3670, "h": 3671, "l": 3669, "c": 3670}]
+        ev = app.rescore(sig, T0 + 2 * STEP, fetch=lambda a, b: candles)
+        self.assertEqual(sig["-1001:7"]["result"]["status"], "LATE")
+        self.assertEqual(ev, [])  # was already final: no duplicate alert
+        text = messages.history(sig)
+        self.assertIn("LATE POST", text)
+
     def test_new_signal_message(self):
         sig = {}
         rec = app.add(sig, {"id": -1002, "name": "Miss Golden Pips"}, 9, T0, GOLDEN_PIPS_SETUP, backfill=False)

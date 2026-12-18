@@ -3,6 +3,12 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-18 — Claude (signal tracker: late posts + history)
+**PR for Colby to merge (branch `signal-tracker-late-posts`).** Tracker only.
+- A "NOW" signal whose first available price is already past TP1 is marked LATE and not scored (seen on Trader57 Dec 10: price 3781.3 vs TP1 3778).
+- Results scored under older rules are re-scored once on upgrade, without repeat alerts.
+- New `empire-signal-tracker history` command; scoreboard shows late-post counts. 21 tests.
+
 ## 2026-12-18 — Claude (private Telegram signal tracker)
 **PR for Colby to merge (branch `telegram-signal-tracker-v1`).** New, self-contained `ops/telegram-signal-tracker-v1/`; touches no page, API, engine or execution path.
 - Colby's request, for his use only: read two gold signal channels (Trader57, Miss Golden Pips) with his own Telegram account, read-only; alert him; score every setup on real prices.
