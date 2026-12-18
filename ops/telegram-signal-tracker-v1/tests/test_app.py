@@ -44,6 +44,22 @@ class AppTest(unittest.TestCase):
         text = messages.history(sig)
         self.assertIn("LATE POST", text)
 
+    def test_head_to_head_uses_same_window(self):
+        from tracker import empire
+        sig = {}
+        app.add(sig, CH, 8, T0, TRADER57_SETUP, backfill=False)
+        sig["-1001:8"]["result"] = {"status": "CLOSED", "r": -1.0, "exit": "STOP", "tp1_before_stop": False}
+        import datetime
+        iso = lambda ms: datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).isoformat()
+        trades = [{"asset": "GOLD", "opened_at": iso(T0 - STEP), "realized_pnl": 9.0, "grade": "plus"},   # before window
+                  {"asset": "GOLD", "opened_at": iso(T0 + STEP), "realized_pnl": 1.0, "grade": "plus"},
+                  {"asset": "GOLD", "opened_at": iso(T0 + 2 * STEP), "realized_pnl": -0.5, "grade": "standard"}]
+        h = empire.head_to_head(app.scoreboard(app.board_rows(sig)), sig, trades)
+        self.assertEqual(h["rows"]["Empire rules on gold (all)"]["closed"], 2)
+        self.assertEqual(h["rows"]["Empire rules on gold (B+)"]["avg_r"], 1.0)
+        self.assertEqual(h["rows"]["Trader57"]["avg_r"], -1.0)
+        self.assertIn("Head-to-head", messages.compare(h))
+
     def test_new_signal_message(self):
         sig = {}
         rec = app.add(sig, {"id": -1002, "name": "Miss Golden Pips"}, 9, T0, GOLDEN_PIPS_SETUP, backfill=False)

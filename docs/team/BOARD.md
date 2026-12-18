@@ -3,6 +3,13 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-18 — Claude (Empire rules on gold: head-to-head)
+**PR for Colby to merge (branch `eai-gold-head-to-head`).** Paper research only; no execution path.
+- `ops/eai-setup-alerts-v1/gold-setups.js`: the existing setup logic and trade rule (`scorecard.js` / `trades.js`) run on xyz:GOLD 1H/4H/1D. Stats via `ops/scorecard-v1`.
+- Workflow `eai-gold-setups.yml`: tests + dry run on PRs; every 6h on main publishes to the `eai-gold-data` branch (Vercel deploys disabled in `vercel.json`).
+- Private tracker: new `compare` command and nightly head-to-head vs the channels over the same dates.
+- Tests: `tests/eai-gold-setups.test.js`, tracker `test_app` (22).
+
 ## 2026-12-18 — Claude (signal tracker: late posts + history)
 **PR for Colby to merge (branch `signal-tracker-late-posts`).** Tracker only.
 - A "NOW" signal whose first available price is already past TP1 is marked LATE and not scored (seen on Trader57 Dec 10: price 3781.3 vs TP1 3778).
