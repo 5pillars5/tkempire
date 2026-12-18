@@ -15,6 +15,9 @@ const R=require('./research.js');
 const P=require('./scorecard-display.js');
 const {EAI_UNIVERSE,fetchCandles}=require('../../lib/eai-market-core.js');
 const BACKTEST_CANDLES=1500;
+// Prospective test of the trend gate (regime-study.js, chosen 2026-12-18): only setups first seen
+// live after this moment count, so the result is on data nobody had seen when the rule was fixed.
+const GATE_TEST_FROM=Date.parse('2026-12-18T16:00:00Z');
 const SCORECARD=path.join(__dirname,'..','scorecard-v1','scorecard.py');
 
 function backtestSeries(pair,tf,candles,now,htfCandles){
@@ -37,7 +40,8 @@ function liveTrades(historyDays){
     const step=core.TFS[setup.tf];if(!(setup.lag_ms<=step+30*60000))continue;   // observed live, not reconstructed
     const end=list.find(e=>e.type==='stop'||e.type==='expire'||(e.type==='tp'&&e.n===3));
     if(!end||typeof end.pnl_r!=='number')continue;
-    out.push({asset:setup.pair,side:setup.side,timeframe:setup.tf,grade:setup.grade||'standard',kind:setup.kind,touches:setup.touches,
+    out.push({asset:setup.pair,side:setup.side,timeframe:setup.tf,grade:setup.grade||'standard',gated:setup.gated===true,
+      observed_ms:Date.parse(setup.observed_at)||null,kind:setup.kind,touches:setup.touches,
       opened_at:new Date(setup.at).toISOString(),closed_at:new Date(end.at).toISOString(),
       realized_pnl:end.pnl_r,pnl_unit:'R',result:end.result,source:'LIVE_OBSERVED'});
   }
@@ -61,6 +65,18 @@ function hitRates(rows){
     stopped_before_tp1_pct:pct(c(r=>r.result==='STOPPED')),
     time_exit_pct:pct(c(r=>r.result.startsWith('TIME_EXIT')))};
 }
+// Gated sells first seen live after GATE_TEST_FROM. Headline: 4H. Counts shown even before stats are possible.
+function gateTest(live){
+  const rows=live.filter(t=>t.gated&&t.side==='SELL'&&t.observed_ms!==null&&t.observed_ms>=GATE_TEST_FROM);
+  const part=g=>g.length>=3?{...runScorecardBrief(g),...hitRates(g)}:{trades:g.length,note:'too few closed trades to score'};
+  return {rule:'SELL setup while the coin is in a downtrend on its own timeframe (close < EMA200, EMA50 < EMA200)',
+    started_at:new Date(GATE_TEST_FROM).toISOString(),research_expectation:'4H out-of-sample +0.44R (95% CI +0.09 to +0.79); all timeframes +0.23R',
+    headline_4h:part(rows.filter(t=>t.timeframe==='4h')),all_timeframes:part(rows),
+    by_timeframe:Object.fromEntries(Object.keys(core.TFS).map(tf=>[tf,part(rows.filter(t=>t.timeframe===tf))]))};
+}
+function runScorecardBrief(rows){const s=runScorecard(rows);const o=s.overall||{};
+  return {trades:o.trades??rows.length,expectancy_r:o.expectancy_per_trade??null,expectancy_95ci_r:o.expectancy_95ci_day_bootstrap||null,
+    independent_days:o.independent_days||null,win_rate_ex_scratch:o.win_rate_ex_scratch??null,total_r:o.total_pnl??null};}
 function group(rows,key){const g={};for(const r of rows)(g[r[key]]||(g[r[key]]=[])).push(r);return g;}
 function summarise(rows){
   const sc=runScorecard(rows);
@@ -98,10 +114,11 @@ async function build({now=Date.now(),fetcher=fetchCandles,historyDays=[]}={}){
         'Paper research only. Past results do not predict future results. Not advice.']},
     backtest:{series:coverage,...summarise(bt),display:P.display(bt)},
     research,
+    gate_test:gateTest(live),
     live:{...(live.length?{note:'setups observed by the scanner in real time',...summarise(live)}:{trades:0,note:'live history started 2026-12-09; no closed live trades yet'}),display:P.display(live,P.archiveSummary(historyDays))}},
     trades:bt};
 }
-module.exports={backtestSeries,liveTrades,hitRates,runScorecard,build,BACKTEST_CANDLES};
+module.exports={backtestSeries,liveTrades,hitRates,runScorecard,build,gateTest,BACKTEST_CANDLES,GATE_TEST_FROM};
 
 if(require.main===module)(async()=>{
   const dry=process.argv.includes('--dry-run');
@@ -113,6 +130,7 @@ if(require.main===module)(async()=>{
   }
   const {report,trades}=await build({historyDays});
   const o=report.backtest.overall;
+  {const g=report.gate_test;console.log('EAI_GATE_TEST since '+g.started_at+' '+JSON.stringify({h4:g.headline_4h,all:g.all_timeframes}));}
   console.log('EAI_SCORECARD backtest '+JSON.stringify({trades:o.trades,expectancy_r:o.expectancy_r,ci:o.expectancy_95ci_r,days:o.independent_days,tp1:o.reached_tp1_pct,tp3:o.reached_tp3_pct,stop_first:o.stopped_before_tp1_pct}));
   for(const [k,v] of Object.entries(report.backtest.by_timeframe))console.log('  '+k+' '+JSON.stringify({n:v.trades,exp_r:v.expectancy_r,ci:v.expectancy_95ci_r,tp1:v.reached_tp1_pct,stop_first:v.stopped_before_tp1_pct}));
   for(const [k,v] of Object.entries(report.backtest.by_grade))console.log('  GRADE '+k+' '+JSON.stringify({n:v.trades,exp_r:v.expectancy_r,ci:v.expectancy_95ci_r}));

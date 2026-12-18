@@ -114,7 +114,17 @@
     for (var i = 0; i < parts.length; i++) { if (parts[i].type === 'weekday') wd = parts[i].value; else if (parts[i].type === 'hour') hr = +parts[i].value; }
     return (wd === 'Fri' && hr >= 17) || wd === 'Sat' || (wd === 'Sun' && hr < 17);
   }
-  var api = { fxClosed: fxClosed, computeSetups: computeSetups, withTargets: withTargets, trackOutcome: trackOutcome, atrAt: atrAt, ema: ema, htfTrend: htfTrend, makeGrader: makeGrader };
+  // Trend gate (research 2026-12-18, regime-study.js): a SELL setup counts as "gated" when the
+  // coin is in a downtrend on the setup's own timeframe: close < EMA200 and EMA50 < EMA200 at the
+  // confirming candle. Uses only candles up to that point. null when there is too little history.
+  function gated(setup, candles, e50, e200) {
+    if (!setup || setup.side !== 'SELL') return false;
+    var i = setup.i;
+    if (!(i >= 200) || !candles[i]) return null;
+    e50 = e50 || ema(candles, 50); e200 = e200 || ema(candles, 200);
+    return candles[i].c < e200[i] && e50[i] < e200[i];
+  }
+  var api = { gated: gated, fxClosed: fxClosed, computeSetups: computeSetups, withTargets: withTargets, trackOutcome: trackOutcome, atrAt: atrAt, ema: ema, htfTrend: htfTrend, makeGrader: makeGrader };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EAISetups = api;
 })(typeof window !== 'undefined' ? window : globalThis);

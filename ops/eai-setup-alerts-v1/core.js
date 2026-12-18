@@ -28,7 +28,8 @@ function analyse(pair,tf,candles,now,htfCandles){
   if(closed.length<30)return {entry:null,events:[]};
   const series=closed.concat([{...closed.at(-1),t:closed.at(-1).t+step}]); // sentinel "live" candle, never used
   const g=grader(tf,closed,htfCandles);
-  const setups=S.computeSetups(series).map(z=>({...S.withTargets(z,series),grade:g(z)}));
+  const e50=S.ema(closed,50),e200=S.ema(closed,200);
+  const setups=S.computeSetups(series).map(z=>({...S.withTargets(z,series),grade:g(z),gated:S.gated(z,closed,e50,e200)}));
   const lastIdx=closed.length-1,events=[];
   let latest=null;
   for(const z of setups){
@@ -37,13 +38,13 @@ function analyse(pair,tf,candles,now,htfCandles){
     const base=pair+'|'+tf+'|'+z.t;
     const setupAt=closed[z.i].t+step;
     events.push({id:base+'|setup',type:'setup',at:setupAt,pair,tf,side:z.side,grade:z.grade,kind:z.kind,level:round(z.level),touches:z.touches,
-      entry:round(z.entry),stop:round(z.stop),targets:z.targets.map(round)});
+      entry:round(z.entry),stop:round(z.stop),targets:z.targets.map(round),gated:z.gated});
     for(const h of o.hits)events.push({id:base+'|tp'+h.n,type:'tp',n:h.n,at:closed[h.i].t+step,pair,tf,side:z.side,entry:round(z.entry),price:round(z.targets[h.n-1])});
     if(o.stop)events.push({id:base+'|stop',type:'stop',at:closed[o.stop.i].t+step,pair,tf,side:z.side,entry:round(z.entry),price:round(z.stop),after_tp:o.hits.length,pnl_r:o.pnl_r,result:o.result});
     if(o.expire)events.push({id:base+'|expire',type:'expire',at:closed[o.expire.i].t+step,pair,tf,side:z.side,entry:round(z.entry),price:round(o.expire.price),after_tp:o.hits.length,pnl_r:o.pnl_r,result:o.result});
     if(o.hits.length===3)events.at(-1).pnl_r=o.pnl_r,events.at(-1).result=o.result;
     const status=o.stop?(o.hits.length?'stopped after TP'+o.hits.length:'stopped'):o.hits.length===3?'TP3 reached':o.expire?'time exit':o.hits.length?'TP'+o.hits.length+' reached':'open';
-    latest={side:z.side,grade:z.grade,kind:z.kind,level:round(z.level),touches:z.touches,entry:round(z.entry),stop:round(z.stop),
+    latest={side:z.side,grade:z.grade,gated:z.gated,kind:z.kind,level:round(z.level),touches:z.touches,entry:round(z.entry),stop:round(z.stop),
       targets:z.targets.map(round),confirmed_at:new Date(setupAt).toISOString(),age_candles:lastIdx-z.i,
       status,tp_hits:o.hits.length,stopped:!!o.stop,closed:o.closed};
   }
