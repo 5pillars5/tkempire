@@ -11,6 +11,8 @@
     ['Wallet Positions','/smart-money.html','smart'],
     ['Wallet Watch','/wallet-watch.html','smart'],
     ['Flow Map','/smart-money-flow.html','smart'],
+    ['Services','/services.html','connect'],
+    ['Web Studio','/web-studio.html','connect'],
     ['Paper Results','/results.html','connect'],
     ['About TK Empire','/about.html','connect']
   ];

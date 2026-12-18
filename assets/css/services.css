@@ -1,0 +1,52 @@
+/* Services and Web Studio pages. Same palette and type as the Tron homepage (/home/). */
+:root{color-scheme:dark;--bg:#03060b;--ink:#e9f6ff;--dim:#8fa6ba;--cy:#18e6ff;--gold:#f2c879;--up:#3dffa8;--line:#18e6ff33}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.w{width:min(1120px,92vw);margin:0 auto}
+.sv-main{padding:96px 0 40px}
+.sv-hero{padding:40px 0 34px}
+.sv-kicker{display:inline-flex;align-items:center;gap:8px;border:1px solid #f2c87966;color:var(--gold);padding:6px 12px;border-radius:99px;font-size:13px;font-weight:700;background:#0a0a0699}
+.sv-kicker i{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up)}
+.sv-hero h1{font:900 clamp(38px,8vw,76px)/1 Orbitron,sans-serif;margin:20px 0 14px;letter-spacing:.02em}
+.sv-hero h1 span{color:var(--gold)}
+.sv-lead{font-size:clamp(17px,2.2vw,20px);color:#cfe3f2;max-width:46ch;margin:0}
+.sv-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.sv-btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 22px;border-radius:6px;font:800 14px Orbitron,sans-serif;letter-spacing:.1em;border:1px solid var(--cy);color:var(--cy);background:transparent;cursor:pointer;transition:box-shadow .2s,color .2s}
+.sv-btn:hover{box-shadow:0 0 24px #18e6ff88;color:#fff}
+.sv-btn.solid{background:var(--cy);color:#001318;box-shadow:0 0 22px #18e6ff77}
+.sv-band{padding:46px 0}
+.sv-band h2{font:800 clamp(24px,4vw,36px)/1.15 Orbitron,sans-serif;margin:0 0 6px}
+.sv-sub{color:var(--dim);margin:0 0 24px}
+.sv-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.sv-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:22px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(160deg,#091621c7,#03060bd1)}
+a.sv-card:hover{border-color:#18e6ff99;box-shadow:0 0 26px #18e6ff2e}
+.sv-card svg{width:30px;height:30px;fill:none;stroke:var(--cy);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sv-card h3{font:800 18px Orbitron,sans-serif;margin:0;letter-spacing:.03em}
+.sv-card p{margin:0;color:var(--dim)}
+.sv-card .sv-go{margin-top:auto;color:var(--cy);font-weight:700;font-size:14px}
+.sv-badge{position:absolute;top:16px;right:16px;font:700 11px Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+.sv-badge.open{border-color:#3dffa866;color:var(--up)}
+.sv-card.feature{border-color:#f2c87988;box-shadow:0 0 30px #f2c87922}
+.sv-card.feature h3{color:var(--gold)}
+.sv-price{font:900 30px Orbitron,sans-serif;color:var(--ink)}
+.sv-price small{font:600 14px Manrope,sans-serif;color:var(--dim)}
+.sv-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.sv-list li{padding-left:22px;position:relative;color:#cfe3f2}
+.sv-list li::before{content:"";position:absolute;left:4px;top:.6em;width:8px;height:8px;border-radius:2px;background:var(--cy);box-shadow:0 0 8px var(--cy)}
+.sv-steps{counter-reset:s;margin:0;padding:0;list-style:none;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.sv-steps li{counter-increment:s;padding:18px;border:1px solid var(--line);border-radius:10px;background:#050b12cc}
+.sv-steps li::before{content:counter(s,decimal-leading-zero);display:block;font:900 22px Orbitron,sans-serif;color:var(--gold);margin-bottom:6px}
+.sv-steps b{display:block;margin-bottom:4px}
+.sv-steps span{color:var(--dim);font-size:15px}
+.sv-demo{min-height:150px;justify-content:flex-end;background:repeating-linear-gradient(135deg,#0a1824 0 12px,#07121b 12px 24px)}
+.sv-form{display:grid;gap:14px;max-width:560px}
+.sv-form label{display:grid;gap:6px;font-weight:700;font-size:14px}
+.sv-form input,.sv-form select,.sv-form textarea{width:100%;min-height:48px;padding:12px 14px;border-radius:6px;border:1px solid var(--line);background:#050b12;color:var(--ink);font:500 16px Manrope,sans-serif}
+.sv-form textarea{min-height:110px;resize:vertical}
+.sv-form input:focus,.sv-form select:focus,.sv-form textarea:focus{outline:2px solid var(--cy);outline-offset:1px}
+.sv-note{color:var(--dim);font-size:14px;margin:0}
+.sv-foot{padding:40px 0 50px;border-top:1px solid var(--line);color:var(--dim);font-size:14px}
+.sv-foot b{color:var(--gold);font-family:Orbitron,sans-serif;letter-spacing:.12em}
+@media(max-width:600px){.sv-main{padding-top:80px}.sv-band{padding:34px 0}.sv-card{padding:18px}}

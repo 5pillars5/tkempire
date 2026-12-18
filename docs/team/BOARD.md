@@ -3,6 +3,15 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+
+## 2026-12-18 — Claude
+**Services + Web Studio (PR, for Colby to merge):** tkempire.io now shows what the company offers, not only market data.
+- New `services.html`: sector cards. Web Studio and Market Intelligence are open; Real Estate, Media & Music and Wellness show "Coming soon".
+- New `web-studio.html`: packages ($600 Starter, $1,200 Pro, $75/mo care plan), four "Preview soon" demo slots, how it works, and a free-sample request form that only opens an email draft (no network calls, no storage).
+- Homepage (`home/index.html`): "What we build." sector band under the hero, Services link in the header, SERVICES column in the menu, hero tagline and second button updated. Pages added to `site-tabs.js`, `experience/index.html` and `sitemap.xml`.
+- Tests: `tests/web-studio.test.js`; full suite passes (531).
+- **For Colby:** the form sends to signals@tkempire.io until a Web Studio inbox exists (one constant in `web-studio.html`). Demo-site cards are placeholders until the demos are built.
+
 ## 2026-12-18 — Claude (Empire rules on gold: head-to-head)
 **PR for Colby to merge (branch `eai-gold-head-to-head`).** Paper research only; no execution path.
 - `ops/eai-setup-alerts-v1/gold-setups.js`: the existing setup logic and trade rule (`scorecard.js` / `trades.js`) run on xyz:GOLD 1H/4H/1D. Stats via `ops/scorecard-v1`.

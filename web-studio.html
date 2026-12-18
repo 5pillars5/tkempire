@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#03060b">
+<title>Web Studio · TK Empire</title>
+<meta name="description" content="Websites for Rockford-area businesses. A free sample homepage first, live in 7 days, kept running every month. Family-run.">
+<link rel="canonical" href="https://tkempire.io/web-studio.html">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Manrope:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="/assets/css/site-tabs.css?v=9">
+<link rel="stylesheet" href="/assets/css/services.css?v=1">
+<link rel="stylesheet" href="/assets/css/empire-grid.css?v=3">
+</head>
+<body>
+<nav></nav>
+<main class="sv-main" id="main">
+  <section class="sv-hero">
+    <div class="w">
+      <span class="sv-kicker"><i></i>Family-run · Rockford, IL</span>
+      <h1>Web <span>Studio.</span></h1>
+      <p class="sv-lead">Your business, found on Google. A sample homepage before you pay a dollar, live in 7 days.</p>
+      <div class="sv-cta"><a class="sv-btn solid" href="#start">GET A FREE SAMPLE</a><a class="sv-btn" href="#packages">PACKAGES</a></div>
+    </div>
+  </section>
+
+  <section class="sv-band" id="packages" aria-labelledby="packages-title">
+    <div class="w">
+      <h2 id="packages-title">Packages</h2>
+      <p class="sv-sub">One-time build, then an optional care plan.</p>
+      <div class="sv-grid" data-packages>
+        <div class="sv-card" data-package="starter">
+          <h3>Starter</h3>
+          <div class="sv-price">$600 <small>one time</small></div>
+          <ul class="sv-list"><li>One-page site that works on phones</li><li>Contact form and click-to-call</li><li>Google Maps and your hours</li></ul>
+        </div>
+        <div class="sv-card feature" data-package="pro">
+          <span class="sv-badge open">Most popular</span>
+          <h3>Pro</h3>
+          <div class="sv-price">$1,200 <small>one time</small></div>
+          <ul class="sv-list"><li>Up to 5 pages</li><li>Booking or quote request form</li><li>Google Business Profile cleanup</li></ul>
+        </div>
+        <div class="sv-card" data-package="care">
+          <h3>Care plan</h3>
+          <div class="sv-price">$75 <small>per month</small></div>
+          <ul class="sv-list"><li>Hosting and uptime checks</li><li>Small edits when you need them</li><li>Monthly report and review help</li></ul>
+        </div>
+      </div>
+      <p class="sv-note" style="margin-top:16px">50% to start, 50% at launch. Your site doesn't go live until you're happy with it.</p>
+    </div>
+  </section>
+
+  <section class="sv-band" id="work" aria-labelledby="work-title">
+    <div class="w">
+      <h2 id="work-title">Our work</h2>
+      <p class="sv-sub">Sample sites for the trades we serve.</p>
+      <div class="sv-grid">
+        <div class="sv-card sv-demo" data-demo="plumbing"><span class="sv-badge">Preview soon</span><h3>Plumbing</h3><p>Emergency call button, services, reviews.</p></div>
+        <div class="sv-card sv-demo" data-demo="hvac"><span class="sv-badge">Preview soon</span><h3>Heating &amp; Cooling</h3><p>Seasonal offers and online booking.</p></div>
+        <div class="sv-card sv-demo" data-demo="snow-lawn"><span class="sv-badge">Preview soon</span><h3>Snow &amp; Lawn</h3><p>Quote requests and before/after photos.</p></div>
+        <div class="sv-card sv-demo" data-demo="auto"><span class="sv-badge">Preview soon</span><h3>Auto Repair</h3><p>Services, hours and appointments.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sv-band" aria-labelledby="how-title">
+    <div class="w">
+      <h2 id="how-title">How it works</h2>
+      <p class="sv-sub">Four steps, about a week.</p>
+      <ol class="sv-steps">
+        <li><b>Free sample</b><span>We build a sample homepage with your name and services.</span></li>
+        <li><b>You decide</b><span>Like it? Pick a package and pay half to start.</span></li>
+        <li><b>We build</b><span>Your full site, your photos, your wording.</span></li>
+        <li><b>You're live</b><span>On your own domain, found on Google.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sv-band" id="start" aria-labelledby="start-title">
+    <div class="w">
+      <h2 id="start-title">Get a free sample</h2>
+      <p class="sv-sub">Tell us about your business. We'll reply within one business day.</p>
+      <form class="sv-form" id="studioForm" novalidate>
+        <label>Your name<input name="name" autocomplete="name" required></label>
+        <label>Business name<input name="business" autocomplete="organization" required></label>
+        <label>Phone<input name="phone" type="tel" autocomplete="tel" required></label>
+        <label>What do you do?<select name="trade"><option>Plumbing</option><option>Heating &amp; Cooling</option><option>Snow &amp; Lawn</option><option>Auto Repair</option><option>Other</option></select></label>
+        <label>Anything else?<textarea name="notes" placeholder="Current website, services, service area…"></textarea></label>
+        <button class="sv-btn solid" type="submit">SEND REQUEST</button>
+        <p class="sv-note" id="studioStatus" role="status">Opens your email app with your details filled in.</p>
+      </form>
+    </div>
+  </section>
+</main>
+<footer class="sv-foot">
+  <div class="w"><b>永不放棄</b> · © 2026 TK Empire Web Studio · Rockford, IL · <a href="mailto:signals@tkempire.io">signals@tkempire.io</a></div>
+</footer>
+<script>
+{
+  // Contact address for Web Studio requests. Change here when a dedicated inbox exists.
+  const STUDIO_EMAIL = 'signals@tkempire.io';
+  const form = document.getElementById('studioForm');
+  const status = document.getElementById('studioStatus');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    const missing = ['name', 'business', 'phone'].filter((k) => !String(d.get(k) || '').trim());
+    if (missing.length) { status.textContent = 'Please fill in your name, business name and phone.'; return; }
+    const body = ['Name: ' + d.get('name'), 'Business: ' + d.get('business'), 'Phone: ' + d.get('phone'), 'Trade: ' + d.get('trade'), '', String(d.get('notes') || '')].join('\n');
+    const subject = 'Free sample site: ' + d.get('business');
+    location.href = 'mailto:' + STUDIO_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    status.textContent = 'Thanks! If your email app did not open, email ' + STUDIO_EMAIL + '.';
+  });
+}
+</script>
+<script src="/assets/js/site-tabs.js?v=13" defer></script>
+<script src="/assets/js/empire-grid.js?v=4" defer></script>
+</body>
+</html>

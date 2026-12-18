@@ -42,6 +42,7 @@ header .w{display:flex;align-items:center;gap:14px;height:64px}
 <header>
   <div class="w">
     <a class="brand orb" href="/"><img src="/assets/img/tk-empire-crest-64.jpg" alt=""><span>TK EMPIRE</span></a>
+    <a class="navlink" href="/services.html">Services</a>
     <a class="navlink" href="/eai-live.html">Live Deck</a>
     <a class="navlink" href="/results.html">Results</a>
     <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">MENU</button>
@@ -61,6 +62,7 @@ header .w{display:flex;align-items:center;gap:14px;height:64px}
 <nav id="menu" aria-label="All pages">
   <button class="menu-btn" id="menuClose">CLOSE</button>
   <div class="w grid">
+    <div><h2>SERVICES</h2><a href="/services.html">All services</a><a href="/web-studio.html">Web Studio</a></div>
     <div><h2>GENESIS</h2><a href="/experience/index.html">Overview</a><a href="/app.html">Genesis app</a><a href="/genesis-signals.html">Signals</a><a href="/results.html">Paper results</a><a href="/dashboard.html">Command Center</a><a href="/testnet.html">Testnet portfolio</a><a href="/portfolio.html">Portfolio Lab</a></div>
     <div><h2>LIVE</h2><a href="/eai-live.html">EAI Live Deck</a><a href="/radar.html">Empire Radar</a><a href="/kalshi-predictions.html">Kalshi predictions</a></div>
     <div><h2>SMART MONEY</h2><a href="/smart-money-signals.html">Wallet signals</a><a href="/smart-money.html">Wallet positions</a><a href="/smart-money-flow.html">Flow map</a><a href="/wallet-watch.html">Wallet watch</a><a href="/smart-money-market.html">Market outcomes</a></div>
@@ -93,8 +95,8 @@ h1 .ch{display:inline-block}
   <div class="w">
     <div class="chip"><i></i><span id="mode">Genesis · paper validation</span></div>
     <h1 id="title" aria-label="TK Empire">TK<span class="g">EMPIRE</span></h1>
-    <p class="tag">Market intelligence that runs in the open, learns in public and earns its authority.</p>
-    <div class="cta"><a class="btn solid" href="/eai-live.html">ENTER LIVE DECK</a><a class="btn" href="#pulse">SEE IT MOVE</a></div>
+    <p class="tag">A Rockford family business. Websites for local businesses, market intelligence, and what comes next.</p>
+    <div class="cta"><a class="btn solid" href="/eai-live.html">ENTER LIVE DECK</a><a class="btn" href="#sectors">OUR SERVICES</a></div>
   </div>
   <div class="scroll-cue" aria-hidden="true"></div>
 </section>
@@ -125,6 +127,32 @@ h1 .ch{display:inline-block}
 .src{font-size:13px;color:var(--dim);margin-top:10px;min-height:3.2em} /* room for the longest status, so updates never push the page */
 .up-t{color:var(--up)}.dn-t{color:var(--dn)}
 </style>
+<style>
+.sectors{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.sector{position:relative;display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(160deg,#091621c7,#03060bd1);transition:border-color .2s,box-shadow .2s}
+a.sector:hover{border-color:#18e6ff99;box-shadow:0 0 26px #18e6ff2e}
+.sector b{font:800 16px Orbitron,sans-serif;letter-spacing:.04em}
+.sector span{color:var(--dim);font-size:15px}
+.sector em{position:absolute;top:14px;right:14px;font:700 10px Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:var(--dim)}
+.sector.open em{color:var(--up)}
+.sector.feature{border-color:#f2c87988}
+.sector.feature b{color:var(--gold)}
+</style>
+<section class="band" id="sectors">
+  <div class="w">
+    <h2>What we build.</h2>
+    <p class="sub">One empire, several sectors.</p>
+    <div class="sectors">
+      <a class="sector open feature" href="/web-studio.html"><em>Open</em><b>Web Studio</b><span>Websites for local businesses</span></a>
+      <a class="sector open" href="/eai-live.html"><em>Open</em><b>Market Intelligence</b><span>Live charts and research</span></a>
+      <div class="sector"><em>Soon</em><b>Real Estate</b><span>Rockford property</span></div>
+      <div class="sector"><em>Soon</em><b>Media &amp; Music</b><span>Music, video, brand</span></div>
+      <div class="sector"><em>Soon</em><b>Wellness</b><span>Health and wellbeing</span></div>
+    </div>
+    <p style="margin:18px 0 0"><a class="btn" href="/services.html">ALL SERVICES</a></p>
+  </div>
+</section>
+
 <section class="band" id="pulse">
   <div class="w">
     <h2>The market, breathing.</h2>
