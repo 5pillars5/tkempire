@@ -3,6 +3,14 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-18 — Claude (private Telegram signal tracker)
+**PR for Colby to merge (branch `telegram-signal-tracker-v1`).** New, self-contained `ops/telegram-signal-tracker-v1/`; touches no page, API, engine or execution path.
+- Colby's request, for his use only: read two gold signal channels (Trader57, Miss Golden Pips) with his own Telegram account, read-only; alert him; score every setup on real prices.
+- Parser counts only complete setups (side, entry, TP, SL); progress/brag posts are ignored. Tested on the channels' real post formats.
+- Scorer: Hyperliquid `xyz:GOLD` 5m candles; equal split across TPs; stop counts first on shared candles; limits fill within 24h; 72h time exit; results in R. Verdict only after 20 closed trades.
+- Runs on eip-dev-agent as `empire-signal-tracker.service` (system user, hardened, network needed). Secrets and data stay in `/var/lib/empire-signal-tracker` (0700); nothing published.
+- Tests: `python3 -m unittest tests.test_parser tests.test_scorer tests.test_app` (19) + CI workflow.
+
 ## 2026-12-18 — Claude (site trim: chart, heat, wallets)
 **PR for Colby to merge (branch `trim-site-focus-20261218`).** Menus and homepage only; no page, API, data, engine or execution change. Hidden pages stay online at their URLs and in `sitemap.xml`.
 - `site-tabs.js` menu now lists 8 pages in 3 groups: Live (EAI Live Deck, Empire Radar), Wallets & Heat (Wallet Signals, Wallet Positions, Wallet Watch, Flow Map), Empire (Paper Results, About). Bottom tabs: Home, Chart, Wallets, Heat. Header shortcut: Live Deck.
