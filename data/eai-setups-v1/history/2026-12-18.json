@@ -1696,7 +1696,75 @@
       "at_iso": "2026-12-18T08:00:00.000Z",
       "observed_at": "2026-12-18T08:04:19.089Z",
       "lag_ms": 259089
+    },
+    {
+      "id": "DOGE|1h|1797566400000|stop",
+      "type": "stop",
+      "at": 1797584400000,
+      "pair": "DOGE",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 0.045625,
+      "price": 0.046178,
+      "after_tp": 0,
+      "pnl_r": -1.0743,
+      "result": "STOPPED",
+      "at_iso": "2026-12-18T09:00:00.000Z",
+      "observed_at": "2026-12-18T09:03:00.609Z",
+      "lag_ms": 180609
+    },
+    {
+      "id": "ETH|1h|1797580800000|setup",
+      "type": "setup",
+      "at": 1797584400000,
+      "pair": "ETH",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "support bounce",
+      "level": 1424.47,
+      "touches": 3,
+      "entry": 1432.9,
+      "stop": 1416.65,
+      "targets": [
+        1449.15,
+        1465.4,
+        1481.65
+      ],
+      "at_iso": "2026-12-18T09:00:00.000Z",
+      "observed_at": "2026-12-18T09:03:00.609Z",
+      "lag_ms": 180609
+    },
+    {
+      "id": "LINK|1h|1797577200000|tp1",
+      "type": "tp",
+      "n": 1,
+      "at": 1797584400000,
+      "pair": "LINK",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 7.5978,
+      "price": 7.5566,
+      "at_iso": "2026-12-18T09:00:00.000Z",
+      "observed_at": "2026-12-18T09:03:00.609Z",
+      "lag_ms": 180609
+    },
+    {
+      "id": "XRP|1h|1797516000000|stop",
+      "type": "stop",
+      "at": 1797584400000,
+      "pair": "XRP",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 0.77211,
+      "price": 0.757837,
+      "after_tp": 1,
+      "pnl_r": -0.382,
+      "result": "STOPPED_AFTER_TP1",
+      "at_iso": "2026-12-18T09:00:00.000Z",
+      "observed_at": "2026-12-18T09:03:00.609Z",
+      "lag_ms": 180609
     }
   ],
-  "updated_at": "2026-12-18T08:04:19.089Z"
+  "updated_at": "2026-12-18T09:03:00.609Z"
 }
