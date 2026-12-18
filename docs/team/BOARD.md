@@ -3,6 +3,14 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-18 — Claude (trend gate + prospective live test)
+**PR for Colby to merge (branch `gated-sells-prospective`).** Research → live tracking only; no execution change.
+- Research (PR #149, `regime-study.js`, pre-registered, chosen in-sample, judged out-of-sample): SELL setups only when the coin is in a downtrend on its own timeframe (close < EMA200, EMA50 < EMA200). OOS: all TFs +0.23R (95% CI +0.04 to +0.44, n=2322); 4H +0.44R (CI +0.09 to +0.79, n=688); beats a gate-only short benchmark (+0.17R). Caveat: OOS was mostly a falling market.
+- `EAISetups.gated()` shared by scanner and Live Deck; setup events and board entries carry `gated`.
+- Scorecard `gate_test`: gated sells first seen live after 2026-12-18T16:00Z; headline 4H. Not proven until it has enough trades.
+- Live Deck: ✓ on gated setups + legend. Scanner computes EMA200 from its 300-candle window (research used 1,500), so a few borderline setups may differ.
+- Tests: `tests/eai-gate-test.test.js`; full suite passes.
+
 ## 2026-12-18 — Claude (Empire rules on gold: head-to-head)
 **PR for Colby to merge (branch `eai-gold-head-to-head`).** Paper research only; no execution path.
 - `ops/eai-setup-alerts-v1/gold-setups.js`: the existing setup logic and trade rule (`scorecard.js` / `trades.js`) run on xyz:GOLD 1H/4H/1D. Stats via `ops/scorecard-v1`.
