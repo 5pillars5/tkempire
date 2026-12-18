@@ -16,11 +16,12 @@ test('Services page lists the sectors, Web Studio first', () => {
   assert.match(html, /Paper research, not financial advice/);
 });
 
-test('Web Studio page shows the three packages at the business-plan prices', () => {
+test('Web Studio page shows Rent-a-Site first, then the buy options, at the business-plan prices', () => {
   const html = read('web-studio.html');
   const pkgs = [...html.matchAll(/data-package="([a-z]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(pkgs, ['starter', 'pro', 'care']);
-  for (const price of ['$600', '$1,200', '$75']) assert.ok(html.includes(price), price);
+  assert.deepEqual(pkgs, ['rent', 'starter', 'pro', 'care']);
+  for (const price of ['$99', '$149/month', '$500', '$600', '$1,200', '$75']) assert.ok(html.includes(price), price);
+  assert.match(html, /12-month minimum/);
   assert.equal([...html.matchAll(/data-demo="/g)].length, 4);
   assert.match(html, /id="start"/);
 });
