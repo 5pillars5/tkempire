@@ -7,13 +7,11 @@
   const tabs = [
     ['EAI Live Deck','/eai-live.html','live'],
     ['Empire Radar','/radar.html','live'],
-    ['Wallet Signals','/smart-money-signals.html','smart'],
     ['Wallet Positions','/smart-money.html','smart'],
     ['Wallet Watch','/wallet-watch.html','smart'],
     ['Flow Map','/smart-money-flow.html','smart'],
     ['Services','/services.html','connect'],
     ['Web Studio','/web-studio.html','connect'],
-    ['Paper Results','/results.html','connect'],
     ['About TK Empire','/about.html','connect']
   ];
   const groups = [
@@ -26,7 +24,7 @@
   const primary = [
     ['Home', '/', '<path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/>'],
     ['Chart', '/eai-live.html', '<path d="M3 12h4l3-7 4 14 3-7h4"/>'],
-    ['Wallets', '/smart-money-signals.html', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 9h18"/>'],
+    ['Wallets', '/smart-money.html', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 9h18"/>'],
     ['Heat', '/smart-money-flow.html', '<path d="M3 3h5v5H3zM10 3h5v5h-5zM17 3h4v5h-4zM3 10h5v5H3zM10 10h5v5h-5zM17 10h4v5h-4zM3 17h5v4H3zM10 17h5v4h-5zM17 17h4v4h-4z"/>']
   ];
 

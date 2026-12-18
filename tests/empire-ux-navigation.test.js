@@ -10,11 +10,11 @@ const read=(file)=>fs.readFileSync(path.join(root,file),'utf8');
 test('sitewide navigation focuses on the chart, heat maps and wallets',()=>{
  const js=read('assets/js/site-tabs.js'),css=read('assets/css/site-tabs.css');
  assert.doesNotThrow(()=>new vm.Script(js));
- for(const route of ['/eai-live.html','/radar.html','/smart-money-signals.html','/smart-money.html','/wallet-watch.html','/smart-money-flow.html','/results.html']){
+ for(const route of ['/eai-live.html','/radar.html','/smart-money.html','/wallet-watch.html','/smart-money-flow.html','/services.html','/web-studio.html']){
    assert.ok(js.includes("'"+route+"'"),route);
  }
  // Hidden pages stay online but out of the menus.
- for(const route of ['/app.html','/testnet.html','/portfolio.html','/kalshi-predictions.html']){
+ for(const route of ['/app.html','/testnet.html','/portfolio.html','/kalshi-predictions.html','/smart-money-signals.html','/results.html']){
    assert.ok(!js.includes("'"+route+"'"),route);
  }
  for(const heading of ['Live','Wallets & Heat','Empire']){
