@@ -102,7 +102,7 @@ test('EAI Live Deck page is paper-labelled, uses only real sources and makes no 
 });
 
 test('EAI Live Deck is in the shared site map',()=>{
-  assert.match(read('assets/js/site-tabs.js'),/\['EAI Live Deck','\/eai-live\.html','genesis'\]/);
+  assert.match(read('assets/js/site-tabs.js'),/\['EAI Live Deck','\/eai-live\.html','live'\]/);
 });
 
 test('chart setups are walk-forward: later candles never change earlier markers',()=>{

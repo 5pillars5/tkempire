@@ -16,16 +16,16 @@ test('phone navigation has an accessible menu and responsive layout', () => {
   assert.match(css,/\.empire-global-nav__links\.is-open/);
   // Keep all destinations accessible on tablets and phones rather than clipping the nav.
   assert.match(css,/max-width:1120px/);
-  assert.match(nav,/Smart Money/);
+  assert.match(nav,/Wallets/);
   assert.match(nav,/Wallet Signals/);
 });
-test('Genesis Signals remains visible outside the collapsed mobile menu and in trading pages', () => {
+test('Live Deck shortcut stays visible outside the collapsed mobile menu; Genesis Signals stays linked from trading pages', () => {
   const nav=read('assets/js/site-tabs.js'),css=read('assets/css/site-tabs.css');
   const home=read('index.html'),dash=read('dashboard.html'),testnet=read('testnet.html');
-  assert.match(nav,/genesisShortcut\.href = '\/genesis-signals\.html'/);
+  assert.match(nav,/genesisShortcut\.href = '\/eai-live\.html'/);
   assert.match(nav,/inner\.append\(brand,genesisShortcut,toggle,links\)/);
   assert.match(css,/\.empire-global-nav__shortcut\{display:none\}/);
-  assert.match(home,/href="genesis-signals\.html"/);
+  assert.match(home,/href="eai-live\.html"/);
   assert.match(dash,/href="\/genesis-signals\.html"/);
   assert.match(testnet,/href="\/genesis-signals\.html"/);
   assert.match(testnet,/Genesis Signals — Current PAPER Trades/);
