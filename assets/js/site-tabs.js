@@ -2,41 +2,30 @@
   'use strict';
   // One site map drives the shared header and the "More" menu on every page,
   // matching the header of the homepage app (/experience/).
+  // Focused site map: the live chart, the heat maps and the wallets.
+  // Other pages still exist at their URLs; they are just out of the menus.
   const tabs = [
-    ['Overview','/app.html','genesis'],
-    ['Genesis Signals','/genesis-signals.html','genesis'],
-    ['Paper Results','/results.html','genesis'],
-    ['EAI Live Deck','/eai-live.html','genesis'],
-    ['Command Center','/dashboard.html','genesis'],
-    ['Testnet Portfolio','/testnet.html','genesis'],
-    ['Portfolio Lab','/portfolio.html','genesis'],
+    ['EAI Live Deck','/eai-live.html','live'],
+    ['Empire Radar','/radar.html','live'],
     ['Wallet Signals','/smart-money-signals.html','smart'],
     ['Wallet Positions','/smart-money.html','smart'],
-    ['Flow Map','/smart-money-flow.html','smart'],
     ['Wallet Watch','/wallet-watch.html','smart'],
-    ['Market Outcomes','/smart-money-market.html','smart'],
-    ['Empire Radar','/radar.html','learn'],
-    ['Research','/research.html','learn'],
-    ['Kalshi Predictions','/kalshi-predictions.html','learn'],
-    ['Learn Trading','/learn.html','learn'],
-    ['Recovery Lab','/recovery.html','learn'],
-    ['About TK Empire','/about.html','connect'],
-    ['Community','/community.html','connect'],
-    ['Private Beta','/join.html','connect']
+    ['Flow Map','/smart-money-flow.html','smart'],
+    ['Paper Results','/results.html','connect'],
+    ['About TK Empire','/about.html','connect']
   ];
   const groups = [
-    ['Genesis','genesis'],
-    ['Smart Money','smart'],
-    ['Research & Learn','learn'],
-    ['About','connect']
+    ['Live','live'],
+    ['Wallets & Heat','smart'],
+    ['Empire','connect']
   ];
   // Primary destinations: the same four as the homepage app.
   const APP = '/experience/index.html';
   const primary = [
     ['Home', '/', '<path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/>'],
-    ['Signals', APP + '#signals', '<path d="M3 12h4l3-7 4 14 3-7h4"/>'],
-    ['Results', APP + '#results', '<path d="M4 20V11m5 9V5m6 15v-7m5 7V3M2 22h20"/>'],
-    ['Markets', APP + '#markets', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18"/>']
+    ['Chart', '/eai-live.html', '<path d="M3 12h4l3-7 4 14 3-7h4"/>'],
+    ['Wallets', '/smart-money-signals.html', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 9h18"/>'],
+    ['Heat', '/smart-money-flow.html', '<path d="M3 3h5v5H3zM10 3h5v5h-5zM17 3h4v5h-4zM3 10h5v5H3zM10 10h5v5h-5zM17 10h4v5h-4zM3 17h5v4H3zM10 17h5v4h-5zM17 17h4v4h-4z"/>']
   ];
 
   const file = p => (p || '').split('/').filter(Boolean).pop() || 'index.html';
@@ -120,11 +109,11 @@
       a.append(el('span','',label));
       quick.appendChild(a);
     });
-    // Detailed Genesis signals page stays one tap away from every page.
-    const genesisShortcut = el('a','empire-global-nav__shortcut','Genesis Signals');
-    genesisShortcut.href = '/genesis-signals.html';
-    genesisShortcut.setAttribute('aria-label','Open Genesis Signals — paper positions');
-    if (current === 'genesis-signals.html') genesisShortcut.setAttribute('aria-current','page');
+    // The live chart stays one tap away from every page.
+    const genesisShortcut = el('a','empire-global-nav__shortcut','Live Deck');
+    genesisShortcut.href = '/eai-live.html';
+    genesisShortcut.setAttribute('aria-label','Open the EAI Live Deck chart');
+    if (current === 'eai-live.html') genesisShortcut.setAttribute('aria-current','page');
     // Live price ticker in the corner.
     const ticker = el('span','tk-ticker');
     inner.append(brand,genesisShortcut,toggle,links);

@@ -3,6 +3,16 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-18 — Claude (site trim: chart, heat, wallets)
+**PR for Colby to merge (branch `trim-site-focus-20261218`).** Menus and homepage only; no page, API, data, engine or execution change. Hidden pages stay online at their URLs and in `sitemap.xml`.
+- `site-tabs.js` menu now lists 8 pages in 3 groups: Live (EAI Live Deck, Empire Radar), Wallets & Heat (Wallet Signals, Wallet Positions, Wallet Watch, Flow Map), Empire (Paper Results, About). Bottom tabs: Home, Chart, Wallets, Heat. Header shortcut: Live Deck.
+- Hidden from menus: Overview, Genesis Signals, Command Center, Testnet Portfolio, Portfolio Lab, Market Outcomes, Research, Kalshi, Learn, Recovery Lab, Community, Private Beta.
+- `index.html`: hero, directory and closing CTA point at the chart, heat maps and wallets.
+- Why: owner asked to trim the noise. Live checks 2026-12-18 03:05 UTC: eai-scanner 45/45 ok, wallet-watch 8/8 ok, smart-money-signals 8/8 ok, radar ok, health 100. `/api/genesis-thoughts` returns PRIVATE_RESEARCH (Research page can't show it). Genesis paper still frozen at 185 trades (see 12-17 entry). About says beta sign-ups get 3 free signals while Join says enrollment is closed.
+- Vercel Web Analytics is off for this project, so there is no per-page traffic to judge by.
+- Tests updated to the new menu (menu-sync, home-grid, genesis-site-ui, genesis-signals-ui, eai-live-deck, empire-ux-navigation). Full suite: no new failures.
+- Not changed: `experience/index.html` and `home/index.html` still list every page in their own menus.
+
 ## 2026-12-17 — Claude (15m chart cleanup + signal-record diagnosis)
 **PR for Colby to merge (branch `eai-15m-chart-cleanup-20261217`).** Touches the drawing layer of Clu's 15m chart study only; no change to the TP15 tracker, memory, evidence rules or any execution path.
 - 15m chart: TP-hit dots/labels now show only for the selected setup (other setups' hits read as false hits on its lines); Entry/Stop/TP labels stack so they never overlap and show the price when the live price tag covers the axis pill; older B/S pins fade (selected + newest 3 stay bright); support/resistance labels no longer stack on each other.

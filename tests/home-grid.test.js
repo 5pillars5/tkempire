@@ -8,8 +8,8 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 // The Tron homepage (/home/) hides every page behind one MENU. Keep it complete.
 test('home menu links every page in the shared site map',()=>{
   const js=read('assets/js/site-tabs.js'),home=read('home/index.html');
-  const routes=[...js.matchAll(/\['[^']+','(\/[a-z0-9-]+\.html)','(?:genesis|smart|learn|connect)'\]/g)].map(m=>m[1]);
-  assert.ok(routes.length>=19,'site map parsed');
+  const routes=[...js.matchAll(/\['[^']+','(\/[a-z0-9-]+\.html)','(?:genesis|live|smart|learn|connect)'\]/g)].map(m=>m[1]);
+  assert.ok(routes.length>=8,'site map parsed');
   for(const r of routes)assert.ok(home.includes('href="'+r+'"'),'home menu is missing '+r);
 });
 

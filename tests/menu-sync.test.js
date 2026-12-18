@@ -9,8 +9,8 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 // step with the shared site map so a new page appears in both menus.
 test('homepage app menu links every page in the shared site map',()=>{
   const js=read('assets/js/site-tabs.js'),home=read('experience/index.html');
-  const routes=[...js.matchAll(/\['[^']+','(\/[a-z0-9-]+\.html)','(?:genesis|smart|learn|connect)'\]/g)].map(m=>m[1]);
-  assert.ok(routes.length>=19,'site map parsed');
+  const routes=[...js.matchAll(/\['[^']+','(\/[a-z0-9-]+\.html)','(?:genesis|live|smart|learn|connect)'\]/g)].map(m=>m[1]);
+  assert.ok(routes.length>=8,'site map parsed');
   for(const r of routes)assert.ok(home.includes('href="'+r+'"'),'homepage menu is missing '+r);
 });
 
@@ -24,7 +24,7 @@ test('EAI Live Deck link sparkles in both menus, and stays still for reduced-mot
 });
 
 test('Empire Radar is in both menus and sparkles',()=>{
-  assert.match(read('assets/js/site-tabs.js'),/\['Empire Radar','\/radar\.html','learn'\]/);
+  assert.match(read('assets/js/site-tabs.js'),/\['Empire Radar','\/radar\.html','live'\]/);
   assert.match(read('assets/js/site-tabs.js'),/if \(href === '\/radar\.html'\) link\.classList\.add\('is-sparkle'\);/);
   assert.match(read('experience/index.html'),/<a class="tk-sparkle" href="\/radar\.html">Empire Radar<\/a>/);
   const html=read('radar.html');assert.ok(html.includes('/api/radar'));

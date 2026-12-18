@@ -76,9 +76,9 @@ test('complete verified PAPER history is separate, paginated and fail closed',()
   assert.match(html,/Full closed-history feed not verified/);
   assert.doesNotMatch(html,/fetch\('\/api\/genesis\/closed-trades'/);
 });
-test('public Genesis signals entry is included in global navigation and sitemap',()=>{
+test('Genesis signals page is hidden from the menu but kept in the sitemap',()=>{
   const tabs=file('assets/js/site-tabs.js');
-  assert.ok(tabs.includes("['Genesis Signals','/genesis-signals.html'"));
+  assert.ok(!tabs.includes("['Genesis Signals','/genesis-signals.html'"));
   new vm.Script(tabs,{filename:'site-tabs.js'});
   assert.ok(file('sitemap.xml').includes('https://tkempire.io/genesis-signals.html'));
 });
@@ -117,9 +117,9 @@ async function show(routes,hash=''){
  await body;
  return {get,calls};
 }
-test('homepage primary action is Command Overview; no enrollment scarcity in dashboard',()=>{
- assert.match(read('index.html'),/class="btn primary" href="app.html"/);
- assert.match(read('index.html'),/href="smart-money-signals.html">Explore Smart Money/);
+test('homepage primary action is the Live Deck; no enrollment scarcity in dashboard',()=>{
+ assert.match(read('index.html'),/class="btn primary" href="eai-live.html"/);
+ assert.match(read('index.html'),/href="smart-money-signals.html">Follow the Wallets/);
  assert.match(read('index.html'),/dates covered by this sample are not published/);
  assert.doesNotMatch(read('dashboard.html'),/Max Members|Spots limited/);
 });
