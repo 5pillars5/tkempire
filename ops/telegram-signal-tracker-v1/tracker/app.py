@@ -6,6 +6,7 @@ prices. Private: everything stays on the server.
   python -m tracker run      the service (systemd)
   python -m tracker report   print the scoreboard
   python -m tracker history  every scored trade, per channel
+  python -m tracker compare  channels vs Empire rules on gold, same dates
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ import time
 import urllib.parse
 import urllib.request
 
-from . import messages, prices, store
+from . import empire, messages, prices, store
 from .parser import parse
 from .scorer import RULES_VERSION, scoreboard, score
 
@@ -204,6 +205,12 @@ async def _run() -> None:
                 day = time.strftime("%Y-%m-%d", time.gmtime())
                 if not boarded_first or (time.gmtime().tm_hour == BOARD_HOUR_UTC and sent_board != day):
                     await _send(client, cfg, messages.board(b))
+                    try:
+                        h2h = empire.head_to_head(b, signals, await asyncio.to_thread(empire.fetch))
+                        store.write_json("compare.json", h2h)
+                        await _send(client, cfg, messages.compare(h2h))
+                    except Exception as e:
+                        log.warning("head-to-head skipped: %s", e)
                     sent_board, boarded_first = day, True
             except Exception as e:
                 log.warning("rescore failed: %s", e)
@@ -222,6 +229,12 @@ def history() -> None:
     print(messages.history(store.load_signals()))
 
 
+def compare() -> None:
+    signals = store.load_signals()
+    b = scoreboard(board_rows(signals))
+    print(messages.compare(empire.head_to_head(b, signals, empire.fetch())))
+
+
 def main(argv=None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     cmd = (argv or sys.argv[1:] or ["run"])[0]
@@ -231,6 +244,8 @@ def main(argv=None) -> None:
         report()
     elif cmd == "history":
         history()
+    elif cmd == "compare":
+        compare()
     elif cmd == "run":
         asyncio.run(_run())
     else:

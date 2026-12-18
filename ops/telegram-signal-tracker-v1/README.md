@@ -24,9 +24,16 @@ published, and nothing from the channels goes to the public site.
     systemctl enable --now empire-signal-tracker
     empire-signal-tracker report          # scoreboard any time
     empire-signal-tracker history         # every scored trade
+    empire-signal-tracker compare         # channels vs Empire rules on gold, same dates
 
 Secrets (Telegram API id/hash, login session, optional bot token) live only in
 `/var/lib/empire-signal-tracker` (0700). Never paste them into a chat.
 
 ## Tests
     python3 -m unittest tests.test_parser tests.test_scorer tests.test_app
+
+## Head-to-head with Empire
+`ops/eai-setup-alerts-v1/gold-setups.js` runs Empire's own setup rules (same logic
+and trade rule as the crypto scorecard) on xyz:GOLD every 6 hours and publishes the
+trades to the `eai-gold-data` branch. The tracker lines them up against the
+channels over the same dates. Empire rows are a paper backtest, not live trades.

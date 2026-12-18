@@ -47,6 +47,22 @@ def board(rows: dict) -> str:
     return "\n".join(lines)
 
 
+def compare(h2h: dict, tz: str = "America/Chicago") -> str:
+    import datetime
+    import zoneinfo
+    if not h2h:
+        return "No head-to-head yet."
+    since = datetime.datetime.fromtimestamp(h2h["since_ms"] / 1000, zoneinfo.ZoneInfo(tz)).strftime("%b %d")
+    lines = [f"🥊 Head-to-head on gold since {since} (R = profit ÷ risk)"]
+    for name, s in h2h["rows"].items():
+        if s["closed"]:
+            lines.append(f"{name}: {s['closed']} trades · win {s['win_rate']}% · avg {s['avg_r']:+.2f}R · total {s['total_r']:+.2f}R")
+        else:
+            lines.append(f"{name}: no closed trades")
+    lines.append("Empire rows are a paper backtest of its own rules on the same gold prices, not live trades.")
+    return "\n".join(lines)
+
+
 def history(signals: dict, tz: str = "America/Chicago") -> str:
     import datetime
     import zoneinfo
