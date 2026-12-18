@@ -14,6 +14,8 @@ published, and nothing from the channels goes to the public site.
   fill within 24h, trades close after 72h. Results in R (profit / risk).
 - Prices: Hyperliquid `xyz:GOLD` perpetual, 5m candles. It tracks XAU/USD spot
   but is not a broker quote.
+- LATE: a "NOW" signal whose first available price is already past TP1 (posted
+  after the move, or price sources disagree) is flagged and not scored.
 - A channel gets a verdict only after 20 closed trades.
 
 ## Install (on eip-dev-agent, as root)
@@ -21,6 +23,7 @@ published, and nothing from the channels goes to the public site.
     empire-signal-tracker setup           # Telegram login, pick channels, alerts
     systemctl enable --now empire-signal-tracker
     empire-signal-tracker report          # scoreboard any time
+    empire-signal-tracker history         # every scored trade
 
 Secrets (Telegram API id/hash, login session, optional bot token) live only in
 `/var/lib/empire-signal-tracker` (0700). Never paste them into a chat.

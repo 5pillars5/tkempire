@@ -24,6 +24,11 @@ def closed(channel: str, sig: dict, res: dict) -> str:
             f"{res['targets_hit']}/{res['targets']} targets, {res['r']:+.2f}R")
 
 
+def late(channel: str, sig: dict, res: dict) -> str:
+    return (f"⚠️ {channel}: GOLD {sig['side']} posted late: price was {res['entry']:g}, already past "
+            f"TP1 {sig['tps'][0]:g}. Not counted.")
+
+
 def not_filled(channel: str, sig: dict) -> str:
     return f"⏳ {channel}: GOLD {sig['side']} limit {sig['entries'][0]:g} never filled in 24h (not counted)."
 
@@ -38,5 +43,29 @@ def board(rows: dict) -> str:
                          f"total {b['total_r']:+.2f}R · stopped before TP1 {b['stops_before_tp1']}")
         else:
             lines.append(f"\n{ch}: no closed trades yet")
-        lines.append(f"  open {b['open']} · never filled {b['not_filled']} · {b['verdict']}")
+        lines.append(f"  open {b['open']} · never filled {b['not_filled']} · late posts {b['late']} · {b['verdict']}")
     return "\n".join(lines)
+
+
+def history(signals: dict, tz: str = "America/Chicago") -> str:
+    import datetime
+    import zoneinfo
+    z = zoneinfo.ZoneInfo(tz)
+    rows = sorted(signals.values(), key=lambda r: r["posted_ms"])
+    out = []
+    for ch in sorted({r["channel"] for r in rows}):
+        out.append(f"\n== {ch}")
+        for r in (x for x in rows if x["channel"] == ch):
+            s, res = r["signal"], r.get("result", {})
+            when = datetime.datetime.fromtimestamp(r["posted_ms"] / 1000, z).strftime("%b %d %I:%M%p")
+            st = res.get("status", "?")
+            if st == "CLOSED":
+                how = {"STOP": "STOP", "ALL_TARGETS": "ALL TP", "TIME": "72h"}[res["exit"]]
+                result = f"{how} {res['targets_hit']}/{res['targets']} TP {res['r']:+.2f}R"
+            elif st == "LATE":
+                result = "LATE POST (not counted)"
+            else:
+                result = st
+            out.append(f"{when}  {s['side']} @{res.get('entry', s['entries'][0]):g}  SL {s['sl']:g}  "
+                       f"TP {'/'.join(f'{x:g}' for x in s['tps'])}  ->  {result}")
+    return "\n".join(out) if out else "No signals tracked yet."

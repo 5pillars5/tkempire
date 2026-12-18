@@ -71,6 +71,14 @@ class ScorerTest(unittest.TestCase):
         self.assertEqual(r["exit"], "TIME")
         self.assertAlmostEqual(r["r"], round(1 / 15, 3))
 
+    def test_late_market_post_not_scored(self):
+        buy = {"side": "BUY", "order": "MARKET", "entries": [3775], "tps": [3778, 3781, 3790], "sl": 3765}
+        c = bars((3782, 3780), (3783, 3760), o=3781.3)
+        r = score(buy, T0, c, STEP, T0 + 5 * STEP)
+        self.assertEqual(r["status"], "LATE")
+        b = scoreboard([{"channel": "T", "result": r}])["T"]
+        self.assertEqual((b["late"], b["closed"]), (1, 0))
+
     def test_missing_data(self):
         c = bars((3681, 3679))
         self.assertEqual(score(SELL_NOW, T0 + 5 * STEP, c, STEP, T0 + 9 * STEP)["status"], "NO_DATA")
