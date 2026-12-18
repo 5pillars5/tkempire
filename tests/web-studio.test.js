@@ -26,12 +26,17 @@ test('Web Studio page shows Rent-a-Site first, then the buy options, at the busi
   assert.match(html, /id="start"/);
 });
 
-test('Web Studio form only opens an email draft: no network calls, no storage', () => {
+test('Web Studio form posts only to FormSubmit, falls back to email, stores nothing', () => {
   const html = read('web-studio.html');
   const js = inlineScripts(html).join('\n');
   for (const s of inlineScripts(html)) assert.doesNotThrow(() => new vm.Script(s));
-  assert.match(js, /mailto:/);
-  assert.doesNotMatch(js, /\bfetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage/);
+  assert.match(js, /https:\/\/formsubmit\.co\/ajax\//);
+  assert.match(js, /architect@tkempire\.io/);
+  assert.match(js, /mailto:/, 'email fallback kept');
+  const urls = [...js.matchAll(/https?:\/\/[^'"\s)]+/g)].map((m) => m[0]);
+  assert.ok(urls.every((u) => u.startsWith('https://formsubmit.co/')), 'only FormSubmit: ' + urls);
+  assert.doesNotMatch(js, /XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie/);
+  assert.match(html, /name="_honey"/, 'spam trap field present');
 });
 
 test('Services and Web Studio are reachable from the homepage and both menus', () => {
