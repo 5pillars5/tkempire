@@ -17,11 +17,26 @@
   var HZ = parseFloat(root.getAttribute('data-eg-horizon')) || 0.74;
   var cv = doc.createElement('canvas'); cv.id = 'eg-bg'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block';
   var cx = cv.getContext('2d', { alpha: false }), layer = doc.createElement('canvas'), lx = layer.getContext('2d');
+  // flat: the same glow and grid with no floor or horizon, shown once the reader scrolls past the top,
+  // so the gold horizon line never sits across text, cards or forms further down the page.
+  var flat = doc.createElement('canvas'), fx = flat.getContext('2d');
   var W = 0, H = 0, DPR = 1, CELL = 44, cycles = [], ripples = [], sy = 0, t0 = performance.now();
   var COL = { cy: '24,230,255', gold: '242,200,121', up: '61,255,168', dn: '255,77,122' };
   var LOW = (innerWidth < 760) || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
   var FRAME = LOW ? 1000 / 30 : 1000 / 60, lastF = 0, running = false;
   function hz() { return H * HZ; }
+  // 0 at the top of the page, 1 once the reader has scrolled about two-thirds of a screen
+  function floorFade() { return Math.max(0, Math.min(1, (sy - H * .15) / (H * .5))); }
+  function paintFlat() {
+    flat.width = W * DPR; flat.height = H * DPR; fx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var g = fx.createRadialGradient(W / 2, H * .5, 0, W / 2, H * .5, Math.max(W, H));
+    g.addColorStop(0, '#05131b'); g.addColorStop(.5, '#040a12'); g.addColorStop(1, '#03060b');
+    fx.fillStyle = g; fx.fillRect(0, 0, W, H);
+    fx.strokeStyle = 'rgba(24,230,255,.045)'; fx.lineWidth = 1; fx.beginPath();
+    for (var x = 0; x < W; x += CELL) { fx.moveTo(x + .5, 0); fx.lineTo(x + .5, H); }
+    for (var y = 0; y < H; y += CELL) { fx.moveTo(0, y + .5); fx.lineTo(W, y + .5); }
+    fx.stroke();
+  }
   function paintLayer() {
     layer.width = W * DPR; layer.height = H * DPR; lx.setTransform(DPR, 0, 0, DPR, 0, 0);
     var h = hz(), g = lx.createRadialGradient(W / 2, h, 0, W / 2, h, Math.max(W, H));
@@ -43,7 +58,7 @@
   }
   function size() {
     DPR = Math.min(window.devicePixelRatio || 1, LOW ? 1 : 1.5); W = Math.max(1, innerWidth); H = Math.max(1, innerHeight);
-    cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); paintLayer(); if (!running) frame(performance.now(), true);
+    cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); paintLayer(); paintFlat(); if (!running) frame(performance.now(), true);
   }
   function cap() { return LOW ? 6 : Math.max(8, Math.min(22, W / 60)); }
   function spawn(x, y, col, n) {
@@ -65,13 +80,16 @@
   function frame(now, once) {
     if (!once) { running = false; if (RM || doc.hidden) return; running = true; requestAnimationFrame(frame); if (now - lastF < FRAME - 2) return; }
     lastF = now;
-    var t = now - t0, h = hz(), step = LOW ? 2 : 1;
-    cx.drawImage(layer, 0, 0, W, H);
-    // moving floor lines
-    cx.save(); cx.beginPath(); cx.rect(0, h, W, H - h); cx.clip(); cx.lineWidth = 1;
-    var off = (t * 0.0003 + sy * 0.0015) % 1;
-    for (var i = 0; i < 16; i++) { var z = (i + 1 - off) / 16, yy = Math.round(h + (H - h) * z * z) + .5; cx.strokeStyle = 'rgba(24,230,255,' + Math.min(.45, z * .7) + ')'; cx.beginPath(); cx.moveTo(0, yy); cx.lineTo(W, yy); cx.stroke(); }
-    cx.restore();
+    var t = now - t0, h = hz(), step = LOW ? 2 : 1, ff = floorFade(), yMax = h + (H - h) * ff;
+    if (ff < 1) {
+      cx.drawImage(layer, 0, 0, W, H);
+      // moving floor lines
+      cx.save(); cx.beginPath(); cx.rect(0, h, W, H - h); cx.clip(); cx.lineWidth = 1;
+      var off = (t * 0.0003 + sy * 0.0015) % 1;
+      for (var i = 0; i < 16; i++) { var z = (i + 1 - off) / 16, yy = Math.round(h + (H - h) * z * z) + .5; cx.strokeStyle = 'rgba(24,230,255,' + Math.min(.45, z * .7) * (1 - ff) + ')'; cx.beginPath(); cx.moveTo(0, yy); cx.lineTo(W, yy); cx.stroke(); }
+      cx.restore();
+    }
+    if (ff > 0) { cx.globalAlpha = ff; cx.drawImage(flat, 0, 0, W, H); cx.globalAlpha = 1; }
     // light cycles
     cx.lineCap = 'round'; cx.lineJoin = 'round';
     for (var n = 0; n < cycles.length; n++) {
@@ -81,7 +99,7 @@
         if (c.dx) { c.dy = Math.random() < .5 ? 1 : -1; c.dx = 0; } else { c.dx = Math.random() < .5 ? 1 : -1; c.dy = 0; }
       }
       if (c.x < 0 || c.x > W) { c.dx *= -1; c.tr.push([c.x, c.y]); }
-      if (c.y < 0 || c.y > h) { c.dy *= -1; c.tr.push([c.x, c.y]); }
+      if (c.y < 0 || c.y > yMax) { c.dy *= -1; c.tr.push([c.x, c.y]); }
       if (c.tr.length > 5) c.tr.shift();
       var a = Math.min(1, c.life / 40);
       line(c.tr, c.x, c.y, COL[c.col], BG_ONLY ? a : a * .6);
@@ -169,8 +187,9 @@
 
   function start() {
     doc.body.insertBefore(cv, doc.body.firstChild); doc.body.appendChild(wipe);
-    size(); addEventListener('resize', function () { if (innerWidth !== W || Math.abs(innerHeight - H) > 140) size(); });
-    addEventListener('scroll', function () { sy = scrollY; }, { passive: true });
+    sy = scrollY; size(); addEventListener('resize', function () { if (innerWidth !== W || Math.abs(innerHeight - H) > 140) size(); });
+    var still = 0; // redraw on scroll when no animation loop is running (reduced motion, or a single paint)
+    addEventListener('scroll', function () { sy = scrollY; if (!running && !still) still = requestAnimationFrame(function () { still = 0; frame(performance.now(), true); }); }, { passive: true });
     for (var i = 0; i < (W < 600 ? 3 : 7); i++) spawn(Math.random() * W, Math.random() * hz(), i % 3 ? 'cy' : 'gold');
     addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('a,button,input,select,textarea,label,canvas,summary')) return; window.empireGridPoke(e.clientX, e.clientY, 'gold', 3); });
     var lm = 0; if (!LOW) addEventListener('pointermove', function (e) { var n = performance.now(); if (!RM && n - lm > 100) { lm = n; ripples.push({ x: e.clientX, y: e.clientY, r: 0, col: 'cy', soft: 1 }); } }, { passive: true });
