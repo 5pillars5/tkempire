@@ -3,6 +3,16 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-19 — Claude (Genesis cleanup plan)
+**#157 and #158 merged and installed on the VPS (Colby's go-ahead):** public feed 05:56 UTC, 46/46 signals past the 24h wait show trigger, stop and target. Backup `genesis-numeric-levels-hwojp044`; engine not restarted.
+**Started:** PR #159, untrack 30 committed `.pyc` files + ignore rule + guard test.
+**Plan, in order (each its own PR; nothing touches the live engine without Colby):**
+1. **Get the engine into git.** `/root/tkempire/bot.py` (2,879 lines, runs as tkempire.service) is untracked, so changes to it have no history or review. Snapshot it read-only into the repo with secrets checked, no behaviour change.
+2. **Fix the win/loss asymmetry in `record_close`.** A gain inside `BE_TOLERANCE_PCT` counts as a win (`PARTIAL`); a loss of the same size counts as breakeven. That inflates the win rate and the coin/hour memory. Proposal: both sides of the band are BE. Needs Colby's approval (engine change).
+3. **Wire `ops/learning-guard-v1` into learning.** Answers the open question: the close handler is `record_close` (bot.py ~line 1322). Shrinkage on small samples so coin/hour memory stops blocking on 3–11 trades.
+4. **Scorecard on verified closes.** Export the closed-trade ledger for `ops/scorecard-v1` so win-rate and payoff numbers come from verified data.
+5. **Second price check (optional).** Gemini lists SOL, ETH, LINK and BNB but not APT; public candles, no keys, could verify whether stop/target were really hit. After 1–4.
+
 ## 2026-12-19 — Claude (Genesis stop/target still empty after #157)
 **Follow-up PR, stacked on #157, for Colby to merge.** No engine, key or execution change; 24-hour level delay unchanged.
 - **#157 installed on the VPS 05:33 UTC** with Colby's go-ahead: `PREFLIGHT=PASS`, `UPGRADE=PASS`, backup `/root/tkempire/backups/security/genesis-numeric-levels-4tqmu3ev`, timer resumed, tkempire.service never restarted. Snapshot: trigger on 50/50 signals.
