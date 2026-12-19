@@ -85,6 +85,55 @@ footer a{color:var(--hat)}
 .bar a{display:block;font:900 26px/1.1 "Big Shoulders Display",Impact,sans-serif;color:var(--ink);text-decoration:none}
 @media(min-width:900px){.bar{display:none}footer{padding-bottom:40px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+/* Rooms: each service word behaves like the thing John fixes. Animations start when scrolled into view. */
+.room-grid{display:grid;grid-template-columns:1fr;border-top:3px solid var(--ink)}
+@media(min-width:720px){.room-grid{grid-template-columns:1fr 1fr}.room:nth-child(odd){border-right:1px solid var(--line);padding-right:32px}.room:nth-child(even){padding-left:32px}}
+.room{padding:26px 4px 30px;border-bottom:1px solid var(--line)}
+.room p{margin:0;color:var(--muted);max-width:44ch}
+.room .room-sub{font-weight:700;color:var(--ink);margin:2px 0 10px}
+.art{position:relative;display:inline-block;margin:0;font:900 clamp(64px,13vw,104px)/.9 "Big Shoulders Display",Impact,sans-serif;letter-spacing:.005em;color:var(--deep)}
+.anim{animation-play-state:paused}
+.room.on .anim,.room.on .art::after,.room.on .art::before{animation-play-state:running}
+
+/* Leaks: water rises inside the letters, its surface rolling */
+.art-leak{color:transparent;-webkit-text-stroke:2px var(--deep);
+  background-image:linear-gradient(to top,#1F6FB8 0,#2F8FD6 47%,#8FD3FF 47%,#8FD3FF 50%,transparent 50%);
+  background-size:100% 200%;background-position:0 0%;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;
+  animation:rise 4.5s cubic-bezier(.3,.6,.4,1) forwards,bob 2.6s ease-in-out 4.5s infinite;animation-play-state:paused}
+.room.on .art-leak{animation-play-state:running}
+@keyframes rise{to{background-position:0 62%}}
+@keyframes bob{0%,100%{background-position:0 62%}50%{background-position:0 58%}}
+
+/* Hot water: the letters warm from steel to glowing red */
+.art-hot{color:#5B7A99;animation:warm 4s ease-in-out 1 forwards;animation-play-state:paused}
+.art-hot::after{content:attr(data-text);position:absolute;inset:0;color:#FF6A2B;opacity:0;filter:blur(10px);animation:glow 4s ease-in-out forwards,breathe 3s ease-in-out 4s infinite;animation-play-state:paused;pointer-events:none}
+.room.on .art-hot{animation-play-state:running}
+@keyframes warm{0%{color:#5B7A99}55%{color:#E0892A}100%{color:#D9381E}}
+@keyframes glow{0%,30%{opacity:0}100%{opacity:.75}}
+@keyframes breathe{0%,100%{opacity:.75}50%{opacity:.45}}
+
+/* Faucets: drops gather under letters and fall */
+.art-drip .d{position:relative;display:inline-block}
+.art-drip .d::after{content:"";position:absolute;left:50%;top:84%;width:12px;height:12px;margin-left:-6px;background:#2F8FD6;border-radius:0 50% 50% 50%;transform:rotate(45deg) scale(0);opacity:0;animation:fall 3.2s cubic-bezier(.6,0,1,.6) var(--t) infinite;animation-play-state:paused}
+@keyframes fall{0%{transform:translateY(0) rotate(45deg) scale(0);opacity:0}25%{transform:translateY(0) rotate(45deg) scale(1);opacity:1}55%{transform:translateY(0) rotate(45deg) scale(1.1);opacity:1}80%{transform:translateY(30px) rotate(45deg) scale(.9);opacity:.9}100%{transform:translateY(38px) rotate(45deg) scale(.5);opacity:0}}
+.room.on .art-drip .d::after{animation-play-state:running}
+
+/* Heat: steam lifts off the letters */
+.wisps{position:absolute;left:4%;width:92%;bottom:88%;height:80px;pointer-events:none}
+.wisps svg{position:absolute;bottom:0;width:26px;height:80px;overflow:visible}
+.wisps path{fill:none;stroke:#8EA3B6;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:120;stroke-dashoffset:120;opacity:0;animation:curl 4.2s ease-out infinite;animation-play-state:paused}
+.wisps svg:nth-child(1){left:12%}.wisps svg:nth-child(2){left:44%}.wisps svg:nth-child(3){left:76%}
+.wisps svg:nth-child(2) path{animation-delay:1.4s}.wisps svg:nth-child(3) path{animation-delay:2.8s}
+@keyframes curl{0%{stroke-dashoffset:120;opacity:0;transform:translateY(10px)}20%{opacity:.9}60%{stroke-dashoffset:0;opacity:.7}100%{stroke-dashoffset:-120;opacity:0;transform:translateY(-22px)}}
+.room.on .wisps path{animation-play-state:running}
+.art-steam{color:#C2462B;margin-top:56px}
+
+@media(prefers-reduced-motion:reduce){
+  .art-leak{animation:none;background-position:0 38%}
+  .art-hot{animation:none;color:#D9381E}.art-hot::after{animation:none;opacity:.6}
+  .art-drip .d::after,.wisps path{animation:none;opacity:0}
+}
+
 /* Hot and cold lines: the one eye-catching element. Light SVG + CSS, paused for reduced motion. */
 .pipes{display:block;width:100%;height:auto;margin:30px 0 -42px;overflow:visible}
 @media(max-width:700px){.pipes{width:230%;max-width:none;margin-left:-130%}}
@@ -142,15 +191,31 @@ footer a{color:var(--hat)}
     </div>
   </section>
 
-  <section aria-labelledby="services-title">
+  <section class="rooms" aria-labelledby="services-title">
     <div class="wrap">
       <h2 id="services-title">What John fixes</h2>
       <p class="intro">One plumber who handles the whole job, from the first call to the cleanup.</p>
-      <div class="services">
-        <div class="service"><h3>Leaks and plumbing repairs</h3><p>Dripping pipes, running toilets, low water pressure and anything else that's wet where it shouldn't be.</p></div>
-        <div class="service"><h3>Water heaters</h3><p>Repairs and replacements when the hot water runs out too fast or not at all.</p></div>
-        <div class="service"><h3>Faucets, inside and out</h3><p>Leaky kitchen, bath and outdoor faucets repaired or replaced.</p></div>
-        <div class="service"><h3>Heating</h3><p>Help when the house won't warm up, before a Rockford cold snap turns it into an emergency.</p></div>
+      <div class="room-grid">
+        <article class="room">
+          <h3 class="art art-leak" data-text="Leaks">Leaks</h3>
+          <p class="room-sub">and plumbing repairs</p>
+          <p>Dripping pipes, running toilets, low water pressure and anything else that's wet where it shouldn't be.</p>
+        </article>
+        <article class="room">
+          <h3 class="art art-hot" data-text="Hot water">Hot water</h3>
+          <p class="room-sub">water heater repair and replacement</p>
+          <p>Repairs and replacements when the hot water runs out too fast or not at all.</p>
+        </article>
+        <article class="room">
+          <h3 class="art art-drip" aria-label="Faucets"><span aria-hidden="true">F<span class="d" style="--t:.2s">a</span>uc<span class="d" style="--t:1.4s">e</span>t<span class="d" style="--t:.8s">s</span></span></h3>
+          <p class="room-sub">inside and out</p>
+          <p>Leaky kitchen, bath and outdoor faucets repaired or replaced.</p>
+        </article>
+        <article class="room">
+          <h3 class="art art-steam" data-text="Heat">Heat<span class="wisps" aria-hidden="true"><svg viewBox="0 0 26 80"><path d="M13 78 C2 66 24 56 13 44 C2 32 24 22 13 10 C8 4 12 1 14 0"/></svg><svg viewBox="0 0 26 80"><path d="M13 78 C2 66 24 56 13 44 C2 32 24 22 13 10 C8 4 12 1 14 0"/></svg><svg viewBox="0 0 26 80"><path d="M13 78 C2 66 24 56 13 44 C2 32 24 22 13 10 C8 4 12 1 14 0"/></svg></span></h3>
+          <p class="room-sub">heating repair</p>
+          <p>Help when the house won't warm up, before a Rockford cold snap turns it into an emergency.</p>
+        </article>
       </div>
     </div>
   </section>
@@ -197,6 +262,14 @@ footer a{color:var(--hat)}
 <div class="bar"><a href="tel:+18155404329">Call John: (815) 540-4329</a></div>
 
 <script>
+
+// Start each room's effect only once it scrolls into view (saves battery, and the reader sees it begin).
+(function () {
+  var rooms = document.querySelectorAll('.room');
+  if (!('IntersectionObserver' in window)) { rooms.forEach(function (r) { r.classList.add('on'); }); return; }
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }); }, { threshold: 0.45 });
+  rooms.forEach(function (r) { io.observe(r); });
+})();
 document.getElementById('callback').addEventListener('submit', function (e) {
   e.preventDefault();
   document.getElementById('formStatus').textContent = 'This is a sample. On your live site, call-back requests go straight to your phone and email.';
