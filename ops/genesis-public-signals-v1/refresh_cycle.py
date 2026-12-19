@@ -22,7 +22,7 @@ import time
 
 APP_DIR = Path("/usr/local/lib/tkempire-genesis-public-signals")
 REFRESH_LIB = APP_DIR / "refresh_snapshot.py"
-REFRESH_LIB_BLOB = "b387245af0f55df43b9e45f5aec9deec094c1889"
+REFRESH_LIB_BLOB = "d52c22f00c74d720daa16b3d769a3d42f3e7c7c0"
 READER = APP_DIR / "credential_reader.py"
 READER_SHA256 = "65443d7242692083e7a06a2713ed55177bc3c79bbdda9975de355867bc47401b"
 GENESIS_SERVICE = "tkempire.service"
