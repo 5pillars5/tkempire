@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1D4E89">
+<title>Big John the Plumber · Rockford, IL (sample)</title>
+<meta name="description" content="Sample website prepared for Big John the Plumber, Inc. by TK Empire Web Studio.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Public+Sans:wght@400;600;700&display=swap">
+<style>
+:root{
+  --blue:#1D4E89;      /* work-van blue */
+  --deep:#13365F;
+  --hat:#FFC72C;       /* hard-hat yellow */
+  --ink:#15202B;
+  --paper:#F4F7F9;     /* galvanized white */
+  --line:#CBD6DF;
+  --muted:#4A5B6B;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 "Public Sans",system-ui,sans-serif}
+a{color:inherit}
+.wrap{width:min(1040px,92vw);margin:0 auto}
+:focus-visible{outline:3px solid var(--hat);outline-offset:3px}
+
+.sample{background:var(--ink);color:#E8EEF3;font-size:14px;line-height:1.45;padding:10px 0}
+.sample a{color:var(--hat);font-weight:700}
+
+.top{background:var(--blue);color:#fff}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0}
+.mark{font:900 28px/1 "Big Shoulders Display",Impact,sans-serif;letter-spacing:.01em;text-decoration:none}
+.mark small{display:block;font:600 13px/1.2 "Public Sans",sans-serif;letter-spacing:0;opacity:.85;margin-top:4px}
+.top-call{font-weight:700;text-decoration:none;border:2px solid #fff;padding:8px 14px;border-radius:4px;white-space:nowrap}
+.top-call:hover{background:#fff;color:var(--blue)}
+
+.hero{background:var(--blue);color:#fff;padding:28px 0 56px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:repeating-linear-gradient(-45deg,var(--hat) 0 18px,var(--ink) 18px 36px)}
+.hero p.lead{font-size:clamp(18px,2.4vw,22px);max-width:34ch;margin:0 0 18px;color:#E6EEF6}
+.call{display:block;text-decoration:none;color:var(--hat);font:900 clamp(44px,14vw,168px)/.86 "Big Shoulders Display",Impact,sans-serif;letter-spacing:-.01em;margin:6px 0 18px}
+.call .ask{display:block;font:700 clamp(18px,2.6vw,24px)/1.2 "Public Sans",sans-serif;color:#fff;letter-spacing:0;margin-bottom:8px}
+.call .num{display:block;white-space:nowrap}
+.call:hover .num{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:8px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0;padding:0;list-style:none;font-weight:600}
+.facts li::before{content:"";display:inline-block;width:10px;height:10px;background:var(--hat);margin-right:10px;vertical-align:1px}
+
+section{padding:56px 0}
+h2{font:900 clamp(34px,5vw,52px)/1 "Big Shoulders Display",Impact,sans-serif;margin:0 0 20px;color:var(--deep)}
+.intro{max-width:60ch;color:var(--muted);margin:0 0 26px}
+
+.services{display:grid;grid-template-columns:1fr;gap:0;border-top:3px solid var(--ink)}
+.service{padding:20px 4px 22px;border-bottom:1px solid var(--line)}
+.service h3{font:700 21px/1.25 "Public Sans",sans-serif;margin:0 0 6px}
+.service p{margin:0;color:var(--muted);max-width:44ch}
+@media(min-width:620px){.services{grid-template-columns:1fr 1fr}.service:nth-child(odd){padding-right:28px}.service:nth-child(even){padding-left:28px;border-left:1px solid var(--line)}}
+
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px;counter-reset:step}
+.steps li{counter-increment:step;background:#fff;border-left:6px solid var(--blue);padding:18px 18px 20px}
+.steps li::before{content:counter(step);display:block;font:900 44px/1 "Big Shoulders Display",Impact,sans-serif;color:var(--blue);margin-bottom:6px}
+.steps b{display:block;font-size:19px;margin-bottom:4px}
+.steps span{color:var(--muted)}
+
+.area{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.area .wrap{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+.area address{font-style:normal;font-size:19px;line-height:1.5}
+.area address b{display:block;font:900 26px/1.1 "Big Shoulders Display",Impact,sans-serif;color:var(--deep);margin-bottom:6px}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+
+form{display:grid;gap:14px;max-width:520px}
+label{display:grid;gap:6px;font-weight:700;font-size:15px}
+input,textarea{font:inherit;padding:12px 14px;border:2px solid var(--line);border-radius:4px;background:#fff;min-height:50px}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus{border-color:var(--blue);outline:none}
+button{font:700 17px "Public Sans",sans-serif;background:var(--blue);color:#fff;border:0;border-radius:4px;min-height:54px;padding:0 22px;cursor:pointer}
+button:hover{background:var(--deep)}
+#formStatus{min-height:1.5em;margin:0;font-weight:600;color:var(--deep)}
+
+footer{background:var(--ink);color:#C9D4DE;padding:32px 0 96px;font-size:15px}
+footer b{color:#fff}
+footer a{color:var(--hat)}
+
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--hat);text-align:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -2px 0 var(--ink)}
+.bar a{display:block;font:900 26px/1.1 "Big Shoulders Display",Impact,sans-serif;color:var(--ink);text-decoration:none}
+@media(min-width:900px){.bar{display:none}footer{padding-bottom:40px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="sample" role="note">
+  <div class="wrap">Sample website made for Big John the Plumber, Inc. by <a href="/web-studio.html">TK Empire Web Studio</a>. It isn't live yet. Keep it for $99 a month, nothing down.</div>
+</div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="#top">Big John the Plumber<small>Rockford, Illinois</small></a>
+    <a class="top-call" href="tel:+18155404329">Call now</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <h1 id="hero-title" class="sr-skip" style="position:absolute;left:-9999px">Big John the Plumber, Rockford plumbing, water heaters and heating</h1>
+      <p class="lead">Plumbing, water heaters and heating repair for Rockford homes.</p>
+      <a class="call" href="tel:+18155404329"><span class="ask">Leak? No hot water? Call John.</span><span class="num">(815) 540-4329</span></a>
+      <ul class="facts">
+        <li>15 years in business</li>
+        <li>Based in southeast Rockford</li>
+        <li>He explains the fix before he starts</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="services-title">
+    <div class="wrap">
+      <h2 id="services-title">What John fixes</h2>
+      <p class="intro">One plumber who handles the whole job, from the first call to the cleanup.</p>
+      <div class="services">
+        <div class="service"><h3>Leaks and plumbing repairs</h3><p>Dripping pipes, running toilets, low water pressure and anything else that's wet where it shouldn't be.</p></div>
+        <div class="service"><h3>Water heaters</h3><p>Repairs and replacements when the hot water runs out too fast or not at all.</p></div>
+        <div class="service"><h3>Faucets, inside and out</h3><p>Leaky kitchen, bath and outdoor faucets repaired or replaced.</p></div>
+        <div class="service"><h3>Heating</h3><p>Help when the house won't warm up, before a Rockford cold snap turns it into an emergency.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title">How it works</h2>
+      <ol class="steps">
+        <li><b>You call</b><span>Tell John what's going on. You'll talk to the plumber, not a call center.</span></li>
+        <li><b>He comes out</b><span>John looks at the problem and tells you what it needs and what it costs.</span></li>
+        <li><b>It's fixed</b><span>The work gets done, the mess gets cleaned up, and you know what was done.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="area" aria-labelledby="area-title">
+    <div class="wrap">
+      <div>
+        <h2 id="area-title">Rockford's plumber</h2>
+        <address><b>Big John the Plumber, Inc.</b>6093 Conner Ln<br>Rockford, IL 61109<br><a href="tel:+18155404329">(815) 540-4329</a></address>
+        <p class="note">Hours and service area go here once John confirms them.</p>
+      </div>
+      <div>
+        <h2>Ask for a call back</h2>
+        <form id="callback" novalidate>
+          <label>Your name<input name="name" autocomplete="name" required></label>
+          <label>Phone<input name="phone" type="tel" autocomplete="tel" required></label>
+          <label>What's going on?<textarea name="issue" placeholder="Water heater leaking, no hot water, slow drain…"></textarea></label>
+          <button type="submit">Request a call back</button>
+          <p id="formStatus" role="status"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>Big John the Plumber, Inc.</b><br>6093 Conner Ln, Rockford, IL 61109<br><a href="tel:+18155404329">(815) 540-4329</a></p>
+    <p>Sample site by <a href="/web-studio.html">TK Empire Web Studio</a>, Rockford.</p>
+  </div>
+</footer>
+
+<div class="bar"><a href="tel:+18155404329">Call John: (815) 540-4329</a></div>
+
+<script>
+document.getElementById('callback').addEventListener('submit', function (e) {
+  e.preventDefault();
+  document.getElementById('formStatus').textContent = 'This is a sample. On your live site, call-back requests go straight to your phone and email.';
+});
+</script>
+</body>
+</html>

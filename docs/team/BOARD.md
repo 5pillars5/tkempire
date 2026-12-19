@@ -4,6 +4,10 @@ Newest entries go at the top. Each entry: date, author, what changed, questions,
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
 
+
+## 2026-12-18 — Claude
+**Prospect sample site: Big John the Plumber (PR, for Colby to merge):** first Web Studio pitch sample at `/samples/big-john-the-plumber/`. Private by design: `noindex`, a visible "sample" banner, not in the sitemap or any menu; the link is only sent to the owner. Content uses only his public listing (name, phone, address, 15 years, plumbing / water heaters / heating); no invented reviews. The call-back form is inert and says so. Test `tests/samples-private.test.js` enforces the privacy rules for every future sample.
+
 ## 2026-12-18 — Claude
 **Services + Web Studio (PR, for Colby to merge):** tkempire.io now shows what the company offers, not only market data.
 - New `services.html`: sector cards. Web Studio and Market Intelligence are open; Real Estate, Media & Music and Wellness show "Coming soon".
