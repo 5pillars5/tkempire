@@ -65,6 +65,43 @@ class LPPaperTest(unittest.TestCase):
     def test_aero_priced_from_slipstream_pool(self):
         self.assertEqual(lp.CONFIG["aero_usdc_pool"].lower(), "0xbe00ff35af70e8415d0eb605a286d8a45466a4c1")
 
+    def test_pending_growth_adds_emissions_since_last_update(self):
+        sliq = 10 ** 15
+        # 1 AERO/second for 100 s, reserve plenty
+        rg = lp.pending_reward_growth(7, 10 ** 18, 10 ** 30, sliq, 1000, 1100)
+        self.assertEqual(rg, 7 + 100 * 10 ** 18 * lp.Q128 // sliq)
+
+    def test_pending_growth_capped_at_reserve(self):
+        sliq = 10 ** 15
+        rg = lp.pending_reward_growth(0, 10 ** 18, 5 * 10 ** 18, sliq, 0, 100)
+        self.assertEqual(rg, 5 * 10 ** 18 * lp.Q128 // sliq)
+
+    def test_pending_growth_unchanged_when_nothing_to_add(self):
+        for args in ((0, 10 ** 30, 10 ** 15), (10 ** 18, 0, 10 ** 15), (10 ** 18, 10 ** 30, 0)):
+            self.assertEqual(lp.pending_reward_growth(42, *args, 0, 100), 42)
+        self.assertEqual(lp.pending_reward_growth(42, None, 1, 1, 0, 100), 42)
+        self.assertIsNone(lp.pending_reward_growth(None, 1, 1, 1, 0, 100))
+
+    def test_pending_growth_feeds_reward_accrual(self):
+        st = lp.new_state(EURC_USDC, snap(0, 1.17), self.cfg)
+        L, sliq = st["reward"]["L"], 10 ** 15
+        # stored counter never moved, but the gauge paid 1 AERO over the hour
+        rg = lp.pending_reward_growth(0, 10 ** 18 // 3600 + 1, 10 ** 18, sliq, 0, 3600)
+        lp.tick(st, snap(3600, 1.17, rg=rg, sliq=sliq), self.cfg)
+        self.assertAlmostEqual(st["reward"]["aero"] / (L / (sliq + L)), 1.0, places=4)
+
+    def test_gauge_status_lines(self):
+        live = dict(gauge="0x" + "1" * 40, rate=10 ** 18, reserve=10 ** 21, period_finish=200, block_ts=100,
+                    liq=10 ** 15, sliq=5 * 10 ** 14)
+        self.assertIn("AERO/day to stakers", lp.gauge_status(live))
+        self.assertIn("50% of active", lp.gauge_status(live))
+        self.assertIn("paying 0 AERO", lp.gauge_status(dict(live, rate=0)))
+        self.assertIn("paying 0 AERO", lp.gauge_status(dict(live, period_finish=50)))
+        self.assertIn("nothing is staked", lp.gauge_status(dict(live, sliq=0)))
+        self.assertIn("no gauge", lp.gauge_status(dict(live, gauge="0x" + "0" * 40)))
+        self.assertIn("not readable", lp.gauge_status({}))
+        self.assertIn("not readable", lp.gauge_status(None))
+
     def test_paper_only_no_signing_code(self):
         with open(lp.__file__) as fh:
             src = fh.read()

@@ -8,6 +8,11 @@ Read-only RPC calls; no keys; no transactions.
 - **Reward mode** (staked): AERO = Δ rewardGrowthGlobal × L, same scaling. Each tick's AERO is valued
   at that tick's price from the Slipstream AERO/USDC pool (`0xbe00…66a4c1`); if the read fails, the
   AERO is still counted but gets no USD value (fail closed).
+- **Reward counter:** the pool only writes `rewardGrowthGlobalX128` when it is touched (stake/unstake,
+  tick cross, weekly notify), so each tick adds the emissions since `lastUpdated` the way the gauge's
+  `earned()` does (`rewardRate × elapsed`, capped at `rewardReserve`, over `stakedLiquidity`).
+  The report prints a **Gauge** line: AERO/day to stakers, or that the pool is getting no emissions.
+  `python3 lp_paper.py --diagnose` reads the gauge state once and writes nothing; it also runs on PRs.
 - Re-centres after 6h out of range (0.05% swap cost + $0.05 gas); compounds weekly.
 
 Runs every 10 min via `.github/workflows/lp-paper.yml`. State, log and latest report are on the

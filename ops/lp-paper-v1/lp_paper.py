@@ -55,6 +55,14 @@ for _n in ("feeGrowthGlobal0X128", "feeGrowthGlobal1X128", "rewardGrowthGlobalX1
 for _n in ("liquidity", "stakedLiquidity"):
     POOL_ABI.append({"name": _n, "type": "function", "stateMutability": "view", "inputs": [],
                      "outputs": [{"name": "", "type": "uint128"}]})
+# Emission state the pool keeps for its gauge. rewardGrowthGlobalX128 is only written
+# when the pool is touched (stake/unstake, tick cross, weekly notify), so the gauge
+# itself extrapolates it from these fields; we do the same.
+GAUGE_FIELDS = (("rewardRate", "uint256"), ("rewardReserve", "uint256"), ("periodFinish", "uint256"),
+                ("rollover", "uint256"), ("lastUpdated", "uint32"), ("gauge", "address"))
+for _n, _t in GAUGE_FIELDS:
+    POOL_ABI.append({"name": _n, "type": "function", "stateMutability": "view", "inputs": [],
+                     "outputs": [{"name": "", "type": _t}]})
 for _n in ("token0", "token1"):
     POOL_ABI.append({"name": _n, "type": "function", "stateMutability": "view", "inputs": [],
                      "outputs": [{"name": "", "type": "address"}]})
@@ -101,6 +109,36 @@ def dilution(L, active):
     return active / (active + L) if active + L > 0 else 0.0
 
 
+def pending_reward_growth(rg, rate, reserve, sliq, last_updated, now):
+    """rewardGrowthGlobalX128 as the gauge's earned() sees it: the stored value plus
+    emissions since lastUpdated (rate per second, capped at the reserve), spread over
+    the staked liquidity. Any missing field -> the stored value, unchanged."""
+    if rg is None or None in (rate, reserve, sliq, last_updated, now):
+        return rg
+    dt = int(now) - int(last_updated)
+    if dt <= 0 or reserve <= 0 or sliq <= 0:
+        return rg
+    reward = min(rate * dt, reserve)
+    return (rg + reward * Q128 // sliq) % U256
+
+
+def gauge_status(g):
+    """One line saying whether staked positions in this pool can earn AERO right now."""
+    if not g or g.get("rate") is None:
+        return "Gauge: emission fields not readable, reward mode can't be checked"
+    per_day = g["rate"] * 86400 / 1e18
+    if not g.get("gauge") or int(g["gauge"], 16) == 0:
+        return "Gauge: pool has no gauge, so staking pays no AERO"
+    if g["rate"] == 0 or (g.get("period_finish") or 0) <= (g.get("block_ts") or 0):
+        return ("Gauge: paying 0 AERO this week (no emissions voted to this pool), "
+                "so reward mode correctly earns nothing")
+    if not g.get("sliq"):
+        return (f"Gauge: {per_day:,.1f} AERO/day but nothing is staked, so it rolls over; "
+                "a staked position would take all of it")
+    return (f"Gauge: {per_day:,.1f} AERO/day to stakers · reserve {g['reserve'] / 1e18:,.1f} AERO · "
+            f"staked {g['sliq'] / g['liq'] * 100 if g.get('liq') else 0:.0f}% of active liquidity")
+
+
 # ---------------- chain access ----------------
 class Chain:
     def __init__(self, cfg):
@@ -129,6 +167,19 @@ class Chain:
             s["sliq"] = f.stakedLiquidity().call()
         except Exception:
             s["rg"], s["sliq"] = None, None
+        g = {"liq": s["liq"], "sliq": s["sliq"], "rg_stored": s["rg"]}
+        for name, key in (("rewardRate", "rate"), ("rewardReserve", "reserve"), ("periodFinish", "period_finish"),
+                          ("rollover", "rollover"), ("lastUpdated", "last_updated"), ("gauge", "gauge")):
+            try:
+                g[key] = getattr(f, name)().call()
+            except Exception:
+                g[key] = None
+        try:
+            g["block_ts"] = self.w3.eth.get_block("latest")["timestamp"]
+        except Exception:
+            g["block_ts"] = None
+        s["rg"] = pending_reward_growth(s["rg"], g["rate"], g["reserve"], s["sliq"], g["last_updated"], g["block_ts"])
+        s["gauge"] = g
         s["aero_usd"] = self.aero_price()
         return s
 
@@ -219,6 +270,8 @@ def tick(state, snap, cfg):
         a0, a1 = amounts(m["L"], p, m["pa"], m["pb"])
         m["value_usd"] = usd_value(state, a0, a1, p) + m["earned_usd"]
     state["last"] = {k: snap[k] for k in ("ts", "sqrt", "fg0", "fg1", "rg")}
+    if snap.get("gauge"):
+        state["gauge"] = dict(snap["gauge"])
     return p
 
 
@@ -262,6 +315,7 @@ def report(state, cfg):
         extra = f" · AERO earned {m['aero']:.4f}" if mode == "reward" else ""
         print(f"  {label}: ${v:,.2f} · annualised {apy*100:.1f}% · in range {inr:.0f}% · "
               f"re-centres {m['rebalances']} · costs ${m['costs_usd']:.2f}{extra}")
+    print("  " + gauge_status(state.get("gauge")))
     if days < 14:
         print("  (Under 14 days: annualised numbers are noisy.)")
 
@@ -269,7 +323,18 @@ def report(state, cfg):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--diagnose", action="store_true", help="read the pool's gauge state once; writes nothing")
     a = ap.parse_args()
+    if a.diagnose:
+        snap = Chain(CONFIG).snapshot()
+        g = snap["gauge"]
+        for k in ("gauge", "rate", "reserve", "period_finish", "rollover", "last_updated", "block_ts",
+                  "liq", "sliq", "rg_stored"):
+            print(f"{k}: {g.get(k)}")
+        print(f"rg_pending: {snap['rg']}")
+        print(f"aero_usd: {snap['aero_usd']}")
+        print(gauge_status(g))
+        return
     if a.report:
         with open(STATE) as fh:
             report(json.load(fh), CONFIG)

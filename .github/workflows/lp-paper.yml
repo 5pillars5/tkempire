@@ -23,6 +23,28 @@ jobs:
           persist-credentials: false
       - name: Offline math tests
         run: python3 tests/lp_paper_test.py -v
+  gauge-check:
+    # Read-only look at the pool's gauge (emission rate, reserve, staked liquidity) so a
+    # PR shows whether reward mode can earn anything. Writes nothing; never blocks a PR.
+    if: github.event_name == 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install web3
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet 'web3>=7,<8'
+      - name: Read gauge state
+        env:
+          BASE_RPC: ${{ secrets.BASE_RPC }}
+        run: |
+          [ -n "$BASE_RPC" ] || unset BASE_RPC
+          .venv/bin/python ops/lp-paper-v1/lp_paper.py --diagnose | tee -a "$GITHUB_STEP_SUMMARY"
   track:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
