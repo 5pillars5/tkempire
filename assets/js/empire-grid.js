@@ -15,6 +15,7 @@
      No shadowBlur in the frame loop, 1x pixels on phones, 30 fps on phones. */
   var BG_ONLY = root.getAttribute('data-eg') === 'bg';
   var HZ = parseFloat(root.getAttribute('data-eg-horizon')) || 0.74;
+  var HZM = parseFloat(root.getAttribute('data-eg-horizon-phone')) || HZ; // phones: a page can drop the horizon below its hero text
   var cv = doc.createElement('canvas'); cv.id = 'eg-bg'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block';
   var cx = cv.getContext('2d', { alpha: false }), layer = doc.createElement('canvas'), lx = layer.getContext('2d');
   // flat: the same glow and grid with no floor or horizon, shown once the reader scrolls past the top,
@@ -24,7 +25,7 @@
   var COL = { cy: '24,230,255', gold: '242,200,121', up: '61,255,168', dn: '255,77,122' };
   var LOW = (innerWidth < 760) || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
   var FRAME = LOW ? 1000 / 30 : 1000 / 60, lastF = 0, running = false;
-  function hz() { return H * HZ; }
+  function hz() { return H * (W < 760 ? HZM : HZ); }
   // 0 at the top of the page, 1 once the reader has scrolled about two-thirds of a screen
   function floorFade() { return Math.max(0, Math.min(1, (sy - H * .15) / (H * .5))); }
   function paintFlat() {

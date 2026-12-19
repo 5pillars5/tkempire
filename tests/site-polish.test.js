@@ -38,3 +38,8 @@ test('grid floor and horizon fade out once the reader scrolls, so the line never
   assert.match(js, /if \(ff > 0\) \{ cx\.globalAlpha = ff; cx\.drawImage\(flat/);
   assert.match(js, /if \(!running && !still\) still = requestAnimationFrame/, 'still redraws on scroll with reduced motion');
 });
+
+test('on phones the homepage horizon sits below the hero text and buttons', () => {
+  assert.match(read('home/index.html'), /data-eg-horizon-phone="0\.8"/);
+  assert.match(read('assets/js/empire-grid.js'), /function hz\(\) \{ return H \* \(W < 760 \? HZM : HZ\); \}/);
+});
