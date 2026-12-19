@@ -12,7 +12,8 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 - Tests: `tests/web-studio.test.js`; full suite passes (531).
 - Homepage trim (the #145 trim only reached the old `index.html`; `/` serves `home/index.html`): removed the Genesis paper-trade scoreboard and signal stream (and its `/api/genesis` polling), cut the MENU to the #145 site map plus Services, swapped the Genesis door for Wallets, and dropped Genesis wording from the chip, meta and footer. Hidden pages stay online at their URLs. `home-grid.test.js` and `home-integrity-browser.cjs` updated (browser suite 14/14 locally).
 - Menus: Wallet Signals and Paper Results removed from `site-tabs.js` and the homepage menu (pages stay online at their URLs); phone tab "Wallets" and the homepage Wallets door now open Wallet Positions. Nav tests updated; sitewide browser navigation passes locally.
-- **For Colby:** the form sends to signals@tkempire.io until a Web Studio inbox exists (one constant in `web-studio.html`). Demo-site cards are placeholders until the demos are built.
+- Form now posts to FormSubmit (free, no account) and emails architect@tkempire.io directly; the email draft stays as the fallback. The first submission sends FormSubmit's one-time activation email.
+- **For Colby:** the form sends to architect@tkempire.io (one constant in `web-studio.html`). Demo-site cards are placeholders until the demos are built.
 
 ## 2026-12-18 — Claude (Empire rules on gold: head-to-head)
 **PR for Colby to merge (branch `eai-gold-head-to-head`).** Paper research only; no execution path.

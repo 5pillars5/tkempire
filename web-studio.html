@@ -95,30 +95,53 @@
         <label>Rent or buy?<select name="plan"><option>Rent ($0 down)</option><option>Buy</option><option>Not sure yet</option></select></label>
         <label>What do you do?<select name="trade"><option>Plumbing</option><option>Heating &amp; Cooling</option><option>Snow &amp; Lawn</option><option>Auto Repair</option><option>Other</option></select></label>
         <label>Anything else?<textarea name="notes" placeholder="Current website, services, service area…"></textarea></label>
+        <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <button class="sv-btn solid" type="submit">SEND REQUEST</button>
-        <p class="sv-note" id="studioStatus" role="status">Opens your email app with your details filled in.</p>
+        <p class="sv-note" id="studioStatus" role="status">We reply within one business day.</p>
       </form>
     </div>
   </section>
 </main>
 <footer class="sv-foot">
-  <div class="w"><b>永不放棄</b> · © 2026 TK Empire Web Studio · Rockford, IL · <a href="mailto:signals@tkempire.io">signals@tkempire.io</a></div>
+  <div class="w"><b>永不放棄</b> · © 2026 TK Empire Web Studio · Rockford, IL · <a href="mailto:architect@tkempire.io">architect@tkempire.io</a></div>
 </footer>
 <script>
 {
-  // Contact address for Web Studio requests. Change here when a dedicated inbox exists.
-  const STUDIO_EMAIL = 'signals@tkempire.io';
+  // Web Studio requests are emailed to this inbox by FormSubmit (free, no account).
+  // The first request triggers a one-time confirmation email to this address.
+  const STUDIO_EMAIL = 'architect@tkempire.io';
+  const ENDPOINT = 'https://formsubmit.co/ajax/' + STUDIO_EMAIL;
   const form = document.getElementById('studioForm');
   const status = document.getElementById('studioStatus');
-  form.addEventListener('submit', (e) => {
+  const button = form.querySelector('button[type="submit"]');
+  const mailtoFallback = (d) => {
+    const body = ['Name: ' + d.name, 'Business: ' + d.business, 'Phone: ' + d.phone, 'Trade: ' + d.trade, 'Plan: ' + d.plan, '', d.notes].join('\n');
+    location.href = 'mailto:' + STUDIO_EMAIL + '?subject=' + encodeURIComponent('Free sample site: ' + d.business) + '&body=' + encodeURIComponent(body);
+    status.textContent = 'Please press send in your email app to finish.';
+  };
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const d = new FormData(form);
-    const missing = ['name', 'business', 'phone'].filter((k) => !String(d.get(k) || '').trim());
-    if (missing.length) { status.textContent = 'Please fill in your name, business name and phone.'; return; }
-    const body = ['Name: ' + d.get('name'), 'Business: ' + d.get('business'), 'Phone: ' + d.get('phone'), 'Trade: ' + d.get('trade'), 'Plan: ' + d.get('plan'), '', String(d.get('notes') || '')].join('\n');
-    const subject = 'Free sample site: ' + d.get('business');
-    location.href = 'mailto:' + STUDIO_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-    status.textContent = 'Thanks! If your email app did not open, email ' + STUDIO_EMAIL + '.';
+    const f = new FormData(form);
+    if (String(f.get('_honey') || '')) return;
+    const d = {};
+    for (const k of ['name', 'business', 'phone', 'trade', 'plan', 'notes']) d[k] = String(f.get(k) || '').trim();
+    if (!d.name || !d.business || !d.phone) { status.textContent = 'Please fill in your name, business name and phone.'; return; }
+    button.disabled = true; status.textContent = 'Sending…';
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(Object.assign({ _subject: 'Free sample site: ' + d.business, _template: 'table', _captcha: 'false' }, d))
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || String(out.success) !== 'true') throw new Error('not sent');
+      form.reset();
+      status.textContent = 'Got it! We will call you within one business day.';
+    } catch (err) {
+      mailtoFallback(d);
+    } finally {
+      button.disabled = false;
+    }
   });
 }
 </script>
