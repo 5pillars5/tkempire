@@ -27,11 +27,17 @@ export LP_STATE_DIR="$ROOT/state"
 "$ROOT/venv/bin/python" "$ROOT/code/ops/lp-paper-v1/lp_paper.py" --report > "$ROOT/state/REPORT.txt"
 
 cd "$ROOT/state"
+BASE=$(git rev-parse HEAD)
 git add lp_state.json lp_log.csv REPORT.txt
 git -c user.name=lp-paper-bot -c user.email=lp-paper-bot@users.noreply.github.com commit -q -m "LP paper tick (server)" || exit 0
 if ! git push -q origin HEAD:lp-paper-data; then
-  # Someone else (GitHub backup run) wrote first. Drop this tick; the next one measures
+  git fetch -q origin lp-paper-data
+  if [ "$(git rev-parse origin/lp-paper-data)" = "$BASE" ]; then
+    echo "$(date -u +%FT%TZ) push failed and nobody else wrote: check git access" >&2
+    exit 1
+  fi
+  # The GitHub backup run wrote first. Drop this tick; the next one measures
   # everything since the saved state, so nothing is lost.
-  echo "$(date -u +%FT%TZ) push rejected, dropping this tick"
+  echo "$(date -u +%FT%TZ) another writer saved first, dropping this tick"
   git reset -q --hard origin/lp-paper-data
 fi

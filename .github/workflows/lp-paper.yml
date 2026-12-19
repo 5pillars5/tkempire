@@ -100,8 +100,13 @@ jobs:
         if: steps.fresh.outputs.skip != 'true'
         run: |
           cd state
+          BASE=$(git rev-parse -q --verify HEAD || echo none)
           git config user.name "lp-paper-bot"
           git config user.email "lp-paper-bot@users.noreply.github.com"
           git add lp_state.json lp_log.csv REPORT.txt
           git commit -q -m "LP paper tick" || exit 0
-          git push -q origin HEAD:lp-paper-data || echo "::notice::Server wrote first; dropping this tick (the next one covers the gap)"
+          if ! git push -q origin HEAD:lp-paper-data; then
+            # Only a competing writer is OK: the branch must have moved since we cloned it.
+            git fetch -q origin lp-paper-data && [ "$(git rev-parse FETCH_HEAD)" != "$BASE" ] || exit 1
+            echo "::notice::Server wrote first; dropping this tick (the next one covers the gap)"
+          fi

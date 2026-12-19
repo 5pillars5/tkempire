@@ -337,19 +337,23 @@ def report(state, cfg):
 
 
 def cadence(log_path, now_ts, days=7):
-    """How often the tracker really ran over the last `days`: (runs, longest gap in hours)."""
+    """How often the tracker really ran over the last `days`: (runs, longest gap in hours).
+    The last run before the window anchors the first gap, so an outage that started
+    earlier still counts."""
     try:
         with open(log_path) as fh:
             rows = list(csv.DictReader(fh))
     except OSError:
         return 0, None
     cutoff = now_ts - days * 86400
-    ts = sorted(t for t in (calendar.timegm(time.strptime(r["utc"], "%Y-%m-%d %H:%M"))
-                            for r in rows if r.get("utc")) if t >= cutoff)
+    ts = sorted(calendar.timegm(time.strptime(r["utc"], "%Y-%m-%d %H:%M")) for r in rows if r.get("utc"))
     if not ts:
         return 0, None
-    gaps = [b - a for a, b in zip(ts, ts[1:] + [now_ts])]
-    return len(ts), max(gaps) / 3600
+    inside = [t for t in ts if t >= cutoff]
+    before = [t for t in ts if t < cutoff]
+    points = before[-1:] + inside
+    gaps = [b - a for a, b in zip(points, points[1:] + [now_ts])]
+    return len(inside), max(gaps) / 3600
 
 
 def main():

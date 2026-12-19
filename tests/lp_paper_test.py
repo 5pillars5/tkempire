@@ -117,7 +117,7 @@ class LPPaperTest(unittest.TestCase):
     def test_cadence_counts_runs_and_longest_gap(self):
         import calendar, tempfile, time as _t
         base = calendar.timegm(_t.strptime("2026-12-18 00:00", "%Y-%m-%d %H:%M"))
-        rows = ["utc,price", "2026-12-01 00:00,1", "2026-12-18 00:00,1", "2026-12-18 00:10,1", "2026-12-18 05:10,1"]
+        rows = ["utc,price", "2026-12-18 00:00,1", "2026-12-18 00:10,1", "2026-12-18 05:10,1"]
         with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as fh:
             fh.write("\n".join(rows) + "\n")
         runs, gap = lp.cadence(fh.name, base + 6 * 3600, days=0.5)
@@ -125,6 +125,16 @@ class LPPaperTest(unittest.TestCase):
         self.assertEqual(runs, 3)
         self.assertAlmostEqual(gap, 5.0)
         self.assertEqual(lp.cadence("/nonexistent.csv", base), (0, None))
+
+    def test_cadence_counts_an_outage_that_began_before_the_window(self):
+        import calendar, tempfile, time as _t
+        base = calendar.timegm(_t.strptime("2026-12-18 00:00", "%Y-%m-%d %H:%M"))
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as fh:
+            fh.write("utc,price\n2026-12-01 00:00,1\n2026-12-17 23:50,1\n")
+        runs, gap = lp.cadence(fh.name, base, days=7)
+        os.unlink(fh.name)
+        self.assertEqual(runs, 1)
+        self.assertAlmostEqual(gap, (17 * 24 * 60 - 10) / 60)  # Dec 1 -> Dec 17 23:50
 
     def test_paper_only_no_signing_code(self):
         with open(lp.__file__) as fh:
