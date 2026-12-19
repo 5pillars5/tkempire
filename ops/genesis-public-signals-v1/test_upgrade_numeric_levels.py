@@ -31,12 +31,25 @@ class UpgradeTests(unittest.TestCase):
         self.assertIn(refresh_blob, (HERE / "refresh_cycle_release.py").read_text())
 
     def test_release_worker_keeps_server_edits_and_changes_only_the_pin(self):
-        # The live server copy (blob 64c79087...) has its own edits; the upgrade
-        # must keep them and swap only the refresh_snapshot.py pin.
+        # The installed copy (PR #157, blob 470d7233...) keeps the server's own
+        # edits; the upgrade must keep them and swap only the refresh_snapshot.py pin.
         raw = (HERE / "refresh_cycle_release.py").read_bytes()
         new_pin = upgrade.git_blob((HERE / "refresh_snapshot.py").read_bytes()).encode()
-        old = raw.replace(new_pin, b"b387245af0f55df43b9e45f5aec9deec094c1889")
-        self.assertEqual(upgrade.git_blob(old), "64c79087a323687b8623f7c159c04488df5e1ce5")
+        old = raw.replace(new_pin, b"d52c22f00c74d720daa16b3d769a3d42f3e7c7c0")
+        self.assertEqual(upgrade.git_blob(old), "470d7233b2aa8e0c2022367270bf07d5cf05d0ee")
+
+    def test_only_the_reader_and_its_pins_change_from_pr_157(self):
+        # The other two files differ from PR #157 only by the re-pinned hash.
+        import hashlib
+        pins = {
+            "refresh_snapshot.py": (
+                hashlib.sha256((HERE / "publisher.py").read_bytes()).hexdigest(),
+                "e3547464b301eedeb304e5241ab841f6956d5b5bca394a64b58b3dfac9c9cf6f"),
+        }
+        for name, (new_pin, old_pin) in pins.items():
+            _, _, old_blob, _ = next(f for f in upgrade.FILES if f[1] == name)
+            raw = (HERE / name).read_bytes().replace(new_pin.encode(), old_pin.encode())
+            self.assertEqual(upgrade.git_blob(raw), old_blob, name)
 
     def test_failed_refresh_restores_backup_and_resumes_timer(self):
         with tempfile.TemporaryDirectory() as tmp:

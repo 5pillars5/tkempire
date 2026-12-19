@@ -22,7 +22,7 @@ import tempfile
 from datetime import datetime, timezone
 
 PROJECTOR = Path("/root/tkempire/research/genesis_public_signals_staging/publisher.py")
-PROJECTOR_SHA256 = "e3547464b301eedeb304e5241ab841f6956d5b5bca394a64b58b3dfac9c9cf6f"
+PROJECTOR_SHA256 = "2d0521bd559b70dc918c719efb8a6cc2aabb397e7d39d610b9bfdfd55f8e965c"
 STAGING_DIR = Path("/var/lib/tkempire-genesis-signals-staging")
 SNAPSHOT = STAGING_DIR / "unapproved-projection.json"
 KEY_FILE = STAGING_DIR / "signal-id-hmac.key"

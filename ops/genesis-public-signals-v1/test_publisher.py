@@ -88,6 +88,30 @@ class PublicSignalTests(unittest.TestCase):
         self.assertEqual((signal["trigger"], signal["stop_loss"], signal["target"]),
                          (102.5, 99.0, 110.25))
 
+    def test_full_precision_decimal_text_levels_are_published(self):
+        # Computed stop/tp1 keep full float precision on the live engine, e.g.
+        # "0.7349142857142857"; 12-decimal limit dropped 282 of 307 stops.
+        self.active = []
+        self.canonical = {}
+        self.ledger = []
+        self.admission["records"][0].update(
+            entry="0.7012", stop="0.7349142857142857", tp1="2557.6749999999997")
+        self.write()
+        signal = self.project()["signals"][0]
+        self.assertEqual((signal["trigger"], signal["stop_loss"], signal["target"]),
+                         (0.7012, 0.73491429, 2557.675))
+
+    def test_overlong_decimal_text_levels_stay_missing(self):
+        self.active = []
+        self.canonical = {}
+        self.ledger = []
+        self.admission["records"][0].update(
+            entry="1." + "1" * 31, stop="12345678901.5", tp1="0." + "0" * 30 + "1")
+        self.write()
+        signal = self.project()["signals"][0]
+        self.assertEqual((signal["trigger"], signal["stop_loss"], signal["target"]),
+                         (None, None, None))
+
     def test_non_decimal_text_levels_stay_missing(self):
         self.active = []
         self.canonical = {}
