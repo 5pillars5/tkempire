@@ -53,8 +53,8 @@ FILES = (
      "d52c22f00c74d720daa16b3d769a3d42f3e7c7c0"),
     (APP_DIR / "refresh_cycle_release.py",
      "refresh_cycle_release.py",
-     "147bee64f173fa13d8cea5f7d906d4980b1d7d4e",
-     "e39fc41a5483b452d36ebc0c97f2e9c412672330"),
+     "64c79087a323687b8623f7c159c04488df5e1ce5",
+     "470d7233b2aa8e0c2022367270bf07d5cf05d0ee"),
 )
 
 

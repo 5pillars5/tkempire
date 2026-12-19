@@ -30,6 +30,14 @@ class UpgradeTests(unittest.TestCase):
         refresh_blob = upgrade.git_blob((HERE / "refresh_snapshot.py").read_bytes())
         self.assertIn(refresh_blob, (HERE / "refresh_cycle_release.py").read_text())
 
+    def test_release_worker_keeps_server_edits_and_changes_only_the_pin(self):
+        # The live server copy (blob 64c79087...) has its own edits; the upgrade
+        # must keep them and swap only the refresh_snapshot.py pin.
+        raw = (HERE / "refresh_cycle_release.py").read_bytes()
+        new_pin = upgrade.git_blob((HERE / "refresh_snapshot.py").read_bytes()).encode()
+        old = raw.replace(new_pin, b"b387245af0f55df43b9e45f5aec9deec094c1889")
+        self.assertEqual(upgrade.git_blob(old), "64c79087a323687b8623f7c159c04488df5e1ce5")
+
     def test_failed_refresh_restores_backup_and_resumes_timer(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
