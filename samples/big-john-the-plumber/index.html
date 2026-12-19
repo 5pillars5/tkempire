@@ -85,6 +85,24 @@ footer a{color:var(--hat)}
 .bar a{display:block;font:900 26px/1.1 "Big Shoulders Display",Impact,sans-serif;color:var(--ink);text-decoration:none}
 @media(min-width:900px){.bar{display:none}footer{padding-bottom:40px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+/* Hot and cold lines: the one eye-catching element. Light SVG + CSS, paused for reduced motion. */
+.pipes{display:block;width:100%;height:auto;margin:30px 0 -42px;overflow:visible}
+@media(max-width:700px){.pipes{width:230%;max-width:none;margin-left:-130%}}
+.pipe{fill:none;stroke:#2B5F99;stroke-width:22;stroke-linecap:round;stroke-linejoin:round}
+.pipe-edge{fill:none;stroke:#0E2A4A;stroke-width:26;stroke-linecap:round;stroke-linejoin:round}
+.flow{fill:none;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:14 26;animation:flow 1.6s linear infinite}
+.hot{stroke:#FF5A3C;filter:drop-shadow(0 0 6px #FF3B1F) drop-shadow(0 0 14px rgba(255,59,31,.55))}
+.cold{stroke:#5CC8FF;filter:drop-shadow(0 0 6px #2FB4FF) drop-shadow(0 0 14px rgba(47,180,255,.55));animation-duration:2s}
+.tag{font:700 15px "Public Sans",sans-serif;fill:#fff}
+.tag-hot{fill:#FFB4A6}.tag-cold{fill:#B8E6FF}
+.faucet{fill:#C9D3DC;stroke:#0E2A4A;stroke-width:3}
+.drop{fill:#7FD6FF;filter:drop-shadow(0 0 6px #2FB4FF);animation:drip 2.6s cubic-bezier(.55,0,1,.45) infinite}
+.ripple{fill:none;stroke:#7FD6FF;stroke-width:3;opacity:0;transform-box:fill-box;transform-origin:center;animation:ripple 2.6s ease-out infinite}
+@keyframes flow{to{stroke-dashoffset:-40}}
+@keyframes drip{0%,30%{transform:translateY(0) scale(.2);opacity:0}38%{transform:translateY(0) scale(1);opacity:1}80%{transform:translateY(58px) scale(1);opacity:1}82%,100%{transform:translateY(58px) scale(1);opacity:0}}
+@keyframes ripple{0%,80%{opacity:0;transform:scale(.2)}84%{opacity:.9}100%{opacity:0;transform:scale(1.6)}}
+@media(prefers-reduced-motion:reduce){.flow,.drop,.ripple{animation:none}.drop{opacity:1}}
+
 </style>
 </head>
 <body>
@@ -110,6 +128,17 @@ footer a{color:var(--hat)}
         <li>Based in southeast Rockford</li>
         <li>He explains the fix before he starts</li>
       </ul>
+      <svg class="pipes" viewBox="0 0 1000 150" role="img" aria-label="A hot water line glowing red and a cold water line glowing blue flow into a dripping faucet">
+        <!-- cold line (lower) -->
+        <path class="pipe-edge" d="M-20 112 H820 V60"/><path class="pipe" d="M-20 112 H820 V60"/><path class="flow cold" d="M-20 112 H820 V60"/>
+        <!-- hot line (upper) -->
+        <path class="pipe-edge" d="M-20 52 H760 V30 H880"/><path class="pipe" d="M-20 52 H760 V30 H880"/><path class="flow hot" d="M-20 52 H760 V30 H880"/>
+        <text class="tag tag-hot" x="620" y="35">Hot</text><text class="tag tag-cold" x="620" y="95">Cold</text>
+        <!-- faucet -->
+        <path class="faucet" d="M806 50 h40 v-30 h70 q30 0 30 30 v18 h-24 v-12 q0-12-12-12 h-64 v6 h-40 z"/>
+        <circle class="drop" cx="934" cy="76" r="7"/>
+        <ellipse class="ripple" cx="934" cy="140" rx="22" ry="5"/>
+      </svg>
     </div>
   </section>
 
