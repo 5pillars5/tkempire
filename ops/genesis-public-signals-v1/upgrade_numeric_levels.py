@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """One-shot, rollback-capable fix so Genesis signal levels reach the website.
 
-The Genesis engine saves entry/stop/tp1 as decimal text ("0.3736"). The
-installed projector only accepted numbers, so every public signal showed empty
-trigger, stop loss and target. This replaces exactly three files of the public
-signal refresh chain with the versions that accept decimal text:
+The Genesis engine saves entry/stop/tp1 as decimal text ("0.3736"). The first
+upgrade (PR #157) taught the projector to read decimal text but capped it at
+12 decimals; computed stop/tp1 keep full float precision ("0.7349142857142857"),
+so most public signals still showed an empty stop loss and target. This
+upgrade expects the PR #157 files to be installed and replaces exactly three
+files of the public signal refresh chain with the versions that accept up to
+30 decimals:
 
   publisher.py              (projector, read by refresh_snapshot.py)
   refresh_snapshot.py       (pins the new projector hash)
@@ -45,16 +48,16 @@ RAW = "https://raw.githubusercontent.com/5pillars5/tkempire/"
 FILES = (
     (Path("/root/tkempire/research/genesis_public_signals_staging/publisher.py"),
      "publisher.py",
-     "757753677a8ee5449c97d6e5d35c820b5d9f97e9",
-     "301eb6a48eb0751dd0add0d1198bf69992662401"),
+     "301eb6a48eb0751dd0add0d1198bf69992662401",
+     "229d5a724eaf272ab41e0d5a1b3fc87fb51c1acd"),
     (APP_DIR / "refresh_snapshot.py",
      "refresh_snapshot.py",
-     "b387245af0f55df43b9e45f5aec9deec094c1889",
-     "d52c22f00c74d720daa16b3d769a3d42f3e7c7c0"),
+     "d52c22f00c74d720daa16b3d769a3d42f3e7c7c0",
+     "3f91260e55df8f38fed6378bd5e0e1a05f138bdf"),
     (APP_DIR / "refresh_cycle_release.py",
      "refresh_cycle_release.py",
-     "64c79087a323687b8623f7c159c04488df5e1ce5",
-     "470d7233b2aa8e0c2022367270bf07d5cf05d0ee"),
+     "470d7233b2aa8e0c2022367270bf07d5cf05d0ee",
+     "16bc0d67c726c59a60a26bc3f2fa5e90dee11772"),
 )
 
 
@@ -122,8 +125,9 @@ def wait_until_idle(seconds=180):
 def levels_in_snapshot():
     data = json.loads(SNAPSHOT.read_bytes())
     rows = data.get("signals") or []
-    with_levels = sum(1 for s in rows if isinstance(s.get("trigger"), (int, float)))
-    return len(rows), with_levels
+    def count(key):
+        return sum(1 for s in rows if isinstance(s.get(key), (int, float)))
+    return len(rows), count("trigger"), count("stop_loss"), count("target")
 
 
 def preflight(ref):
@@ -174,9 +178,11 @@ def apply(ref):
             print("INSTALLED_" + name + "=" + new, flush=True)
         result = run("systemctl", "start", REFRESH_SERVICE, timeout=180)
         need(result.returncode == 0, "REFRESH_RUN_FAILED")
-        total, with_levels = levels_in_snapshot()
+        total, with_levels, with_stop, with_target = levels_in_snapshot()
         print("SNAPSHOT_SIGNALS=" + str(total))
         print("SNAPSHOT_SIGNALS_WITH_LEVELS=" + str(with_levels))
+        print("SNAPSHOT_SIGNALS_WITH_STOP=" + str(with_stop))
+        print("SNAPSHOT_SIGNALS_WITH_TARGET=" + str(with_target))
         need(total == 0 or with_levels > 0, "LEVELS_STILL_MISSING")
         need(run("systemctl", "is-active", "--quiet", ENGINE_SERVICE).returncode == 0,
              "GENESIS_ENGINE_NOT_ACTIVE")

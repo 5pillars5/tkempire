@@ -3,6 +3,13 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-19 — Claude (Genesis stop/target still empty after #157)
+**Follow-up PR, stacked on #157, for Colby to merge.** No engine, key or execution change; 24-hour level delay unchanged.
+- **#157 installed on the VPS 05:33 UTC** with Colby's go-ahead: `PREFLIGHT=PASS`, `UPGRADE=PASS`, backup `/root/tkempire/backups/security/genesis-numeric-levels-4tqmu3ev`, timer resumed, tkempire.service never restarted. Snapshot: trigger on 50/50 signals.
+- **Still broken:** public feed 05:36 UTC, 46 signals past the 24h wait, all with trigger but only 2 with stop + target. Cause: #157's `DECIMAL_RE` allowed at most 12 decimals; computed stop/tp1 keep full float precision (`"0.7349142857142857"`). Live admission records: stop 25/307 and tp1 40/307 accepted.
+- **Fix:** allow up to 30 decimals (`price()` still rounds to 8). Same records under the new rule: entry, stop and tp1 307/307. Pins re-chained (refresh_snapshot, export_snapshot, refresh_cycle, refresh_cycle_release). `upgrade_numeric_levels.py` now expects the #157 files as installed and also prints stop/target counts. Tests: 116 pass.
+- **VPS install (after merge):** same two commands with the new commit sha; replaces the same three files, same backup and auto-rollback.
+
 ## 2026-12-19 — Claude (Genesis checks + empty levels)
 **PR #157, for Colby to merge.** No engine, VPS, key or execution change; 24-hour level delay unchanged.
 - Durable Historian failed once (Dec 18 08:52 UTC, `ARCHIVE_HEAD_READBACK_MISMATCH`): it re-read LATEST.json at `?ref=main` seconds after its own write and got the old copy. Readback now pins the commit sha the write returned, with a short retry. Test: `tests/smart-money-history-readback.test.js`.
