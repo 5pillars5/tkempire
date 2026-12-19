@@ -47,6 +47,10 @@ a.sv-card:hover{border-color:#18e6ff99;box-shadow:0 0 26px #18e6ff2e}
 .sv-form textarea{min-height:110px;resize:vertical}
 .sv-form input:focus,.sv-form select:focus,.sv-form textarea:focus{outline:2px solid var(--cy);outline-offset:1px}
 .sv-note{color:var(--dim);font-size:14px;margin:0}
+.sv-pay{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:8px}
+.sv-pay .sv-btn{min-height:46px;padding:10px 16px;font-size:12px}
+.sv-btn:disabled{opacity:.55;cursor:wait}
+#payStatus:not(:empty){margin-top:10px;color:var(--gold)}
 .sv-foot{padding:40px 0 50px;border-top:1px solid var(--line);color:var(--dim);font-size:14px}
 .sv-foot b{color:var(--gold);font-family:Orbitron,sans-serif;letter-spacing:.12em}
 @media(max-width:600px){.sv-main{padding-top:80px}.sv-band{padding:34px 0}.sv-card{padding:18px}}

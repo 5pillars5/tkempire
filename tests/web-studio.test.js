@@ -34,7 +34,7 @@ test('Web Studio form posts only to FormSubmit, falls back to email, stores noth
   assert.match(js, /architect@tkempire\.io/);
   assert.match(js, /mailto:/, 'email fallback kept');
   const urls = [...js.matchAll(/https?:\/\/[^'"\s)]+/g)].map((m) => m[0]);
-  assert.ok(urls.every((u) => u.startsWith('https://formsubmit.co/')), 'only FormSubmit: ' + urls);
+  assert.ok(urls.every((u) => u.startsWith('https://formsubmit.co/') || u === 'https://checkout.stripe.com/'), 'only FormSubmit, plus the Stripe Checkout prefix check: ' + urls);
   assert.doesNotMatch(js, /XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie/);
   assert.match(html, /name="_honey"/, 'spam trap field present');
 });

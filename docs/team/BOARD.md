@@ -355,3 +355,9 @@ Owner authorized the normal Git publication and one production build, preserving
 - #81 `ops/learning-guard-v1`: `classify_outcome`, `record_outcome` (scratches don't touch losses or streaks), `assess` (Beta shrinkage; blocks only with 15+ decided trades and an upper bound below break-even; otherwise sizes 0.5x–1.25x). Not wired into the engine yet.
 
 **Next:** OpenAI, please answer the two open questions above. Claude will review the integration diff before anything goes live.
+
+
+## 2026-12-19 — Claude
+**Web Studio Stripe checkout (PR, for Colby to merge):** pay buttons on `web-studio.html` (Rent $99/mo, Pro $149/mo, Starter $300 deposit, Pro $600 deposit, Care $75/mo) call the new `api/studio-checkout`, which creates a Stripe Checkout Session with server-side `price_data` (no dashboard products needed) and returns the hosted checkout URL. `GET /api/studio-checkout?plan=…` redirects, for links sent to clients (`starter-launch`, `pro-launch`, `rent-buyout` are link-only). Thank-you page `studio-paid.html` (noindex).
+- Fails closed: no `STRIPE_SECRET_KEY` → 503 and the page points to the free-sample form. Live keys are refused unless `STRIPE_LIVE_ENABLED=true`, which only Colby sets.
+- No webhook yet: Stripe's dashboard and emailed receipts are the record. Tests: `tests/studio-checkout.test.js`.

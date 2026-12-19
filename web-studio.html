@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Manrope:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="/assets/css/site-tabs.css?v=9">
-<link rel="stylesheet" href="/assets/css/services.css?v=1">
+<link rel="stylesheet" href="/assets/css/services.css?v=2">
 <link rel="stylesheet" href="/assets/css/empire-grid.css?v=3">
 </head>
 <body>
@@ -37,24 +37,29 @@
           <h3>Rent-a-Site</h3>
           <div class="sv-price">$99 <small>per month</small></div>
           <ul class="sv-list"><li>One-page site, hosting and edits included</li><li>Pro with up to 5 pages and booking: $149/month</li><li>12-month minimum, then month to month</li><li>Own it anytime after 12 months for $500</li></ul>
+          <div class="sv-pay"><button class="sv-btn solid" type="button" data-checkout="rent-basic">RENT $99/MO</button><button class="sv-btn" type="button" data-checkout="rent-pro">PRO $149/MO</button></div>
         </div>
         <div class="sv-card" data-package="starter">
           <h3>Buy: Starter</h3>
           <div class="sv-price">$600 <small>one time</small></div>
           <ul class="sv-list"><li>One-page site that works on phones</li><li>Contact form and click-to-call</li><li>Google Maps and your hours</li></ul>
+          <div class="sv-pay"><button class="sv-btn" type="button" data-checkout="starter-deposit">PAY $300 TO START</button></div>
         </div>
         <div class="sv-card" data-package="pro">
           <h3>Buy: Pro</h3>
           <div class="sv-price">$1,200 <small>one time</small></div>
           <ul class="sv-list"><li>Up to 5 pages</li><li>Booking or quote request form</li><li>Google Business Profile cleanup</li></ul>
+          <div class="sv-pay"><button class="sv-btn" type="button" data-checkout="pro-deposit">PAY $600 TO START</button></div>
         </div>
         <div class="sv-card" data-package="care">
           <h3>Care plan</h3>
           <div class="sv-price">$75 <small>per month</small></div>
           <ul class="sv-list"><li>For sites you buy</li><li>Hosting, uptime checks, small edits</li><li>Monthly report and review help</li></ul>
+          <div class="sv-pay"><button class="sv-btn" type="button" data-checkout="care">START CARE $75/MO</button></div>
         </div>
       </div>
-      <p class="sv-note" style="margin-top:16px">Your domain name, photos and words are always yours. Buying: 50% to start, 50% at launch.</p>
+      <p class="sv-note" style="margin-top:16px">Your domain name, photos and words are always yours. Buying: 50% to start, 50% at launch. Secure checkout by Stripe.</p>
+      <p class="sv-note" id="payStatus" role="status" aria-live="polite"></p>
     </div>
   </section>
 
@@ -142,6 +147,48 @@
     } finally {
       button.disabled = false;
     }
+  });
+}
+</script>
+<script>
+{
+  // Pay buttons ask our own /api/studio-checkout for a Stripe Checkout link.
+  // Prices are set on the server; the page only sends the plan name.
+  const status = document.getElementById('payStatus');
+  if (new URLSearchParams(location.search).get('checkout') === 'cancelled') {
+    status.textContent = 'Checkout cancelled. Nothing was charged.';
+  }
+  // Coming back from Stripe with the Back button can restore this page from the
+  // back/forward cache with the buttons still disabled; turn them back on.
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    document.querySelectorAll('[data-checkout]').forEach((b) => { b.disabled = false; });
+    status.textContent = '';
+  });
+  document.querySelectorAll('[data-checkout]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const plan = btn.getAttribute('data-checkout');
+      document.querySelectorAll('[data-checkout]').forEach((b) => { b.disabled = true; });
+      status.textContent = 'Opening secure checkout…';
+      try {
+        const res = await fetch('/api/studio-checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ plan })
+        });
+        const out = await res.json().catch(() => ({}));
+        if (res.ok && typeof out.url === 'string' && out.url.indexOf('https://checkout.stripe.com/') === 0) {
+          location.href = out.url;
+          return;
+        }
+        status.textContent = res.status === 503
+          ? 'Online payment opens soon. Request a free sample below and we will call you.'
+          : 'Checkout is not available right now. Request a free sample below and we will call you.';
+      } catch (err) {
+        status.textContent = 'Checkout is not available right now. Request a free sample below and we will call you.';
+      }
+      document.querySelectorAll('[data-checkout]').forEach((b) => { b.disabled = false; });
+    });
   });
 }
 </script>
