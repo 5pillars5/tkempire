@@ -42,8 +42,14 @@ class UpgradeTests(unittest.TestCase):
                 sources[name] = (HERE / name).read_bytes()
             calls = []
 
+            states = iter(["activating", "activating", "inactive"])
+
             def fake_run(*args, timeout=60):
                 calls.append(args)
+                if args[:2] == ("systemctl", "is-active") and len(args) == 3:
+                    r = Result(0)
+                    r.stdout = next(states, "inactive")
+                    return r
                 return Result(1 if args[:2] == ("systemctl", "start") and
                               args[2] == upgrade.REFRESH_SERVICE else 0)
 
@@ -61,9 +67,12 @@ class UpgradeTests(unittest.TestCase):
                  patch.object(upgrade, "run", fake_run), \
                  patch.object(upgrade, "installed", fake_installed), \
                  patch.object(upgrade, "preflight", lambda ref: sources), \
-                 patch.object(upgrade.os, "chown", lambda *a: None):
+                 patch.object(upgrade.os, "chown", lambda *a: None), \
+                 patch.object(upgrade.time, "sleep", lambda s: None):
                 with self.assertRaises(upgrade.Stop):
                     upgrade.apply("abc1234")
+            self.assertEqual(sum(1 for a in calls if a[:2] == ("systemctl", "is-active")
+                                 and len(a) == 3), 3, "waited for the running refresh")
             for target, name, old_blob, _ in files:
                 self.assertEqual(upgrade.git_blob(target.read_bytes()), old_blob, name)
             self.assertIn(("systemctl", "start", upgrade.REFRESH_TIMER), calls)

@@ -30,6 +30,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from urllib.request import Request, urlopen
 
 APP_DIR = Path("/usr/local/lib/tkempire-genesis-public-signals")
@@ -109,6 +110,15 @@ def write_like(path, raw, st):
     need(git_blob(path.read_bytes()) == git_blob(raw), "READBACK_MISMATCH_" + path.name)
 
 
+def wait_until_idle(seconds=180):
+    for _ in range(seconds):
+        state = run("systemctl", "is-active", REFRESH_SERVICE).stdout.strip()
+        if state not in ("activating", "deactivating", "reloading"):
+            return
+        time.sleep(1)
+    raise Stop("REFRESH_STILL_RUNNING")
+
+
 def levels_in_snapshot():
     data = json.loads(SNAPSHOT.read_bytes())
     rows = data.get("signals") or []
@@ -155,6 +165,9 @@ def apply(ref):
     print("BACKUP_DIR=" + str(folder), flush=True)
     timer_stopped = run("systemctl", "stop", REFRESH_TIMER).returncode == 0
     try:
+        # A refresh the timer already started keeps running the old code; wait
+        # for it to finish so the verification run below uses the new files.
+        wait_until_idle()
         for path, name, _, new in FILES:
             _, st = installed(path)
             write_like(path, sources[name], st)
