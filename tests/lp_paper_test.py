@@ -101,7 +101,7 @@ class LPPaperTest(unittest.TestCase):
         self.assertIn("no gauge", lp.gauge_status(dict(live, gauge="0x" + "0" * 40)))
         self.assertIn("not readable", lp.gauge_status({}))
         self.assertIn("not readable", lp.gauge_status(None))
-        for k in ("reserve", "period_finish", "block_ts", "gauge"):
+        for k in ("reserve", "period_finish", "block_ts", "gauge", "sliq"):
             self.assertIn("not readable", lp.gauge_status(dict(live, **{k: None})))
 
     def test_lower_reward_reading_counts_nothing_and_keeps_saved_counter(self):

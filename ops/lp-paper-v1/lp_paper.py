@@ -132,7 +132,7 @@ def pending_reward_growth(rg, rate, reserve, sliq, last_updated, now):
 
 def gauge_status(g):
     """One line saying whether staked positions in this pool can earn AERO right now."""
-    if not g or any(g.get(k) is None for k in ("gauge", "rate", "reserve", "period_finish", "block_ts")):
+    if not g or any(g.get(k) is None for k in ("gauge", "rate", "reserve", "period_finish", "block_ts", "sliq")):
         return "Gauge: emission fields not readable, reward mode can't be checked"
     per_day = g["rate"] * 86400 / 1e18
     if not g.get("gauge") or int(g["gauge"], 16) == 0:
