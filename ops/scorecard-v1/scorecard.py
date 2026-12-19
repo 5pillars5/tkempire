@@ -7,7 +7,17 @@ VPS, exchanges or credentials.
 Accepted inputs (auto-detected):
   * EAI state file   -> {"trade_history": [{coin, action, pnl, result, hour, timestamp, ...}]}
   * Genesis history  -> {"closed_trades": [{asset, side, realized_pnl, pnl_unit, result, closed_at, ...}]}
-  * A plain JSON list of either row shape
+  * Genesis canonical closed-trade ledger (VPS data/genesis/canonical_closed_trades.json)
+                     -> {"trades": [{coin, direction, entry_price, exit_price, pnl, result, closed_at, tp_hit?}]}
+  * A plain JSON list of any of these row shapes
+
+Checked trades (canonical ledger only). Every row is labelled:
+  * PRICE_VERIFIED  pnl recomputes from the row's own entry/exit prices (within 0.02 pct points)
+  * TP1_CLAIMED     row says TP1 was hit; pnl is the half-at-TP1 blend, but the TP1
+                    price is not recorded, so the number cannot be re-derived
+  * UNVERIFIED      anything else (no tp_hit field and pnl does not match the prices)
+--verified-only scores PRICE_VERIFIED rows only. That subset excludes every TP1 win,
+so read it as a floor next to the full-ledger figures, not as the true win rate.
 
 Principles (v1.1, after independent review):
   * Every trade's PnL counts toward economics. Scratches (|pnl| <= threshold) are
@@ -36,8 +46,33 @@ BOOT_SAMPLES = 4000
 BOOT_SEED = 7
 
 
+VERIFY_TOLERANCE = 0.02   # percent points
+
+
+def verification(row):
+    """Label a canonical ledger row PRICE_VERIFIED, TP1_CLAIMED or UNVERIFIED."""
+    e, x, p = row.get('entry_price'), row.get('exit_price'), row.get('pnl')
+    side = str(row.get('direction') or '').upper()
+    nums = all(type(v) in (int, float) and math.isfinite(v) for v in (e, x, p))
+    if nums and e > 0 and side in ('BUY', 'SELL'):
+        raw = (x - e) / e * 100 * (1 if side == 'BUY' else -1)
+        if abs(raw - p) <= VERIFY_TOLERANCE:
+            return 'PRICE_VERIFIED'
+    tp = row.get('tp_hit')   # the ledger stores the TP level reached: 0, 1 or 2 (or a bool)
+    if tp is True or (type(tp) is int and tp >= 1):
+        return 'TP1_CLAIMED'
+    return 'UNVERIFIED'
+
+
 def normalize(row):
-    """Map either row shape to {asset, side, pnl, hour, ts, day, label, unit}."""
+    """Map any accepted row shape to {asset, side, pnl, hour, ts, day, label, unit}."""
+    if 'direction' in row and 'entry_price' in row and 'closed_at' in row:  # canonical ledger
+        ts = row.get('closed_at') or ''
+        hour = int(ts[11:13]) if len(ts) >= 13 and ts[11:13].isdigit() else None
+        return {'asset': row.get('coin'), 'side': row.get('direction'),
+                'pnl': float(row['pnl']), 'hour': hour, 'ts': ts, 'day': ts[:10],
+                'label': row.get('result'), 'unit': 'PERCENT',
+                'verification': verification(row)}
     if 'realized_pnl' in row:  # Genesis verified paper history
         ts = row.get('closed_at') or row.get('observed_at') or ''
         hour = int(ts[11:13]) if len(ts) >= 13 and ts[11:13].isdigit() else None
@@ -55,7 +90,7 @@ def load(path):
         data = json.load(f)
     meta = {}
     if isinstance(data, dict):
-        rows = data.get('trade_history') or data.get('closed_trades') or []
+        rows = data.get('trade_history') or data.get('closed_trades') or data.get('trades') or []
         for k in ('wins', 'losses', 'signals', 'total_pnl'):
             if k in data:
                 meta[k] = data[k]
@@ -197,9 +232,21 @@ def main(argv=None):
                     help='scratch threshold in the PnL unit (default 0.25 for percent, 0 otherwise)')
     ap.add_argument('--cost', type=float, default=0.0, help='per-trade cost to subtract, same unit')
     ap.add_argument('--json', action='store_true')
+    ap.add_argument('--verified-only', action='store_true',
+                    help='canonical ledger: score PRICE_VERIFIED rows only (excludes TP1 wins)')
     a = ap.parse_args(argv)
 
     trades, meta = load(a.path)
+    checks = {}
+    for t in trades:
+        if 'verification' in t:
+            checks[t['verification']] = checks.get(t['verification'], 0) + 1
+    if a.verified_only:
+        if not checks:
+            print('--verified-only needs the canonical ledger shape', file=sys.stderr)
+            return 2
+        trades = [t for t in trades if t.get('verification') == 'PRICE_VERIFIED']
+        meta = {}   # aggregate counters describe the full population, not this subset
     units = sorted({t['unit'] for t in trades}) or ['UNKNOWN']
     if len(units) > 1:
         print(f'Refusing to mix PnL units: {units}', file=sys.stderr)
@@ -218,6 +265,7 @@ def main(argv=None):
     trades.sort(key=lambda t: t['ts'] or '')
 
     report = {'unit': unit, 'scratch_threshold': scratch, 'cost_per_trade': a.cost,
+              'verification': checks or None, 'verified_only': a.verified_only,
               'overall': stats(trades, scratch),
               'by_side': breakdown(trades, 'side', scratch),
               'by_asset': breakdown(trades, 'asset', scratch),
@@ -230,6 +278,9 @@ def main(argv=None):
         return 0
     print(f"EMPIRE SCORECARD v1.1  {a.path}")
     print(f"  unit {unit} | scratch ±{scratch} | cost/trade {a.cost} | period {report.get('period')}")
+    if checks:
+        scope = 'PRICE_VERIFIED rows only' if a.verified_only else 'all rows'
+        print(f"  checked trades: {checks} | scored: {scope}")
     for k, v in report['overall'].items():
         print(f'  {k:44} {v}')
     for sect in ('by_side', 'by_asset', 'by_hour'):
