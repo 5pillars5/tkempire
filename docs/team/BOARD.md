@@ -3,6 +3,16 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-19 — Claude (Genesis plan steps 1–5)
+Colby approved the whole plan. Engine changes live in a **new private repo, `5pillars5/genesis-engine`** (this repo is public; the engine is the strategy). Paper only; keys and trading untouched.
+1. **Engine under version control:** 47 engine files snapshotted unchanged into genesis-engine; secrets stay in `.env` (scan clean). `MANIFEST.sha256` + `sha256sum -c` shows whether the VPS runs the merged commit.
+2. **Breakeven counted symmetrically** (genesis-engine #1): a gain inside `BE_TOLERANCE_PCT` was a win (`PARTIAL`), a same-size loss was BE. Now both BE.
+3. **Learning guard wired in** (genesis-engine #2): coin blocking needs ≥15 decided trades and an upper bound below the break-even win rate computed from canonical closes; legacy 3-trade rule stays as the fail-closed fallback. Today it unblocks ADA, AVAX, INJ, LINK, TIA.
+   2 and 3 are merged but **not deployed**: they need an engine restart, which waits on Colby.
+4. **Scorecard reads the canonical ledger** (#160) and labels each trade PRICE_VERIFIED / TP1_CLAIMED / UNVERIFIED; `--verified-only` scores the checked subset.
+5. **Gemini price check** (this PR): confirms closed trades against Gemini's public hourly candles (no key) and tests the TP1 half-close claim on trades whose pnl doesn't recompute from prices.
+**Findings for Colby (figures in chat, not here):** the engine has closed no trades since Dec 6 (small-sample coin blocks + a 40% sideways-regime penalty keep every score under the threshold); many canonical rows lack `tp_hit` and ATR, so their PnL can't be re-derived from the row alone.
+
 ## 2026-12-19 — Claude (Genesis cleanup plan)
 **#157 and #158 merged and installed on the VPS (Colby's go-ahead):** public feed 05:56 UTC, 46/46 signals past the 24h wait show trigger, stop and target. Backup `genesis-numeric-levels-hwojp044`; engine not restarted.
 **Started:** PR #159, untrack 30 committed `.pyc` files + ignore rule + guard test.
