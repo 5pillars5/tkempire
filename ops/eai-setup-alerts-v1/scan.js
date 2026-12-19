@@ -14,6 +14,9 @@ const PREFIX='data/eai-setups-v1/';
 const MAX_BYTES=400000,PAUSE_MS=250;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+// GitHub's contents API can serve the previous version for a few seconds after a write
+// (seen on the 2026-12-19 12:22 UTC scorecard run). Read back a few times before failing.
+const TIMING={readbackTries:5,readbackPauseMs:1000};
 const pathUri=p=>p.split('/').map(encodeURIComponent).join('/');
 
 function assertContext(env){
@@ -38,6 +41,14 @@ async function readGithub(path,token){
   if(bytes.length>MAX_BYTES)throw Error('REPO_OBJECT_OVERSIZE');
   return {sha:res.sha,bytes};
 }
+async function readBackMatches(path,token,bytes){
+  for(let i=0;i<TIMING.readbackTries;i++){
+    const after=await readGithub(path,token);
+    if(after.bytes&&hash(after.bytes)===hash(bytes))return true;
+    if(i<TIMING.readbackTries-1)await sleep(TIMING.readbackPauseMs*(i+1));
+  }
+  return false;
+}
 async function readJson(path,token){const d=await readGithub(path,token);return d.bytes?JSON.parse(d.bytes.toString('utf8')):null;}
 async function storeJson(path,obj,token,message){
   const bytes=Buffer.from(JSON.stringify(obj,null,2)+'\n');
@@ -48,8 +59,7 @@ async function storeJson(path,obj,token,message){
     const body={message,content:bytes.toString('base64'),branch:BRANCH};if(cur.sha)body.sha=cur.sha;
     try{
       await github('PUT',path,body,token);
-      const after=await readGithub(path,token);
-      if(!after.bytes||hash(after.bytes)!==hash(bytes))throw Error('WRITE_READBACK_SHA_MISMATCH');
+      if(!await readBackMatches(path,token,bytes))throw Error('WRITE_READBACK_SHA_MISMATCH');
       return {sha256:hash(bytes),unchanged:false};
     }catch(e){if(/GITHUB_PUT_(409|422)/.test(String(e.message))&&attempt<3){await sleep(900*(attempt+1));continue;}throw e;}
   }
@@ -151,16 +161,17 @@ const _gh={
   async publish(env,report,tradesGz){
     assertContext(env);const token=env.GITHUB_TOKEN;
     await storeJson(PREFIX+'scorecard/LATEST.json',report,token,'Publish EAI setup scorecard');
-    const back=await readJson(PREFIX+'scorecard/LATEST.json',token);
+    let back=null;
+    for(let i=0;i<TIMING.readbackTries&&back?.generated_at!==report.generated_at;i++){if(i)await sleep(TIMING.readbackPauseMs*i);back=await readJson(PREFIX+'scorecard/LATEST.json',token);}
     if(back?.generated_at!==report.generated_at)throw Error('SCORECARD_READBACK_FAIL');
     const path=PREFIX+'scorecard/backtest-trades.json.gz';
     for(let attempt=0;attempt<4;attempt++){
       const cur=await readGithub(path,token);
       if(cur.bytes&&cur.bytes.equals(tradesGz))return;
       const body={message:'Publish EAI setup backtest trades',content:tradesGz.toString('base64'),branch:BRANCH};if(cur.sha)body.sha=cur.sha;
-      try{await github('PUT',path,body,token);const after=await readGithub(path,token);if(!after.bytes||hash(after.bytes)!==hash(tradesGz))throw Error('TRADES_READBACK_FAIL');return;}
+      try{await github('PUT',path,body,token);if(!await readBackMatches(path,token,tradesGz))throw Error('TRADES_READBACK_FAIL');return;}
       catch(e){if(/GITHUB_PUT_(409|422)/.test(String(e.message))&&attempt<3){await sleep(900*(attempt+1));continue;}throw e;}
     }
   }
 };
-module.exports={run,gather,notifyTelegram,_gh,_store:{assertContext,readJson,storeJson}};
+module.exports={run,gather,notifyTelegram,_gh,_store:{assertContext,readJson,storeJson,TIMING}};
