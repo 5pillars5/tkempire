@@ -70,7 +70,8 @@
     // "More": every page, grouped. Names only — no explanations.
     const links = el('div','empire-global-nav__links');
     links.id = 'empire-nav-links';
-    groups.forEach(([heading,kind]) => {
+    // Studio pages keep the More menu to the company pages; the market pages stay off it.
+    groups.filter(([,kind]) => !STUDIO || kind === 'connect').forEach(([heading,kind]) => {
       const group = el('div','empire-global-nav__group');
       group.append(el('div','empire-global-nav__group-title',heading));
       tabs.filter(tab => tab[2] === kind).forEach(([label,href]) => {

@@ -43,3 +43,7 @@ test('on phones the homepage horizon sits below the hero text and buttons', () =
   assert.match(read('home/index.html'), /data-eg-horizon-phone="0\.8"/);
   assert.match(read('assets/js/empire-grid.js'), /function hz\(\) \{ return H \* \(W < 760 \? HZM : HZ\); \}/);
 });
+
+test('Web Studio More menu lists only the company pages', () => {
+  assert.match(read('assets/js/site-tabs.js'), /groups\.filter\(\(\[,kind\]\) => !STUDIO \|\| kind === 'connect'\)/);
+});
