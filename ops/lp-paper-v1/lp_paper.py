@@ -109,6 +109,14 @@ def dilution(L, active):
     return active / (active + L) if active + L > 0 else 0.0
 
 
+def reward_delta(now, before):
+    """Growth of the reward counter. It only ever rises; a lower reading means an
+    extrapolated value was followed by a stored one (failed field read), so count 0
+    instead of letting the modular difference wrap to a uint256-sized reward."""
+    d = growth_delta(now, before)
+    return 0 if d >= U256 // 2 else d
+
+
 def pending_reward_growth(rg, rate, reserve, sliq, last_updated, now):
     """rewardGrowthGlobalX128 as the gauge's earned() sees it: the stored value plus
     emissions since lastUpdated (rate per second, capped at the reserve), spread over
@@ -124,7 +132,7 @@ def pending_reward_growth(rg, rate, reserve, sliq, last_updated, now):
 
 def gauge_status(g):
     """One line saying whether staked positions in this pool can earn AERO right now."""
-    if not g or g.get("rate") is None:
+    if not g or any(g.get(k) is None for k in ("gauge", "rate", "reserve", "period_finish", "block_ts")):
         return "Gauge: emission fields not readable, reward mode can't be checked"
     per_day = g["rate"] * 86400 / 1e18
     if not g.get("gauge") or int(g["gauge"], 16) == 0:
@@ -159,26 +167,32 @@ class Chain:
 
     def snapshot(self):
         f = self.pool.functions
-        s = {"ts": time.time(), "sqrt": f.slot0().call()[0],
-             "fg0": f.feeGrowthGlobal0X128().call(), "fg1": f.feeGrowthGlobal1X128().call(),
-             "liq": f.liquidity().call()}
+        # Read everything at one block so the stored counter and the emission fields agree.
         try:
-            s["rg"] = f.rewardGrowthGlobalX128().call()
-            s["sliq"] = f.stakedLiquidity().call()
+            blk = self.w3.eth.get_block("latest")
+            at, block_ts = blk["number"], blk["timestamp"]
+        except Exception:
+            at, block_ts = "latest", None
+
+        def read(name):
+            return getattr(f, name)().call(block_identifier=at)
+
+        s = {"ts": time.time(), "sqrt": read("slot0")[0],
+             "fg0": read("feeGrowthGlobal0X128"), "fg1": read("feeGrowthGlobal1X128"),
+             "liq": read("liquidity")}
+        try:
+            s["rg"] = read("rewardGrowthGlobalX128")
+            s["sliq"] = read("stakedLiquidity")
         except Exception:
             s["rg"], s["sliq"] = None, None
-        g = {"liq": s["liq"], "sliq": s["sliq"], "rg_stored": s["rg"]}
+        g = {"liq": s["liq"], "sliq": s["sliq"], "rg_stored": s["rg"], "block_ts": block_ts}
         for name, key in (("rewardRate", "rate"), ("rewardReserve", "reserve"), ("periodFinish", "period_finish"),
                           ("rollover", "rollover"), ("lastUpdated", "last_updated"), ("gauge", "gauge")):
             try:
-                g[key] = getattr(f, name)().call()
+                g[key] = read(name)
             except Exception:
                 g[key] = None
-        try:
-            g["block_ts"] = self.w3.eth.get_block("latest")["timestamp"]
-        except Exception:
-            g["block_ts"] = None
-        s["rg"] = pending_reward_growth(s["rg"], g["rate"], g["reserve"], s["sliq"], g["last_updated"], g["block_ts"])
+        s["rg"] = pending_reward_growth(s["rg"], g["rate"], g["reserve"], s["sliq"], g["last_updated"], block_ts)
         s["gauge"] = g
         s["aero_usd"] = self.aero_price()
         return s
@@ -241,7 +255,7 @@ def tick(state, snap, cfg):
                 f1 = growth_delta(snap["fg1"], prev["fg1"]) * m["L"] / Q128 * dilution(m["L"], snap["liq"])
                 m["earned_usd"] += usd_value(state, f0, f1, p)
             elif snap.get("rg") is not None and prev.get("rg") is not None:
-                aero = growth_delta(snap["rg"], prev["rg"]) * m["L"] / Q128 * dilution(m["L"], snap["sliq"] or 0) / 1e18
+                aero = reward_delta(snap["rg"], prev["rg"]) * m["L"] / Q128 * dilution(m["L"], snap["sliq"] or 0) / 1e18
                 m["aero"] += aero
                 if snap.get("aero_usd"):
                     m["earned_usd"] += aero * snap["aero_usd"]
@@ -270,6 +284,8 @@ def tick(state, snap, cfg):
         a0, a1 = amounts(m["L"], p, m["pa"], m["pb"])
         m["value_usd"] = usd_value(state, a0, a1, p) + m["earned_usd"]
     state["last"] = {k: snap[k] for k in ("ts", "sqrt", "fg0", "fg1", "rg")}
+    if snap.get("rg") is not None and prev.get("rg") is not None and reward_delta(snap["rg"], prev["rg"]) == 0:
+        state["last"]["rg"] = prev["rg"]  # never step the saved counter backwards
     if snap.get("gauge"):
         state["gauge"] = dict(snap["gauge"])
     return p
