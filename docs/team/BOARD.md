@@ -7,6 +7,7 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 
 ## 2026-12-18 — Claude
 **Prospect sample site: Big John the Plumber (PR, for Colby to merge):** first Web Studio pitch sample at `/samples/big-john-the-plumber/`. Private by design: `noindex`, a visible "sample" banner, not in the sitemap or any menu; the link is only sent to the owner. Content uses only his public listing (name, phone, address, 15 years, plumbing / water heaters / heating); no invented reviews. The call-back form is inert and says so. Test `tests/samples-private.test.js` enforces the privacy rules for every future sample.
+**App page scroll jump (PR, for Colby to merge):** `live-data-qualification` was failing on `/experience/` at every phone width (already failing on main). Cause: a home list ("Current signals" / "Recent closes") lost rows on a live refresh, the box shrank ~160px and the page snapped up under the reader. Fix: `holdHeight()` sets the list box's min-height before `fill()`/`empty()` swap rows, so a list never shrinks during a visit (it can still grow). Checked in a browser: scroll position unchanged when 3 rows drop to 1. Test: `tests/experience-list-hold.test.js`; suite 532 pass.
 
 ## 2026-12-18 — Claude
 **Services + Web Studio (PR, for Colby to merge):** tkempire.io now shows what the company offers, not only market data.
