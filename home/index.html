@@ -161,6 +161,34 @@ a.sector:hover{border-color:#18e6ff99;box-shadow:0 0 26px #18e6ff2e}
   </div>
 </section>
 
+<style>
+/* Free ebook: CSS-only motion (transform and opacity), off under reduced motion */
+.book{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:26px;border:1px solid #f2c87988;border-radius:12px;background:linear-gradient(160deg,#141106d9,#03060be6)}
+.book .cover{display:block;width:clamp(120px,22vw,190px);aspect-ratio:480/621;border-radius:4px;overflow:hidden;box-shadow:0 14px 40px #000c,0 0 0 1px #f2c87955,0 0 26px #f2c87933;transform-origin:50% 90%}
+.book picture,.bookpop picture{display:block;height:100%}
+.book img,.bookpop img{display:block;width:100%;height:100%;object-fit:cover}
+.book small{display:inline-block;font:800 11px Orbitron,sans-serif;letter-spacing:.18em;color:var(--gold);margin-bottom:8px}
+.book h2{margin:0 0 8px}
+.book p{margin:0 0 20px;color:#cfe3f2;max-width:46ch}
+.book .cta{margin:0}
+@media(max-width:600px){.book{grid-template-columns:1fr;justify-items:center;text-align:center;padding:24px 18px}.book .cta{justify-content:center}}
+@keyframes jig{0%,84%,100%{transform:none}86%{transform:translateY(-6px) rotate(-6deg)}88%{transform:translateY(-6px) rotate(5deg)}90%{transform:translateY(-3px) rotate(-4deg)}92%{transform:rotate(2deg)}94%{transform:none}}
+@media (prefers-reduced-motion:no-preference){.book .cover{animation:jig 6s ease-in-out 1s infinite}.book:hover .cover{animation:none;transform:translateY(-4px) rotate(-2deg);transition:transform .2s}}
+</style>
+<section class="band" id="ebook">
+  <div class="w">
+    <div class="book">
+      <a class="cover" href="/ebook/the-dip-before-the-rise.pdf" target="_blank" rel="noopener" aria-label="Read The Dip Before the Rise (PDF, opens in a new tab)"><picture><source srcset="/assets/img/ebook-dip-cover-480.webp" type="image/webp"><img src="/assets/img/ebook-dip-cover-480.jpg" width="480" height="621" alt="Cover of The Dip Before the Rise" loading="lazy" decoding="async"></picture></a>
+      <div>
+        <small>FREE EBOOK</small>
+        <h2>The Dip Before the Rise</h2>
+        <p>Every great company hit the dip. Six stages of struggle, and how they climbed out. A 25-minute read.</p>
+        <div class="cta"><a class="btn solid" href="/ebook/the-dip-before-the-rise.pdf" target="_blank" rel="noopener">READ IT FREE</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 
 <style>
 .doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -195,6 +223,37 @@ footer p{margin:0;max-width:62ch}
     <div>© <span id="yr">2026</span> TK Empire · <a href="mailto:signals@tkempire.io">signals@tkempire.io</a></div>
   </div>
 </footer>
+
+<style>
+/* small book in the corner: slides in, does a little jig every few seconds, hides near the ebook band and footer */
+.bookpop{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:25;display:block;width:64px;aspect-ratio:480/621;border-radius:3px;box-shadow:0 10px 28px #000d,0 0 0 1px #f2c87977,0 0 18px #f2c87944;transform-origin:50% 100%;opacity:0;transform:translateY(24px);transition:opacity .35s,transform .35s;pointer-events:none}
+.bookpop.on{opacity:1;transform:none;pointer-events:auto}
+.bookpop span{position:absolute;left:50%;top:-11px;translate:-50%;white-space:nowrap;font:800 9px Orbitron,sans-serif;letter-spacing:.12em;color:#1a1206;background:var(--gold);padding:3px 6px;border-radius:99px;box-shadow:0 0 10px #f2c87988}
+.bookpop img{border-radius:3px}
+.bookpop-x{position:absolute;top:-10px;right:-10px;width:24px;height:24px;border-radius:50%;border:1px solid #f2c87988;background:#03060bf0;color:var(--gold);font:700 14px/1 Manrope,sans-serif;cursor:pointer;padding:0}
+.bookpop-x::before{content:"";position:absolute;inset:-10px}
+@media(min-width:760px){.bookpop{width:78px;right:22px;bottom:22px}}
+@media (prefers-reduced-motion:no-preference){.bookpop.on .jig{animation:jig 6s ease-in-out 2s infinite}}
+.bookpop .jig{display:block;height:100%;transform-origin:50% 100%}
+</style>
+<div class="bookpop" id="bookpop">
+  <a class="jig" href="/ebook/the-dip-before-the-rise.pdf" target="_blank" rel="noopener" aria-label="Free ebook: The Dip Before the Rise (PDF, opens in a new tab)"><span>FREE EBOOK</span><picture><source srcset="/assets/img/ebook-dip-cover-480.webp" type="image/webp"><img src="/assets/img/ebook-dip-cover-480.jpg" width="480" height="621" alt="" decoding="async"></picture></a>
+  <button class="bookpop-x" id="bookpopX" type="button" aria-label="Hide the ebook">×</button>
+</div>
+<script>
+{
+/* show after a beat; hide while the ebook band or footer is on screen, or once dismissed */
+const pop=document.getElementById('bookpop');let dismissed=false;try{dismissed=localStorage.getItem('tk-ebook-pop')==='hidden'}catch{}
+if(dismissed)pop.remove();else{
+  const seen=new Set();let ready=false;
+  const set=()=>pop.classList.toggle('on',ready&&!seen.size);
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));set()},{threshold:.15});
+    ['ebook'].forEach(id=>{const el=document.getElementById(id);if(el)io.observe(el)});const f=document.querySelector('footer');if(f)io.observe(f);}
+  setTimeout(()=>{ready=true;set()},1200);
+  document.getElementById('bookpopX').onclick=()=>{pop.remove();try{localStorage.setItem('tk-ebook-pop','hidden')}catch{}};
+}
+}
+</script>
 
 <script>
 {

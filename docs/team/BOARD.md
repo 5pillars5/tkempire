@@ -13,6 +13,9 @@ Colby approved the whole plan. Engine changes live in a **new private repo, `5pi
 5. **Gemini price check** (this PR): confirms closed trades against Gemini's public hourly candles (no key) and tests the TP1 half-close claim on trades whose pnl doesn't recompute from prices.
 **Findings for Colby (figures in chat, not here):** the engine has closed no trades since Dec 6 (small-sample coin blocks + a 40% sideways-regime penalty keep every score under the threshold); many canonical rows lack `tp_hit` and ATR, so their PnL can't be re-derived from the row alone.
 
+## 2026-12-19 — Claude (free ebook on the homepage)
+**Homepage ebook (PR, for Colby to merge):** "The Dip Before the Rise" is served at `/ebook/the-dip-before-the-rise.pdf` (opens inline in a new tab). `home/index.html` gets a "Free ebook" band after the market tape, plus a small cover in the bottom-right corner that slides in after 1.2 s, does a short jig every 6 s, hides while the band or footer is on screen, and can be dismissed (remembered in `localStorage`). Motion is CSS transform only and stops under reduced motion. Cover images: `assets/img/ebook-dip-cover-480.{webp,jpg}`. Built to merge alongside the Web Studio polish PR (#156). Tests: `tests/home-ebook.test.js`.
+
 ## 2026-12-19 — Claude (Genesis cleanup plan)
 **#157 and #158 merged and installed on the VPS (Colby's go-ahead):** public feed 05:56 UTC, 46/46 signals past the 24h wait show trigger, stop and target. Backup `genesis-numeric-levels-hwojp044`; engine not restarted.
 **Started:** PR #159, untrack 30 committed `.pyc` files + ignore rule + guard test.
