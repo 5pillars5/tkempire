@@ -101,6 +101,19 @@ class LPPaperTest(unittest.TestCase):
         self.assertIn("no gauge", lp.gauge_status(dict(live, gauge="0x" + "0" * 40)))
         self.assertIn("not readable", lp.gauge_status({}))
         self.assertIn("not readable", lp.gauge_status(None))
+        for k in ("reserve", "period_finish", "block_ts", "gauge"):
+            self.assertIn("not readable", lp.gauge_status(dict(live, **{k: None})))
+
+    def test_lower_reward_reading_counts_nothing_and_keeps_saved_counter(self):
+        st = lp.new_state(EURC_USDC, snap(0, 1.17, rg=10 ** 30), self.cfg)
+        # extrapolated reading earlier, now only the (lower) stored value came back
+        lp.tick(st, snap(600, 1.17, rg=10 ** 30 - 5), self.cfg)
+        self.assertEqual(st["reward"]["aero"], 0.0)
+        self.assertEqual(st["last"]["rg"], 10 ** 30)
+        self.assertEqual(lp.reward_delta(5, 15), 0)
+        self.assertEqual(lp.reward_delta(5, lp.U256 - 5), 10)  # a true wrap still counts
+        self.assertEqual(lp.reward_delta(15, 5), 10)
+
     def test_cadence_counts_runs_and_longest_gap(self):
         import calendar, tempfile, time as _t
         base = calendar.timegm(_t.strptime("2026-12-18 00:00", "%Y-%m-%d %H:%M"))
