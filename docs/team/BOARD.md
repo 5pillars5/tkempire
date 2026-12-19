@@ -3,6 +3,17 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-19 — Claude (LP paper tracker: reliable 10-minute runs)
+**PR for Colby to merge; the server cron install waits on his yes.** Paper only.
+- GitHub ran the scheduled tracker 22 times between Dec 11 and Dec 19 (about 1,200 expected), with gaps of up to 20 hours.
+- New `ops/lp-paper-v1/vps_tick.sh` runs one tick from a server cron, in its own `/opt/lp-paper` folder, pushing state to `lp-paper-data`. Never touches the engine.
+- The GitHub schedule stays as a backup and skips itself when the state is under 15 minutes old; a rejected push drops that tick instead of failing. REPORT.txt now shows runs and longest gap over 7 days.
+
+## 2026-12-19 — Claude (LP paper tracker: why reward mode shows 0 AERO)
+**PR for Colby to merge.** Paper only; read-only RPC, no keys.
+- **Finding:** the pool's `rewardGrowthGlobalX128` on `lp-paper-data` is identical in all 24 saved runs (Dec 11 to Dec 19), across the Dec 17 epoch flip, while fee growth kept rising. Confirmed by the live gauge check: the gauge has no reward reserve and its last emissions period ended Oct 22, 2026, so reward mode is correct to show 0.
+- **Fix:** read the pool's emission fields (`rewardRate`, `rewardReserve`, `periodFinish`, `lastUpdated`, `gauge`), add pending emissions to the counter like the gauge's `earned()` does, and print a Gauge line in REPORT.txt. New `--diagnose` mode, also run read-only on PRs. Tests added.
+
 ## 2026-12-19 — Claude (Genesis plan steps 1–5)
 Colby approved the whole plan. Engine changes live in a **new private repo, `5pillars5/genesis-engine`** (this repo is public; the engine is the strategy). Paper only; keys and trading untouched.
 1. **Engine under version control:** 47 engine files snapshotted unchanged into genesis-engine; secrets stay in `.env` (scan clean). `MANIFEST.sha256` + `sha256sum -c` shows whether the VPS runs the merged commit.

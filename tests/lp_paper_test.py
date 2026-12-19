@@ -65,6 +65,77 @@ class LPPaperTest(unittest.TestCase):
     def test_aero_priced_from_slipstream_pool(self):
         self.assertEqual(lp.CONFIG["aero_usdc_pool"].lower(), "0xbe00ff35af70e8415d0eb605a286d8a45466a4c1")
 
+    def test_pending_growth_adds_emissions_since_last_update(self):
+        sliq = 10 ** 15
+        # 1 AERO/second for 100 s, reserve plenty
+        rg = lp.pending_reward_growth(7, 10 ** 18, 10 ** 30, sliq, 1000, 1100)
+        self.assertEqual(rg, 7 + 100 * 10 ** 18 * lp.Q128 // sliq)
+
+    def test_pending_growth_capped_at_reserve(self):
+        sliq = 10 ** 15
+        rg = lp.pending_reward_growth(0, 10 ** 18, 5 * 10 ** 18, sliq, 0, 100)
+        self.assertEqual(rg, 5 * 10 ** 18 * lp.Q128 // sliq)
+
+    def test_pending_growth_unchanged_when_nothing_to_add(self):
+        for args in ((0, 10 ** 30, 10 ** 15), (10 ** 18, 0, 10 ** 15), (10 ** 18, 10 ** 30, 0)):
+            self.assertEqual(lp.pending_reward_growth(42, *args, 0, 100), 42)
+        self.assertEqual(lp.pending_reward_growth(42, None, 1, 1, 0, 100), 42)
+        self.assertIsNone(lp.pending_reward_growth(None, 1, 1, 1, 0, 100))
+
+    def test_pending_growth_feeds_reward_accrual(self):
+        st = lp.new_state(EURC_USDC, snap(0, 1.17), self.cfg)
+        L, sliq = st["reward"]["L"], 10 ** 15
+        # stored counter never moved, but the gauge paid 1 AERO over the hour
+        rg = lp.pending_reward_growth(0, 10 ** 18 // 3600 + 1, 10 ** 18, sliq, 0, 3600)
+        lp.tick(st, snap(3600, 1.17, rg=rg, sliq=sliq), self.cfg)
+        self.assertAlmostEqual(st["reward"]["aero"] / (L / (sliq + L)), 1.0, places=4)
+
+    def test_gauge_status_lines(self):
+        live = dict(gauge="0x" + "1" * 40, rate=10 ** 18, reserve=10 ** 21, period_finish=200, block_ts=100,
+                    liq=10 ** 15, sliq=5 * 10 ** 14)
+        self.assertIn("AERO/day to stakers", lp.gauge_status(live))
+        self.assertIn("50% of active", lp.gauge_status(live))
+        self.assertIn("paying 0 AERO", lp.gauge_status(dict(live, rate=0)))
+        self.assertIn("paying 0 AERO", lp.gauge_status(dict(live, period_finish=50)))
+        self.assertIn("nothing is staked", lp.gauge_status(dict(live, sliq=0)))
+        self.assertIn("no gauge", lp.gauge_status(dict(live, gauge="0x" + "0" * 40)))
+        self.assertIn("not readable", lp.gauge_status({}))
+        self.assertIn("not readable", lp.gauge_status(None))
+        for k in ("reserve", "period_finish", "block_ts", "gauge", "sliq"):
+            self.assertIn("not readable", lp.gauge_status(dict(live, **{k: None})))
+
+    def test_lower_reward_reading_counts_nothing_and_keeps_saved_counter(self):
+        st = lp.new_state(EURC_USDC, snap(0, 1.17, rg=10 ** 30), self.cfg)
+        # extrapolated reading earlier, now only the (lower) stored value came back
+        lp.tick(st, snap(600, 1.17, rg=10 ** 30 - 5), self.cfg)
+        self.assertEqual(st["reward"]["aero"], 0.0)
+        self.assertEqual(st["last"]["rg"], 10 ** 30)
+        self.assertEqual(lp.reward_delta(5, 15), 0)
+        self.assertEqual(lp.reward_delta(5, lp.U256 - 5), 10)  # a true wrap still counts
+        self.assertEqual(lp.reward_delta(15, 5), 10)
+
+    def test_cadence_counts_runs_and_longest_gap(self):
+        import calendar, tempfile, time as _t
+        base = calendar.timegm(_t.strptime("2026-12-18 00:00", "%Y-%m-%d %H:%M"))
+        rows = ["utc,price", "2026-12-18 00:00,1", "2026-12-18 00:10,1", "2026-12-18 05:10,1"]
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as fh:
+            fh.write("\n".join(rows) + "\n")
+        runs, gap = lp.cadence(fh.name, base + 6 * 3600, days=0.5)
+        os.unlink(fh.name)
+        self.assertEqual(runs, 3)
+        self.assertAlmostEqual(gap, 5.0)
+        self.assertEqual(lp.cadence("/nonexistent.csv", base), (0, None))
+
+    def test_cadence_counts_an_outage_that_began_before_the_window(self):
+        import calendar, tempfile, time as _t
+        base = calendar.timegm(_t.strptime("2026-12-18 00:00", "%Y-%m-%d %H:%M"))
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as fh:
+            fh.write("utc,price\n2026-12-01 00:00,1\n2026-12-17 23:50,1\n")
+        runs, gap = lp.cadence(fh.name, base, days=7)
+        os.unlink(fh.name)
+        self.assertEqual(runs, 1)
+        self.assertAlmostEqual(gap, (17 * 24 * 60 - 10) / 60)  # Dec 1 -> Dec 17 23:50
+
     def test_paper_only_no_signing_code(self):
         with open(lp.__file__) as fh:
             src = fh.read()
