@@ -3,6 +3,15 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-19 — Claude (Genesis checks + empty levels)
+**PR #157, for Colby to merge.** No engine, VPS, key or execution change; 24-hour level delay unchanged.
+- Durable Historian failed once (Dec 18 08:52 UTC, `ARCHIVE_HEAD_READBACK_MISMATCH`): it re-read LATEST.json at `?ref=main` seconds after its own write and got the old copy. Readback now pins the commit sha the write returned, with a short retry. Test: `tests/smart-money-history-readback.test.js`.
+- Verify Live Smart Money Navigation failed since Dec 18: still required Wallet Signals in the shared menu (removed on purpose). Requirement dropped; check now also runs on PRs.
+- Genesis Signals page: signals past the 24h wait with no levels now say "No levels recorded" instead of a blank card.
+- **Empty levels, root cause (Colby's read-only checks on the VPS, 04:42 UTC):** all 307 `signal_admission_state.json` records have `entry`/`stop`/`tp1`, but as decimal text. `publisher.py` `price()` accepted only int/float, so every level became null. Fix: `price()`/`score()` accept plain decimal text (no sign, exponent or words). Pins updated: `refresh_snapshot.py` PROJECTOR_SHA256, `export_snapshot.py` SOURCE_SHA256, `refresh_cycle.py` + `refresh_cycle_release.py` REFRESH_LIB_BLOB. Historical installers left on their audited baselines.
+- **Server copy of `refresh_cycle_release.py` (blob 64c79087, Dec 11) differs from the repo:** different NGINX_SHA256 and an added `publication_reader_preflight`. Repo copy now matches the server exactly, plus only the new refresh_snapshot pin.
+- **VPS install (Colby runs it):** `upgrade_numeric_levels.py --preflight --ref <sha>` then `--apply --ref <sha>`. Replaces only the projector, refresh_snapshot.py and refresh_cycle_release.py (blob-verified downloads), backs up to `/root/tkempire/backups/security/`, runs one refresh, checks the snapshot has levels, resumes the timer, auto-restores on failure. Never touches tkempire.service, data, keys, Nginx or units.
+
 
 
 ## 2026-12-18 — Claude

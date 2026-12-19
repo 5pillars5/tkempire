@@ -22,7 +22,7 @@ import time
 
 APP_DIR = Path("/usr/local/lib/tkempire-genesis-public-signals")
 REFRESH_LIB = APP_DIR / "refresh_snapshot.py"
-REFRESH_LIB_BLOB = "b387245af0f55df43b9e45f5aec9deec094c1889"
+REFRESH_LIB_BLOB = "d52c22f00c74d720daa16b3d769a3d42f3e7c7c0"
 READER = APP_DIR / "credential_reader_release.py"
 READER_BLOB = "c3f03b49b62a9f53bab729c9768b9b84537fcb22"
 GENESIS_SERVICE = "tkempire.service"
@@ -34,7 +34,7 @@ PREVIOUS = STAGING_DIR / ".previous-unapproved-projection.json"
 KEY = STAGING_DIR / "signal-id-hmac.key"
 LOCK = STAGING_DIR / "refresh.lock"
 NGINX = Path("/etc/nginx/sites-available/tkempire-genesis-api-stage")
-NGINX_SHA256 = "4dc8cf49978287d86fe1c46b06c213afe0ebd419df0fe92cd5df0fd00c6bdfb5"
+NGINX_SHA256 = "52afda313d798b30f371fa7c03547dbbdccb82b822303a61bcb8624bfa28ae4c"
 UNIT = Path("/etc/systemd/system/genesis-public-signals-staging.service")
 UNIT_SHA256 = "8a85b580609f2118c5967c22ac46d1903294b184acabc390274afe027e2cdb2e"
 DROPIN = Path("/etc/systemd/system/genesis-public-signals-staging.service.d/20-private-snapshot.conf")
@@ -110,6 +110,33 @@ def safe_feed(expect_fresh=False):
     require(probe(5097, "/signals", "POST")[0] == 405, "POST_NOT_REJECTED")
 
 
+def publication_reader_preflight(expect_fresh=False):
+    # An inactive reader cannot serve a stale snapshot. Recover only after
+    # all the independent baseline guards have passed and its port is closed.
+    import socket
+    if run("systemctl", "is-active", "--quiet", STAGING_SERVICE).returncode == 0:
+        safe_feed(expect_fresh=expect_fresh)
+        return
+    require(not expect_fresh, "READER_NOT_ACTIVE_AFTER_REFRESH")
+    result = run("systemctl", "show", STAGING_SERVICE,
+                 "-p", "LoadState,ActiveState,SubState,MainPID,ControlPID")
+    require(result.returncode == 0, "READER_STATE_UNAVAILABLE")
+    state = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+    require(state.get("LoadState") == "loaded" and
+            (state.get("ActiveState"), state.get("SubState")) in
+            (("inactive", "dead"), ("failed", "failed")) and
+            state.get("MainPID") == "0" and state.get("ControlPID") == "0",
+            "READER_NOT_SAFELY_STOPPED")
+    try:
+        with socket.create_connection(("127.0.0.1", 5097), timeout=1.0):
+            pass
+    except ConnectionRefusedError:
+        return
+    except OSError:
+        raise GuardError("READER_PORT_STATE_UNCERTAIN") from None
+    raise GuardError("UNEXPECTED_READER_PORT_LISTENER")
+
+
 def baseline(expect_fresh=False):
     require(os.geteuid() == 0, "ROOT_REQUIRED")
     require(sha256(NGINX.read_bytes()) == NGINX_SHA256,
@@ -126,13 +153,13 @@ def baseline(expect_fresh=False):
             and config.stdout.count(READER_EXEC) == 1
             and config.stdout.count(APPROVAL_DIRECTIVE) == 1,
             "CREDENTIAL_READER_CONFIGURATION_CHANGED")
-    for service in (GENESIS_SERVICE, NGINX_SERVICE, STAGING_SERVICE):
+    for service in (GENESIS_SERVICE, NGINX_SERVICE):
         require(run("systemctl", "is-active", "--quiet", service).returncode == 0,
                 "SERVICE_NOT_ACTIVE")
     require(run("systemctl", "is-enabled", STAGING_SERVICE).stdout.strip() == "disabled",
             "STAGING_UNIT_BOOT_ENABLED")
     require(probe(5000, "/health")[0] == 200, "GENESIS_HEALTH_FAILED")
-    safe_feed(expect_fresh=expect_fresh)
+    publication_reader_preflight(expect_fresh=expect_fresh)
 
 
 def verify_reader(new_obj):

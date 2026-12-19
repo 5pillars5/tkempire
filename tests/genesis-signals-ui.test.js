@@ -150,3 +150,10 @@ test('verified empty signal feed still renders zero and stale health stays unkno
  assert.equal(get('history-status').textContent,'Closed paper history: feed unavailable');
 });
 }
+test('signals past the 24-hour wait with no levels say so instead of showing nothing',()=>{
+  const html=file('genesis-signals.html');
+  assert.match(html,/else if\(s\.levels_embargoed===false\)\{/);
+  assert.match(html,/No levels recorded/);
+  // The embargo branch still comes first, so the 24-hour rule is unchanged.
+  assert.ok(html.indexOf("'Unlocks '+stamp(s.levels_available_at)")<html.indexOf('No levels recorded'));
+});

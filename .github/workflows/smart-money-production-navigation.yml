@@ -1,5 +1,9 @@
 name: Verify Live Smart Money Navigation
 on:
+  pull_request:
+    paths:
+      - 'tests/smart-money-production-navigation.js'
+      - '.github/workflows/smart-money-production-navigation.yml'
   push:
     branches: [main]
     paths:

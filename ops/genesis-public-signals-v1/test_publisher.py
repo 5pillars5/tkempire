@@ -76,6 +76,28 @@ class PublicSignalTests(unittest.TestCase):
                           "never publish", "private-ledger", "91234"]:
             self.assertNotIn(forbidden, raw)
 
+    def test_levels_saved_as_decimal_text_are_published(self):
+        # The live engine stores entry/stop/tp1 as text, e.g. "102.5".
+        self.active = []
+        self.canonical = {}
+        self.ledger = []
+        self.admission["records"][0].update(entry="102.5", stop="99", tp1="110.25")
+        self.write()
+        signal = self.project()["signals"][0]
+        self.assertEqual(signal["stage"], "QUALIFIED")
+        self.assertEqual((signal["trigger"], signal["stop_loss"], signal["target"]),
+                         (102.5, 99.0, 110.25))
+
+    def test_non_decimal_text_levels_stay_missing(self):
+        self.active = []
+        self.canonical = {}
+        self.ledger = []
+        self.admission["records"][0].update(entry="-1", stop="1e9", tp1="nan")
+        self.write()
+        signal = self.project()["signals"][0]
+        self.assertEqual((signal["trigger"], signal["stop_loss"], signal["target"]),
+                         (None, None, None))
+
     def test_missing_canonical_match_never_creates_open_position(self):
         self.active[0]["entry"] = 500
         self.write()
