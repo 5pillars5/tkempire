@@ -145,6 +145,7 @@ test('every pay button on the Web Studio page names a real plan', () => {
   for (const b of buttons) assert.ok(PLANS[b], b);
   assert.match(html, /fetch\('\/api\/studio-checkout'/);
   assert.match(html, /id="payStatus"/);
+  assert.match(html, /addEventListener\('pageshow'[\s\S]*?persisted[\s\S]*?disabled = false/, 'buttons re-enabled after Back from Stripe');
   const paid = fs.readFileSync(path.join(__dirname, '..', 'studio-paid.html'), 'utf8');
   assert.match(paid, /noindex/);
 });

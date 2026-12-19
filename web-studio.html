@@ -158,6 +158,13 @@
   if (new URLSearchParams(location.search).get('checkout') === 'cancelled') {
     status.textContent = 'Checkout cancelled. Nothing was charged.';
   }
+  // Coming back from Stripe with the Back button can restore this page from the
+  // back/forward cache with the buttons still disabled; turn them back on.
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    document.querySelectorAll('[data-checkout]').forEach((b) => { b.disabled = false; });
+    status.textContent = '';
+  });
   document.querySelectorAll('[data-checkout]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const plan = btn.getAttribute('data-checkout');
