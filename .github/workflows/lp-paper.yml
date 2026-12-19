@@ -9,6 +9,8 @@ on:
       - 'tests/lp_paper_test.py'
       - '.github/workflows/lp-paper.yml'
   schedule:
+    # Backup only: GitHub drops most of these. The server cron (ops/lp-paper-v1/vps_tick.sh)
+    # is the main runner; a scheduled run skips itself if the state is under 15 min old.
     - cron: '7,17,27,37,47,57 * * * *'
   workflow_dispatch:
 permissions:
@@ -73,7 +75,20 @@ jobs:
           else
             mkdir state && git -C state init -q -b lp-paper-data && git -C state remote add origin "$REMOTE"
           fi
+      - name: Skip if the server ticked recently
+        id: fresh
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, time
+          try:
+              ts = json.load(open("state/lp_state.json"))["last"]["ts"]
+          except Exception:
+              ts = 0
+          recent = time.time() - ts < 900 and os.environ["GITHUB_EVENT_NAME"] == "schedule"
+          print("skip=" + ("true" if recent else "false"))
+          PY
       - name: Tick (read pool, update simulated position)
+        if: steps.fresh.outputs.skip != 'true'
         env:
           LP_STATE_DIR: ${{ github.workspace }}/state
           BASE_RPC: ${{ secrets.BASE_RPC }}
@@ -82,10 +97,11 @@ jobs:
           .venv/bin/python ops/lp-paper-v1/lp_paper.py
           .venv/bin/python ops/lp-paper-v1/lp_paper.py --report | tee state/REPORT.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Save state
+        if: steps.fresh.outputs.skip != 'true'
         run: |
           cd state
           git config user.name "lp-paper-bot"
           git config user.email "lp-paper-bot@users.noreply.github.com"
           git add lp_state.json lp_log.csv REPORT.txt
           git commit -q -m "LP paper tick" || exit 0
-          git push -q origin HEAD:lp-paper-data
+          git push -q origin HEAD:lp-paper-data || echo "::notice::Server wrote first; dropping this tick (the next one covers the gap)"

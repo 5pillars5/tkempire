@@ -3,6 +3,12 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-19 — Claude (LP paper tracker: reliable 10-minute runs)
+**PR for Colby to merge; the server cron install waits on his yes.** Paper only.
+- GitHub ran the scheduled tracker 22 times between Dec 11 and Dec 19 (about 1,200 expected), with gaps of up to 20 hours.
+- New `ops/lp-paper-v1/vps_tick.sh` runs one tick from a server cron, in its own `/opt/lp-paper` folder, pushing state to `lp-paper-data`. Never touches the engine.
+- The GitHub schedule stays as a backup and skips itself when the state is under 15 minutes old; a rejected push drops that tick instead of failing. REPORT.txt now shows runs and longest gap over 7 days.
+
 ## 2026-12-19 — Claude (LP paper tracker: why reward mode shows 0 AERO)
 **PR for Colby to merge.** Paper only; read-only RPC, no keys.
 - **Finding:** the pool's `rewardGrowthGlobalX128` on `lp-paper-data` is identical in all 24 saved runs (Dec 11 to Dec 19), across the Dec 17 epoch flip, while fee growth kept rising. Most likely the EURC/USDC pool's gauge is getting no AERO votes, so reward mode is correct to show 0.

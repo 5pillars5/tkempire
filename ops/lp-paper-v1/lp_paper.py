@@ -21,7 +21,7 @@ Usage:
 PAPER ONLY: read-only RPC calls, no keys, no transactions. Numbers are a simulation.
 Env: BASE_RPC (optional RPC URL), LP_STATE_DIR (where state/log live).
 """
-import argparse, csv, json, math, os, sys, time
+import argparse, calendar, csv, json, math, os, sys, time
 
 CONFIG = {
     "rpc": os.environ.get("BASE_RPC", "https://mainnet.base.org"),
@@ -320,6 +320,22 @@ def report(state, cfg):
         print("  (Under 14 days: annualised numbers are noisy.)")
 
 
+def cadence(log_path, now_ts, days=7):
+    """How often the tracker really ran over the last `days`: (runs, longest gap in hours)."""
+    try:
+        with open(log_path) as fh:
+            rows = list(csv.DictReader(fh))
+    except OSError:
+        return 0, None
+    cutoff = now_ts - days * 86400
+    ts = sorted(t for t in (calendar.timegm(time.strptime(r["utc"], "%Y-%m-%d %H:%M"))
+                            for r in rows if r.get("utc")) if t >= cutoff)
+    if not ts:
+        return 0, None
+    gaps = [b - a for a, b in zip(ts, ts[1:] + [now_ts])]
+    return len(ts), max(gaps) / 3600
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--report", action="store_true")
@@ -337,7 +353,11 @@ def main():
         return
     if a.report:
         with open(STATE) as fh:
-            report(json.load(fh), CONFIG)
+            st = json.load(fh)
+        report(st, CONFIG)
+        runs, gap = cadence(LOG, st["last"]["ts"])
+        if gap is not None:
+            print(f"  Runs in last 7 days: {runs} (every 10 min would be ~1,008) · longest gap {gap:.1f} h")
         return
     chain = Chain(CONFIG)
     snap = chain.snapshot()

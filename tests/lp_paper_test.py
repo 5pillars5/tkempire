@@ -101,6 +101,17 @@ class LPPaperTest(unittest.TestCase):
         self.assertIn("no gauge", lp.gauge_status(dict(live, gauge="0x" + "0" * 40)))
         self.assertIn("not readable", lp.gauge_status({}))
         self.assertIn("not readable", lp.gauge_status(None))
+    def test_cadence_counts_runs_and_longest_gap(self):
+        import calendar, tempfile, time as _t
+        base = calendar.timegm(_t.strptime("2026-12-18 00:00", "%Y-%m-%d %H:%M"))
+        rows = ["utc,price", "2026-12-01 00:00,1", "2026-12-18 00:00,1", "2026-12-18 00:10,1", "2026-12-18 05:10,1"]
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as fh:
+            fh.write("\n".join(rows) + "\n")
+        runs, gap = lp.cadence(fh.name, base + 6 * 3600, days=0.5)
+        os.unlink(fh.name)
+        self.assertEqual(runs, 3)
+        self.assertAlmostEqual(gap, 5.0)
+        self.assertEqual(lp.cadence("/nonexistent.csv", base), (0, None))
 
     def test_paper_only_no_signing_code(self):
         with open(lp.__file__) as fh:
