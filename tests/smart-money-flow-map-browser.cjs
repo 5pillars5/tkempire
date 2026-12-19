@@ -56,7 +56,9 @@ async function run(){
   assert.equal(await page.locator('.flowrow').count(),2);
   assert.match(await page.locator('#detailTitle').innerText(),/Bitcoin/);
   assert.ok(await page.locator('#flowChart path').count()>0);
-  assert.equal(await page.locator('nav.empire-global-nav a[href="/smart-money-flow.html"]').count(),1);
+  // The flow map is reachable twice by design: the Heat tab and Flow Map in the More menu.
+  assert.equal(await page.locator('nav.empire-global-nav .empire-global-nav__quick a[href="/smart-money-flow.html"]').count(),1);
+  assert.equal(await page.locator('nav.empire-global-nav .empire-global-nav__links a[href="/smart-money-flow.html"]').count(),1);
   await page.locator('#directionFilter').selectOption('sell');
   assert.equal(await page.locator('.flowrow').count(),1);
   assert.match(await page.locator('.flowrow').innerText(),/down/);
@@ -80,7 +82,7 @@ async function run(){
   assert.equal(await mobile.locator('.flowrow').count(),2);
   const toggle=mobile.locator('nav.empire-global-nav button.empire-global-nav__toggle');
   await toggle.click();
-  assert.equal(await mobile.locator('nav.empire-global-nav a[href="/smart-money-flow.html"]').isVisible(),true);
+  assert.equal(await mobile.locator('nav.empire-global-nav .empire-global-nav__links a[href="/smart-money-flow.html"]').isVisible(),true);
   await mobile.keyboard.press('Escape');
   assert.equal(await toggle.getAttribute('aria-expanded'),'false');
   console.log('FLOW_MAP_MOBILE=PASS');
