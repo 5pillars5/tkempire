@@ -27,6 +27,8 @@ test('homepage has the ebook band after the markets and a dismissible corner boo
   assert.match(home, /id="bookpop"/);
   assert.match(home, /id="bookpopX"[^>]*aria-label="Hide the ebook"/);
   assert.match(home, /localStorage\.setItem\('tk-ebook-pop','hidden'\)/);
+  assert.match(home, /\.bookpop\{[^}]*visibility:hidden/, 'hidden corner book is out of the tab order');
+  assert.match(home, /\.bookpop\.on\{[^}]*visibility:visible/);
   for (const m of home.matchAll(/<img src="\/assets\/img\/ebook-dip-cover-480\.jpg"[^>]*>/g))
     assert.match(m[0], /width="480" height="621"/, 'cover reserves its size so nothing shifts');
 });
