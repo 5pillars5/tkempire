@@ -111,6 +111,7 @@
 
     // Primary links (same as the homepage app). On phones they become a bottom tab bar.
     const quick = el('div','empire-global-nav__quick');
+    if (STUDIO) quick.style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))'; // three tabs fill the phone tab bar (ignored on desktop, where it is a row)
     (STUDIO ? studioPrimary : primary).forEach(([label,href,icon]) => {
       const a = el('a','empire-global-nav__quick-link');
       a.href = href;
