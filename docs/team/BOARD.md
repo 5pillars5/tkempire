@@ -3,6 +3,13 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-19 — Claude (Genesis checks + empty levels)
+**PR #157, for Colby to merge.** No engine, VPS, key or execution change; 24-hour level delay unchanged.
+- Durable Historian failed once (Dec 18 08:52 UTC, `ARCHIVE_HEAD_READBACK_MISMATCH`): it re-read LATEST.json at `?ref=main` seconds after its own write and got the old copy. Readback now pins the commit sha the write returned, with a short retry. Test: `tests/smart-money-history-readback.test.js`.
+- Verify Live Smart Money Navigation failed since Dec 18: still required Wallet Signals in the shared menu (removed on purpose). Requirement dropped; check now also runs on PRs.
+- Genesis Signals page: signals past the 24h wait with no levels now say "No levels recorded" instead of a blank card.
+- **Still open (VPS, needs Colby):** `/api/genesis/signals` has trigger/stop/target null for all 50 signals (Dec 3 to Dec 18), so the projector finds no `entry`/`stop`/`tp1` in `signal_admission_state.json` records. Same finding as the 12-17 entry. Next step is a read-only look at that file's field names on the VPS.
+
 
 
 ## 2026-12-18 — Claude

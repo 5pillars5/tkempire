@@ -74,6 +74,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .levels div{min-width:0}.levels small{display:block;color:var(--muted);font-size:10px}.levels strong{display:block;margin-top:4px;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .levels .stop{color:var(--red)}.levels .target{color:var(--green)}
 .levels-locked{display:grid;gap:3px;padding:13px 14px;margin:2px 0;border:1px dashed #4f6a85;border-radius:11px;background:#0b1a2b}
+.levels-none strong{color:var(--muted)}
 .levels-locked small{color:var(--muted);font-size:10px;letter-spacing:.04em}.levels-locked strong{color:#ffe1a8;font-size:15px}.levels-locked span{color:var(--muted);font-size:11px}
 .market-quote{margin:0 0 14px;padding:12px 14px;border:1px solid #456681;border-radius:12px;background:#0a2035;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .market-quote small{color:#a9c5df;font-size:11px;display:block}
@@ -317,6 +318,14 @@ footer{max-width:1160px;margin:auto;padding:20px 14px 40px;color:var(--muted);fo
       metric(levels,'Stop loss',price(s.stop_loss),'stop');
       metric(levels,'Target',price(s.target),'target');
       article.append(levels);
+    }else if(s.levels_embargoed===false){
+      // Past the 24-hour wait but the engine sent no levels: say so instead of
+      // leaving the card blank, and never invent a price.
+      const none=node('div','levels-locked levels-none');
+      none.append(node('small','','Trigger · stop loss · target'),
+        node('strong','','No levels recorded'),
+        node('span','','Genesis did not record levels for this signal'));
+      article.append(none);
     }
     if(typeof s.confidence==='number'){
       const confidence=node('div','confidence');
