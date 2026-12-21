@@ -1470,7 +1470,89 @@
       "at_iso": "2026-12-21T06:00:00.000Z",
       "observed_at": "2026-12-21T06:01:40.377Z",
       "lag_ms": 100377
+    },
+    {
+      "id": "INJ|1h|1797800400000|stop",
+      "type": "stop",
+      "at": 1797836400000,
+      "pair": "INJ",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 4.9496,
+      "price": 5.0388,
+      "after_tp": 1,
+      "pnl_r": -0.3833,
+      "result": "STOPPED_AFTER_TP1",
+      "at_iso": "2026-12-21T07:00:00.000Z",
+      "observed_at": "2026-12-21T07:00:40.640Z",
+      "lag_ms": 40640
+    },
+    {
+      "id": "INJ|1h|1797832800000|setup",
+      "type": "setup",
+      "at": 1797836400000,
+      "pair": "INJ",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "support bounce",
+      "level": 4.9631,
+      "touches": 4,
+      "entry": 5.0115,
+      "stop": 4.9319,
+      "targets": [
+        5.0911,
+        5.1707,
+        5.2504
+      ],
+      "at_iso": "2026-12-21T07:00:00.000Z",
+      "observed_at": "2026-12-21T07:00:40.640Z",
+      "lag_ms": 40640
+    },
+    {
+      "id": "OP|1h|1797832800000|setup",
+      "type": "setup",
+      "at": 1797836400000,
+      "pair": "OP",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "resistance rejection",
+      "level": 0.061085,
+      "touches": 2,
+      "entry": 0.06013,
+      "stop": 0.061464,
+      "targets": [
+        0.058796,
+        0.057461,
+        0.056127
+      ],
+      "at_iso": "2026-12-21T07:00:00.000Z",
+      "observed_at": "2026-12-21T07:00:40.640Z",
+      "lag_ms": 40640
+    },
+    {
+      "id": "TIA|1h|1797832800000|setup",
+      "type": "setup",
+      "at": 1797836400000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "resistance rejection",
+      "level": 0.24827,
+      "touches": 3,
+      "entry": 0.24632,
+      "stop": 0.249621,
+      "targets": [
+        0.243019,
+        0.239717,
+        0.236416
+      ],
+      "at_iso": "2026-12-21T07:00:00.000Z",
+      "observed_at": "2026-12-21T07:00:40.640Z",
+      "lag_ms": 40640
     }
   ],
-  "updated_at": "2026-12-21T06:01:40.377Z"
+  "updated_at": "2026-12-21T07:00:40.640Z"
 }
