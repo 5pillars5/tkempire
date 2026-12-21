@@ -696,7 +696,105 @@
       "at_iso": "2026-12-21T01:00:00.000Z",
       "observed_at": "2026-12-21T01:02:11.808Z",
       "lag_ms": 131808
+    },
+    {
+      "id": "ADA|1h|1797807600000|stop",
+      "type": "stop",
+      "at": 1797818400000,
+      "pair": "ADA",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 0.13253,
+      "price": 0.13027,
+      "after_tp": 0,
+      "pnl_r": -1.0528,
+      "result": "STOPPED",
+      "at_iso": "2026-12-21T02:00:00.000Z",
+      "observed_at": "2026-12-21T02:00:28.104Z",
+      "lag_ms": 28104
+    },
+    {
+      "id": "AVAX|1h|1797606000000|stop",
+      "type": "stop",
+      "at": 1797818400000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 5.9971,
+      "price": 5.8845,
+      "after_tp": 1,
+      "pnl_r": -0.3812,
+      "result": "STOPPED_AFTER_TP1",
+      "at_iso": "2026-12-21T02:00:00.000Z",
+      "observed_at": "2026-12-21T02:00:28.104Z",
+      "lag_ms": 28104
+    },
+    {
+      "id": "DOGE|1h|1797814800000|setup",
+      "type": "setup",
+      "at": 1797818400000,
+      "pair": "DOGE",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "breakdown",
+      "level": 0.048498,
+      "touches": 3,
+      "entry": 0.048227,
+      "stop": 0.048837,
+      "targets": [
+        0.047617,
+        0.047007,
+        0.046396
+      ],
+      "at_iso": "2026-12-21T02:00:00.000Z",
+      "observed_at": "2026-12-21T02:00:28.104Z",
+      "lag_ms": 28104
+    },
+    {
+      "id": "INJ|1h|1797814800000|setup",
+      "type": "setup",
+      "at": 1797818400000,
+      "pair": "INJ",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "support bounce",
+      "level": 4.8584,
+      "touches": 7,
+      "entry": 4.8815,
+      "stop": 4.8217,
+      "targets": [
+        4.9413,
+        5.0011,
+        5.061
+      ],
+      "at_iso": "2026-12-21T02:00:00.000Z",
+      "observed_at": "2026-12-21T02:00:28.104Z",
+      "lag_ms": 28104
+    },
+    {
+      "id": "OP|1h|1797814800000|setup",
+      "type": "setup",
+      "at": 1797818400000,
+      "pair": "OP",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "resistance rejection",
+      "level": 0.059862,
+      "touches": 4,
+      "entry": 0.05965,
+      "stop": 0.060305,
+      "targets": [
+        0.058995,
+        0.058339,
+        0.057684
+      ],
+      "at_iso": "2026-12-21T02:00:00.000Z",
+      "observed_at": "2026-12-21T02:00:28.104Z",
+      "lag_ms": 28104
     }
   ],
-  "updated_at": "2026-12-21T01:02:11.808Z"
+  "updated_at": "2026-12-21T02:00:28.104Z"
 }
