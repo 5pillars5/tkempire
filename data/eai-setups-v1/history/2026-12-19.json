@@ -3928,6 +3928,28 @@
       "lag_ms": 171217
     },
     {
+      "id": "ETH|1h|1797703200000|setup",
+      "type": "setup",
+      "at": 1797706800000,
+      "pair": "ETH",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "breakdown",
+      "level": 1550.5,
+      "touches": 2,
+      "entry": 1544.5,
+      "stop": 1557.78,
+      "targets": [
+        1531.22,
+        1517.95,
+        1504.67
+      ],
+      "at_iso": "2026-12-19T19:00:00.000Z",
+      "observed_at": "2026-12-21T23:05:34.228Z",
+      "lag_ms": 187534228
+    },
+    {
       "id": "INJ|1h|1797703200000|setup",
       "type": "setup",
       "at": 1797706800000,
@@ -4478,6 +4500,22 @@
       "lag_ms": 77896
     },
     {
+      "id": "ETH|1h|1797703200000|stop",
+      "type": "stop",
+      "at": 1797717600000,
+      "pair": "ETH",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 1544.5,
+      "price": 1557.78,
+      "after_tp": 0,
+      "pnl_r": -1.1047,
+      "result": "STOPPED",
+      "at_iso": "2026-12-19T22:00:00.000Z",
+      "observed_at": "2026-12-21T23:05:34.228Z",
+      "lag_ms": 176734228
+    },
+    {
       "id": "ETH|1h|1797714000000|setup",
       "type": "setup",
       "at": 1797717600000,
@@ -4872,6 +4910,28 @@
       "lag_ms": 5700
     },
     {
+      "id": "ETH|1h|1797717600000|setup",
+      "type": "setup",
+      "at": 1797721200000,
+      "pair": "ETH",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "plus",
+      "kind": "breakout",
+      "level": 1550.5,
+      "touches": 2,
+      "entry": 1562.2,
+      "stop": 1544.58,
+      "targets": [
+        1579.83,
+        1597.45,
+        1615.08
+      ],
+      "at_iso": "2026-12-19T23:00:00.000Z",
+      "observed_at": "2026-12-21T23:05:34.228Z",
+      "lag_ms": 173134228
+    },
+    {
       "id": "INJ|1h|1797717600000|setup",
       "type": "setup",
       "at": 1797721200000,
@@ -4974,5 +5034,5 @@
       "lag_ms": 5700
     }
   ],
-  "updated_at": "2026-12-21T22:02:05.772Z"
+  "updated_at": "2026-12-21T23:05:34.228Z"
 }
