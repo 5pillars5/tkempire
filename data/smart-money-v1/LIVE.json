@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "TK_SMART_MONEY",
-  "updated_at": "2026-12-22T00:03:43.509Z",
+  "updated_at": "2026-12-22T00:38:28.136Z",
   "baseline_done": {
     "0x8cfac7c6f03e00db2f298699df96933a9694b6ab": "2026-12-09T21:47:14.301Z",
     "0x461cc78cc9ddd66b0778aea759bdf0866a5ad2f2": "2026-12-14T02:05:05.639Z",
@@ -42,7 +42,7 @@
       "BTC": {
         "side": "LONG",
         "entry": 45169.4,
-        "value": 325050
+        "value": 325029
       }
     },
     "0xfaca846e15c5ac563d937637dcec955ff444a27b": {},
@@ -50,46 +50,46 @@
       "BTC": {
         "side": "SHORT",
         "entry": 70982,
-        "value": 327407
+        "value": 327363
       },
       "ETH": {
         "side": "SHORT",
         "entry": 1530,
-        "value": 38831
+        "value": 38839
       },
       "HYPE": {
         "side": "SHORT",
         "entry": 61.6,
-        "value": 31676
+        "value": 31543
       }
     },
     "0xb7658d7c63b6c1fc7254fe9402a95d044db70dbc": {
       "ENA": {
         "side": "LONG",
         "entry": 0.123957,
-        "value": 243864
+        "value": 242410
       },
       "VVV": {
         "side": "LONG",
         "entry": 24.3358,
-        "value": 236393
+        "value": 235890
       }
     },
     "0xb2b7e6563c2eba9113979aa04ad1b77313701a8c": {
       "ENA": {
         "side": "LONG",
         "entry": 0.109908,
-        "value": 137209
+        "value": 136360
       },
       "HYPE": {
         "side": "LONG",
         "entry": 61.1349,
-        "value": 181268
+        "value": 180527
       },
       "PUMP": {
         "side": "LONG",
         "entry": 0.002297,
-        "value": 139578
+        "value": 139739
       }
     },
     "0x4272d677491186372f275d0bdd103ec1fc5aa088": {},
@@ -99,7 +99,7 @@
       "BTC": {
         "side": "SHORT",
         "entry": 45505.5,
-        "value": 3953711
+        "value": 3953360
       }
     },
     "0xdf6097a9e585e3d72556d19fa147562ffef5d3c7": {},
@@ -108,56 +108,50 @@
       "HYPE": {
         "side": "LONG",
         "entry": 65.9147,
-        "value": 29851
+        "value": 29732
       }
     },
     "0xa0f7aa32ae8430fe6a41d0e70a10045140f1e979": {
       "BTC": {
         "side": "SHORT",
         "entry": 65684,
-        "value": 259876
+        "value": 259859
       }
     },
     "0xfff85f2574fd5858927cbf5836b13db953399af6": {},
-    "0x039bb8043e44f5d3f34bca1e927869d59e6fc61d": {
-      "BTC": {
-        "side": "SHORT",
-        "entry": 46059.8,
-        "value": 4307474
-      }
-    },
+    "0x039bb8043e44f5d3f34bca1e927869d59e6fc61d": {},
     "0xb947763b6e64b4441b02562a63fda94f6b805162": {
       "BTC": {
         "side": "SHORT",
         "entry": 57487.4,
-        "value": 1034448
+        "value": 1034494
       },
       "ETH": {
         "side": "SHORT",
         "entry": 1534.4,
-        "value": 742570
+        "value": 742950
       },
       "XMR": {
         "side": "LONG",
         "entry": 386.337,
-        "value": 189960
+        "value": 189460
       }
     },
     "0x300bd559cd7c8653ebd7fb3aa82e309a227b060f": {
       "BTC": {
         "side": "SHORT",
         "entry": 45405.4,
-        "value": 978045
+        "value": 978088
       },
       "ETH": {
         "side": "SHORT",
         "entry": 1481.9,
-        "value": 528582
+        "value": 528852
       },
       "SOL": {
         "side": "SHORT",
         "entry": 57.199,
-        "value": 314896
+        "value": 315140
       }
     },
     "0x427070e33d630b0476bedba5d53db224913eb946": {},
@@ -173,7 +167,7 @@
       "STRK": {
         "side": "LONG",
         "entry": 0.0438,
-        "value": 583394
+        "value": 581829
       }
     }
   },
@@ -1593,6 +1587,19 @@
     }
   ],
   "events": [
+    {
+      "id": "039bb804-BTC-2026-12-22T00:38:28.136Z-close",
+      "at": "2026-12-22T00:38:28.136Z",
+      "address": "0x039bb8043e44f5d3f34bca1e927869d59e6fc61d",
+      "rank": 5,
+      "name": null,
+      "type": "close",
+      "coin": "BTC",
+      "side": "SHORT",
+      "value": 4307474,
+      "entry": 46059.8,
+      "copy": null
+    },
     {
       "id": "b7658d7c-ENA-2026-12-21T09:13:27.440Z-open",
       "at": "2026-12-21T09:13:27.440Z",
@@ -3874,19 +3881,6 @@
       "side": "SHORT",
       "value": 15,
       "entry": 347.708,
-      "copy": null
-    },
-    {
-      "id": "404ca203-LTC-2026-12-14T02:05:05.639Z-close",
-      "at": "2026-12-14T02:05:05.639Z",
-      "address": "0x404ca2035b37bf2e83505134ebcf8d03babb5f03",
-      "rank": 13,
-      "name": null,
-      "type": "close",
-      "coin": "LTC",
-      "side": "SHORT",
-      "value": 256,
-      "entry": 45.0147,
       "copy": null
     }
   ],
