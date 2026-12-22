@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "source": "EAI_GOLD_SETUPS",
- "generated_at": "2026-12-21T16:13:44.608Z",
+ "generated_at": "2026-12-22T01:00:02.631Z",
  "market": "xyz:GOLD perpetual on Hyperliquid (tracks XAU/USD spot; not a broker quote)",
  "method": "same setup logic and trade rule as data/eai-setups-v1/scorecard (thirds at 1R/2R/3R, stop first on shared candle, 60-candle time exit, fee included); walk-forward backtest",
  "coverage": [
@@ -15,28 +15,28 @@
   },
   {
    "tf": "1d",
-   "candles": 365
+   "candles": 366
   }
  ],
  "overall": {
-  "trades": 629,
-  "expectancy_r": -0.12,
+  "trades": 627,
+  "expectancy_r": -0.115,
   "expectancy_95ci_r": [
-   -0.258,
-   0.014
+   -0.256,
+   0.021
   ],
-  "win_rate_ex_scratch": 35.5,
-  "total_r": -75.75
+  "win_rate_ex_scratch": 35.6,
+  "total_r": -71.94
  },
  "plus": {
   "trades": 305,
-  "expectancy_r": -0.073,
+  "expectancy_r": -0.074,
   "expectancy_95ci_r": [
-   -0.31,
-   0.172
+   -0.309,
+   0.171
   ],
   "win_rate_ex_scratch": 37,
-  "total_r": -22.39
+  "total_r": -22.55
  },
  "disclosure": "PAPER_RESEARCH_BACKTEST_NOT_LIVE_NOT_ADVICE"
 }
