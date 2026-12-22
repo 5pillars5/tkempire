@@ -2,21 +2,21 @@
   "schema_version": 1,
   "source": "PUBLIC_POLYMARKET_WALLET_WATCH",
   "cohort_id": "empire_polymarket_20261120_v1",
-  "at": "2026-12-21T22:50:41.000Z",
+  "at": "2026-12-22T03:35:21.000Z",
   "archive_days": [
-    {
-      "day": "2026-12-20",
-      "file": "data/wallet-watch-history-v1/2026-12-20.json.gz",
-      "sha256": "b9d8b5aab281e09d8e9e68cc7518ec2fe65580c9b6bad0a10ea384c73b120abd",
-      "count": 2048,
-      "new_events": 0
-    },
     {
       "day": "2026-12-21",
       "file": "data/wallet-watch-history-v1/2026-12-21.json.gz",
-      "sha256": "d2d8dfabaa4ff3c71fd41710c45506e91c3e42766dc6af3bee6d06ec1e25a973",
-      "count": 1151,
-      "new_events": 428
+      "sha256": "e0b4b617e5b8267375c6349f9549297c05ee0484d1d63781518039b67382428e",
+      "count": 1200,
+      "new_events": 49
+    },
+    {
+      "day": "2026-12-22",
+      "file": "data/wallet-watch-history-v1/2026-12-22.json.gz",
+      "sha256": "7fbf82de71b2a9c1f9401342a44455b8fb16d54ddafb904e735fd3aac5d26da6",
+      "count": 63,
+      "new_events": 63
     }
   ],
   "successful_wallets": 8,
@@ -33,19 +33,19 @@
       "wallet": "0x93fb8127a1b21a112b11af936361225df0563e4a",
       "status": "ok",
       "pages": 1,
-      "sampled": 14
+      "sampled": 11
     },
     {
       "wallet": "0xf705fa045201391d9632b7f3cde06a5e24453ca7",
       "status": "ok",
       "pages": 1,
-      "sampled": 56
+      "sampled": 32
     },
     {
       "wallet": "0xa19cbababc312f9df185e49d7004c249ed1ade6b",
       "status": "ok",
       "pages": 2,
-      "sampled": 206
+      "sampled": 225
     },
     {
       "wallet": "0x646404ea0d3bd89a4c96af6f155a20b2545186bc",
@@ -63,7 +63,7 @@
       "wallet": "0x027e587a1086809d1a00f22216bef6a808f1c97f",
       "status": "ok",
       "pages": 1,
-      "sampled": 8
+      "sampled": 2
     },
     {
       "wallet": "0x82aad706e75a6cd9dac807109649a6ded01d2777",
@@ -72,7 +72,7 @@
       "sampled": 0
     }
   ],
-  "scan_trades": 899,
+  "scan_trades": 885,
   "execution_authority": "none",
   "collection_window_seconds": 86400,
   "history_limitations": "Up to 3 keyset pages of 200 activities per wallet per scan; missed observations are possible."
