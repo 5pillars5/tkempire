@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": "PUBLIC_POLYMARKET_WALLET_WATCH",
   "cohort_id": "empire_polymarket_20261120_v1",
-  "at": "2026-12-22T10:45:25.000Z",
+  "at": "2026-12-22T17:43:55.000Z",
   "archive_days": [
     {
       "day": "2026-12-21",
@@ -14,44 +14,44 @@
     {
       "day": "2026-12-22",
       "file": "data/wallet-watch-history-v1/2026-12-22.json.gz",
-      "sha256": "c3e6da1f633753d0ce4e3b24ef7362d7dfdc736d737ec9af08b0136e0d86f13f",
-      "count": 344,
-      "new_events": 281
+      "sha256": "12b560b65be57ecf1632501f0eab2142ee852ea752d7990b44728adf1db3e1de",
+      "count": 455,
+      "new_events": 111
     }
   ],
   "successful_wallets": 8,
   "monitored_wallets": 8,
-  "incomplete": true,
+  "incomplete": false,
   "coverage": [
     {
       "wallet": "0x76eca4109d0dfe8649d5e3861dfccac67ae7d630",
       "status": "ok",
       "pages": 1,
-      "sampled": 9
+      "sampled": 8
     },
     {
       "wallet": "0x93fb8127a1b21a112b11af936361225df0563e4a",
       "status": "ok",
       "pages": 1,
-      "sampled": 29
+      "sampled": 26
     },
     {
       "wallet": "0xf705fa045201391d9632b7f3cde06a5e24453ca7",
       "status": "ok",
       "pages": 1,
-      "sampled": 39
+      "sampled": 64
     },
     {
       "wallet": "0xa19cbababc312f9df185e49d7004c249ed1ade6b",
       "status": "ok",
       "pages": 2,
-      "sampled": 306
+      "sampled": 307
     },
     {
       "wallet": "0x646404ea0d3bd89a4c96af6f155a20b2545186bc",
-      "status": "truncated",
+      "status": "ok",
       "pages": 3,
-      "sampled": 600
+      "sampled": 436
     },
     {
       "wallet": "0xb392b0234600393289f7a5a0dc32af604ea0fc73",
@@ -72,7 +72,7 @@
       "sampled": 0
     }
   ],
-  "scan_trades": 983,
+  "scan_trades": 841,
   "execution_authority": "none",
   "collection_window_seconds": 86400,
   "history_limitations": "Up to 3 keyset pages of 200 activities per wallet per scan; missed observations are possible."
