@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": "EAI_SETUP_SCANNER",
   "market": "hyperliquid_mainnet_perpetuals",
-  "scanned_at": "2026-12-22T20:55:32.833Z",
+  "scanned_at": "2026-12-22T21:01:15.186Z",
   "timeframes": [
     "1h",
     "4h",
@@ -14,23 +14,23 @@
     {
       "pair": "BTC",
       "tf": "1h",
-      "last_close": 45433,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 47037,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
-        "side": "SELL",
-        "grade": "plus",
-        "kind": "resistance rejection",
-        "level": 45770.2,
-        "touches": 5,
-        "entry": 45039,
-        "stop": 45920.86,
+        "side": "BUY",
+        "grade": "standard",
+        "kind": "support bounce",
+        "level": 45142.71,
+        "touches": 7,
+        "entry": 47037,
+        "stop": 46050.57,
         "targets": [
-          44157.14,
-          43275.29,
-          42393.43
+          48023.43,
+          49009.86,
+          49996.29
         ],
-        "confirmed_at": "2026-12-22T18:00:00.000Z",
-        "age_candles": 2,
+        "confirmed_at": "2026-12-22T21:00:00.000Z",
+        "age_candles": 0,
         "status": "open",
         "tp_hits": 0,
         "stopped": false,
@@ -73,8 +73,8 @@
     {
       "pair": "ETH",
       "tf": "1h",
-      "last_close": 1481.8,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 1524.7,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
         "side": "BUY",
         "grade": "standard",
@@ -89,9 +89,9 @@
           1551.74
         ],
         "confirmed_at": "2026-12-22T19:00:00.000Z",
-        "age_candles": 1,
-        "status": "open",
-        "tp_hits": 0,
+        "age_candles": 2,
+        "status": "TP1 reached",
+        "tp_hits": 1,
         "stopped": false,
         "closed": false
       }
@@ -151,8 +151,8 @@
     {
       "pair": "SOL",
       "tf": "1h",
-      "last_close": 57.963,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 59.873,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
         "side": "BUY",
         "grade": "standard",
@@ -167,9 +167,9 @@
           61.4019
         ],
         "confirmed_at": "2026-12-22T20:00:00.000Z",
-        "age_candles": 0,
-        "status": "open",
-        "tp_hits": 0,
+        "age_candles": 1,
+        "status": "TP1 reached",
+        "tp_hits": 1,
         "stopped": false,
         "closed": false
       }
@@ -210,23 +210,23 @@
     {
       "pair": "XRP",
       "tf": "1h",
-      "last_close": 0.74603,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 0.76853,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
-        "side": "SELL",
-        "grade": "plus",
-        "kind": "resistance rejection",
-        "level": 0.74476,
+        "side": "BUY",
+        "grade": "standard",
+        "kind": "support bounce",
+        "level": 0.739735,
         "touches": 2,
-        "entry": 0.73894,
-        "stop": 0.748078,
+        "entry": 0.76853,
+        "stop": 0.753839,
         "targets": [
-          0.729802,
-          0.720664,
-          0.711526
+          0.783221,
+          0.797913,
+          0.812604
         ],
-        "confirmed_at": "2026-12-22T17:00:00.000Z",
-        "age_candles": 3,
+        "confirmed_at": "2026-12-22T21:00:00.000Z",
+        "age_candles": 0,
         "status": "open",
         "tp_hits": 0,
         "stopped": false,
@@ -269,9 +269,28 @@
     {
       "pair": "DOGE",
       "tf": "1h",
-      "last_close": 0.048376,
-      "closed_at": "2026-12-22T20:00:00.000Z",
-      "setup": null
+      "last_close": 0.050312,
+      "closed_at": "2026-12-22T21:00:00.000Z",
+      "setup": {
+        "side": "BUY",
+        "grade": "plus",
+        "kind": "support bounce",
+        "level": 0.047601,
+        "touches": 9,
+        "entry": 0.050312,
+        "stop": 0.049032,
+        "targets": [
+          0.051592,
+          0.052873,
+          0.054153
+        ],
+        "confirmed_at": "2026-12-22T21:00:00.000Z",
+        "age_candles": 0,
+        "status": "open",
+        "tp_hits": 0,
+        "stopped": false,
+        "closed": false
+      }
     },
     {
       "pair": "DOGE",
@@ -309,8 +328,8 @@
     {
       "pair": "ADA",
       "tf": "1h",
-      "last_close": 0.12364,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 0.12716,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
         "side": "BUY",
         "grade": "standard",
@@ -325,9 +344,9 @@
           0.129334
         ],
         "confirmed_at": "2026-12-22T20:00:00.000Z",
-        "age_candles": 0,
-        "status": "open",
-        "tp_hits": 0,
+        "age_candles": 1,
+        "status": "TP1 reached",
+        "tp_hits": 1,
         "stopped": false,
         "closed": false
       }
@@ -387,8 +406,8 @@
     {
       "pair": "AVAX",
       "tf": "1h",
-      "last_close": 5.5969,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 5.7485,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
         "side": "BUY",
         "grade": "standard",
@@ -403,9 +422,9 @@
           5.8781
         ],
         "confirmed_at": "2026-12-22T20:00:00.000Z",
-        "age_candles": 0,
-        "status": "open",
-        "tp_hits": 0,
+        "age_candles": 1,
+        "status": "TP1 reached",
+        "tp_hits": 1,
         "stopped": false,
         "closed": false
       }
@@ -465,25 +484,25 @@
     {
       "pair": "LINK",
       "tf": "1h",
-      "last_close": 7.5975,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 7.8085,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
         "side": "BUY",
         "grade": "standard",
-        "kind": "breakout",
-        "level": 7.4939,
-        "touches": 3,
-        "entry": 7.5975,
-        "stop": 7.4573,
+        "kind": "support bounce",
+        "level": 7.4793,
+        "touches": 2,
+        "entry": 7.5513,
+        "stop": 7.4405,
         "targets": [
-          7.7377,
-          7.8778,
-          8.018
+          7.6621,
+          7.773,
+          7.8838
         ],
-        "confirmed_at": "2026-12-22T20:00:00.000Z",
-        "age_candles": 0,
-        "status": "open",
-        "tp_hits": 0,
+        "confirmed_at": "2026-12-22T19:00:00.000Z",
+        "age_candles": 2,
+        "status": "TP2 reached",
+        "tp_hits": 2,
         "stopped": false,
         "closed": false
       }
@@ -543,8 +562,8 @@
     {
       "pair": "DOT",
       "tf": "1h",
-      "last_close": 0.53665,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 0.55133,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
         "side": "BUY",
         "grade": "standard",
@@ -559,9 +578,9 @@
           0.574527
         ],
         "confirmed_at": "2026-12-22T20:00:00.000Z",
-        "age_candles": 0,
-        "status": "open",
-        "tp_hits": 0,
+        "age_candles": 1,
+        "status": "TP1 reached",
+        "tp_hits": 1,
         "stopped": false,
         "closed": false
       }
@@ -621,23 +640,23 @@
     {
       "pair": "BNB",
       "tf": "1h",
-      "last_close": 444.91,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 455.59,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
-        "side": "SELL",
-        "grade": "plus",
-        "kind": "resistance rejection",
-        "level": 445.0971,
-        "touches": 7,
-        "entry": 441.63,
-        "stop": 446.8343,
+        "side": "BUY",
+        "grade": "standard",
+        "kind": "support bounce",
+        "level": 441.4575,
+        "touches": 8,
+        "entry": 455.59,
+        "stop": 447.9414,
         "targets": [
-          436.4257,
-          431.2214,
-          426.0171
+          463.2386,
+          470.8871,
+          478.5357
         ],
-        "confirmed_at": "2026-12-22T17:00:00.000Z",
-        "age_candles": 3,
+        "confirmed_at": "2026-12-22T21:00:00.000Z",
+        "age_candles": 0,
         "status": "open",
         "tp_hits": 0,
         "stopped": false,
@@ -680,8 +699,8 @@
     {
       "pair": "APT",
       "tf": "1h",
-      "last_close": 0.3361,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 0.3474,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
         "side": "BUY",
         "grade": "standard",
@@ -696,9 +715,9 @@
           0.3505
         ],
         "confirmed_at": "2026-12-22T20:00:00.000Z",
-        "age_candles": 0,
-        "status": "open",
-        "tp_hits": 0,
+        "age_candles": 1,
+        "status": "TP2 reached",
+        "tp_hits": 2,
         "stopped": false,
         "closed": false
       }
@@ -739,23 +758,23 @@
     {
       "pair": "ARB",
       "tf": "1h",
-      "last_close": 0.10108,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 0.10513,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
-        "side": "SELL",
-        "grade": "plus",
-        "kind": "resistance rejection",
-        "level": 0.101252,
-        "touches": 5,
-        "entry": 0.10015,
-        "stop": 0.101838,
+        "side": "BUY",
+        "grade": "standard",
+        "kind": "support bounce",
+        "level": 0.100187,
+        "touches": 4,
+        "entry": 0.10513,
+        "stop": 0.102399,
         "targets": [
-          0.098462,
-          0.096775,
-          0.095087
+          0.107861,
+          0.110593,
+          0.113324
         ],
-        "confirmed_at": "2026-12-22T17:00:00.000Z",
-        "age_candles": 3,
+        "confirmed_at": "2026-12-22T21:00:00.000Z",
+        "age_candles": 0,
         "status": "open",
         "tp_hits": 0,
         "stopped": false,
@@ -817,23 +836,23 @@
     {
       "pair": "OP",
       "tf": "1h",
-      "last_close": 0.06023,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 0.06168,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
-        "side": "SELL",
-        "grade": "plus",
-        "kind": "resistance rejection",
-        "level": 0.060494,
-        "touches": 10,
-        "entry": 0.05958,
-        "stop": 0.060869,
+        "side": "BUY",
+        "grade": "standard",
+        "kind": "support bounce",
+        "level": 0.059862,
+        "touches": 4,
+        "entry": 0.06168,
+        "stop": 0.059974,
         "targets": [
-          0.058291,
-          0.057003,
-          0.055714
+          0.063386,
+          0.065091,
+          0.066797
         ],
-        "confirmed_at": "2026-12-22T18:00:00.000Z",
-        "age_candles": 2,
+        "confirmed_at": "2026-12-22T21:00:00.000Z",
+        "age_candles": 0,
         "status": "open",
         "tp_hits": 0,
         "stopped": false,
@@ -895,8 +914,8 @@
     {
       "pair": "INJ",
       "tf": "1h",
-      "last_close": 4.9015,
-      "closed_at": "2026-12-22T20:00:00.000Z",
+      "last_close": 5.0597,
+      "closed_at": "2026-12-22T21:00:00.000Z",
       "setup": {
         "side": "BUY",
         "grade": "standard",
@@ -911,9 +930,9 @@
           5.327
         ],
         "confirmed_at": "2026-12-22T20:00:00.000Z",
-        "age_candles": 0,
-        "status": "open",
-        "tp_hits": 0,
+        "age_candles": 1,
+        "status": "TP1 reached",
+        "tp_hits": 1,
         "stopped": false,
         "closed": false
       }
@@ -973,9 +992,28 @@
     {
       "pair": "TIA",
       "tf": "1h",
-      "last_close": 0.22936,
-      "closed_at": "2026-12-22T20:00:00.000Z",
-      "setup": null
+      "last_close": 0.23692,
+      "closed_at": "2026-12-22T21:00:00.000Z",
+      "setup": {
+        "side": "BUY",
+        "grade": "standard",
+        "kind": "breakout",
+        "level": 0.227532,
+        "touches": 6,
+        "entry": 0.23692,
+        "stop": 0.230177,
+        "targets": [
+          0.243663,
+          0.250406,
+          0.257149
+        ],
+        "confirmed_at": "2026-12-22T21:00:00.000Z",
+        "age_candles": 0,
+        "status": "open",
+        "tp_hits": 0,
+        "stopped": false,
+        "closed": false
+      }
     },
     {
       "pair": "TIA",
