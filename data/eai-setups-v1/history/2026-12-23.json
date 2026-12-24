@@ -3564,6 +3564,22 @@
       "lag_ms": 151
     },
     {
+      "id": "ETH|1h|1797969600000|stop",
+      "type": "stop",
+      "at": 1798038000000,
+      "pair": "ETH",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 1524.7,
+      "price": 1489.66,
+      "after_tp": 1,
+      "pnl_r": -0.3725,
+      "result": "STOPPED_AFTER_TP1",
+      "at_iso": "2026-12-23T15:00:00.000Z",
+      "observed_at": "2026-12-24T20:03:50.437Z",
+      "lag_ms": 104630437
+    },
+    {
       "id": "ETH|1h|1797991200000|stop",
       "type": "stop",
       "at": 1798038000000,
@@ -4550,6 +4566,22 @@
       "lag_ms": 319338
     },
     {
+      "id": "INJ|1h|1798016400000|stop",
+      "type": "stop",
+      "at": 1798048800000,
+      "pair": "INJ",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 4.9685,
+      "price": 4.8686,
+      "after_tp": 0,
+      "pnl_r": -1.0447,
+      "result": "STOPPED",
+      "at_iso": "2026-12-23T18:00:00.000Z",
+      "observed_at": "2026-12-24T20:03:50.437Z",
+      "lag_ms": 93830437
+    },
+    {
       "id": "INJ|1h|1798041600000|stop",
       "type": "stop",
       "at": 1798048800000,
@@ -4690,6 +4722,28 @@
       "at_iso": "2026-12-23T18:00:00.000Z",
       "observed_at": "2026-12-23T18:05:19.338Z",
       "lag_ms": 319338
+    },
+    {
+      "id": "TIA|1h|1798045200000|setup",
+      "type": "setup",
+      "at": 1798048800000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "support bounce",
+      "level": 0.232235,
+      "touches": 4,
+      "entry": 0.237,
+      "stop": 0.231849,
+      "targets": [
+        0.242151,
+        0.247303,
+        0.252454
+      ],
+      "at_iso": "2026-12-23T18:00:00.000Z",
+      "observed_at": "2026-12-24T20:03:50.437Z",
+      "lag_ms": 93830437
     },
     {
       "id": "ADA|1h|1798034400000|stop",
@@ -5918,5 +5972,5 @@
       "lag_ms": 209073
     }
   ],
-  "updated_at": "2026-12-24T17:05:07.623Z"
+  "updated_at": "2026-12-24T20:03:50.437Z"
 }
