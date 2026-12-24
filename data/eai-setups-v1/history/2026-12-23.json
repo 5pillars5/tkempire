@@ -2848,6 +2848,28 @@
       "lag_ms": 19044
     },
     {
+      "id": "AVAX|1h|1798027200000|setup",
+      "type": "setup",
+      "at": 1798030800000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "support bounce",
+      "level": 5.6566,
+      "touches": 3,
+      "entry": 5.705,
+      "stop": 5.6304,
+      "targets": [
+        5.7796,
+        5.8542,
+        5.9288
+      ],
+      "at_iso": "2026-12-23T13:00:00.000Z",
+      "observed_at": "2026-12-24T04:01:29.553Z",
+      "lag_ms": 54089553
+    },
+    {
       "id": "BTC|1h|1798027200000|setup",
       "type": "setup",
       "at": 1798030800000,
@@ -3044,6 +3066,22 @@
       "at_iso": "2026-12-23T14:00:00.000Z",
       "observed_at": "2026-12-23T14:01:59.061Z",
       "lag_ms": 119061
+    },
+    {
+      "id": "AVAX|1h|1798027200000|stop",
+      "type": "stop",
+      "at": 1798034400000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 5.705,
+      "price": 5.6304,
+      "after_tp": 0,
+      "pnl_r": -1.0688,
+      "result": "STOPPED",
+      "at_iso": "2026-12-23T14:00:00.000Z",
+      "observed_at": "2026-12-24T04:01:29.553Z",
+      "lag_ms": 50489553
     },
     {
       "id": "BNB|1h|1798030800000|setup",
@@ -3272,6 +3310,22 @@
       "at_iso": "2026-12-23T15:00:00.000Z",
       "observed_at": "2026-12-23T15:00:00.151Z",
       "lag_ms": 151
+    },
+    {
+      "id": "AVAX|1h|1798009200000|stop",
+      "type": "stop",
+      "at": 1798038000000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 5.7239,
+      "price": 5.6171,
+      "after_tp": 0,
+      "pnl_r": -1.0482,
+      "result": "STOPPED",
+      "at_iso": "2026-12-23T15:00:00.000Z",
+      "observed_at": "2026-12-24T04:01:29.553Z",
+      "lag_ms": 46889553
     },
     {
       "id": "AVAX|1h|1798020000000|tp1",
@@ -5558,5 +5612,5 @@
       "lag_ms": 209073
     }
   ],
-  "updated_at": "2026-12-24T01:05:21.020Z"
+  "updated_at": "2026-12-24T04:01:29.553Z"
 }
