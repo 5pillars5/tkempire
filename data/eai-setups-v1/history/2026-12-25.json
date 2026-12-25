@@ -652,6 +652,28 @@
       "lag_ms": 130842
     },
     {
+      "id": "AVAX|1h|1798167600000|setup",
+      "type": "setup",
+      "at": 1798171200000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "plus",
+      "kind": "support bounce",
+      "level": 5.9355,
+      "touches": 3,
+      "entry": 5.9671,
+      "stop": 5.9076,
+      "targets": [
+        6.0266,
+        6.0862,
+        6.1457
+      ],
+      "at_iso": "2026-12-25T04:00:00.000Z",
+      "observed_at": "2026-12-25T19:02:35.748Z",
+      "lag_ms": 54155748
+    },
+    {
       "id": "BNB|4h|1798156800000|setup",
       "type": "setup",
       "at": 1798171200000,
@@ -1198,6 +1220,20 @@
       "lag_ms": 334458
     },
     {
+      "id": "AVAX|1h|1798146000000|tp1",
+      "type": "tp",
+      "n": 1,
+      "at": 1798185600000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 5.9203,
+      "price": 6.002,
+      "at_iso": "2026-12-25T08:00:00.000Z",
+      "observed_at": "2026-12-25T19:02:35.748Z",
+      "lag_ms": 39755748
+    },
+    {
       "id": "AVAX|1h|1798156800000|stop",
       "type": "stop",
       "at": 1798185600000,
@@ -1226,6 +1262,20 @@
       "at_iso": "2026-12-25T08:00:00.000Z",
       "observed_at": "2026-12-25T08:05:34.458Z",
       "lag_ms": 334458
+    },
+    {
+      "id": "AVAX|1h|1798167600000|tp1",
+      "type": "tp",
+      "n": 1,
+      "at": 1798185600000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 5.9671,
+      "price": 6.0266,
+      "at_iso": "2026-12-25T08:00:00.000Z",
+      "observed_at": "2026-12-25T19:02:35.748Z",
+      "lag_ms": 39755748
     },
     {
       "id": "AVAX|1h|1798178400000|stop",
@@ -3098,6 +3148,22 @@
       "lag_ms": 42724
     },
     {
+      "id": "AVAX|1h|1798167600000|stop",
+      "type": "stop",
+      "at": 1798214400000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 5.9671,
+      "price": 5.9076,
+      "after_tp": 1,
+      "pnl_r": -0.4236,
+      "result": "STOPPED_AFTER_TP1",
+      "at_iso": "2026-12-25T16:00:00.000Z",
+      "observed_at": "2026-12-25T19:02:35.748Z",
+      "lag_ms": 10955748
+    },
+    {
       "id": "AVAX|4h|1798185600000|stop",
       "type": "stop",
       "at": 1798214400000,
@@ -3704,7 +3770,51 @@
       "at_iso": "2026-12-25T18:00:00.000Z",
       "observed_at": "2026-12-25T18:03:29.918Z",
       "lag_ms": 209918
+    },
+    {
+      "id": "DOT|1h|1798221600000|setup",
+      "type": "setup",
+      "at": 1798225200000,
+      "pair": "DOT",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "resistance rejection",
+      "level": 0.566263,
+      "touches": 3,
+      "entry": 0.55628,
+      "stop": 0.56911,
+      "targets": [
+        0.54345,
+        0.53062,
+        0.51779
+      ],
+      "at_iso": "2026-12-25T19:00:00.000Z",
+      "observed_at": "2026-12-25T19:02:35.748Z",
+      "lag_ms": 155748
+    },
+    {
+      "id": "OP|1h|1798221600000|setup",
+      "type": "setup",
+      "at": 1798225200000,
+      "pair": "OP",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "plus",
+      "kind": "support bounce",
+      "level": 0.064205,
+      "touches": 4,
+      "entry": 0.06441,
+      "stop": 0.0639,
+      "targets": [
+        0.06492,
+        0.065429,
+        0.065939
+      ],
+      "at_iso": "2026-12-25T19:00:00.000Z",
+      "observed_at": "2026-12-25T19:02:35.748Z",
+      "lag_ms": 155748
     }
   ],
-  "updated_at": "2026-12-25T18:03:29.918Z"
+  "updated_at": "2026-12-25T19:02:35.748Z"
 }
