@@ -334,6 +334,28 @@
       "lag_ms": 321020
     },
     {
+      "id": "AVAX|1h|1798070400000|setup",
+      "type": "setup",
+      "at": 1798074000000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "resistance rejection",
+      "level": 5.8659,
+      "touches": 4,
+      "entry": 5.8292,
+      "stop": 5.8925,
+      "targets": [
+        5.7659,
+        5.7025,
+        5.6392
+      ],
+      "at_iso": "2026-12-24T01:00:00.000Z",
+      "observed_at": "2026-12-25T19:02:35.748Z",
+      "lag_ms": 151355748
+    },
+    {
       "id": "BNB|1h|1798070400000|setup",
       "type": "setup",
       "at": 1798074000000,
@@ -1640,6 +1662,22 @@
       "at_iso": "2026-12-24T07:00:00.000Z",
       "observed_at": "2026-12-24T07:01:16.297Z",
       "lag_ms": 76297
+    },
+    {
+      "id": "AVAX|1h|1798070400000|stop",
+      "type": "stop",
+      "at": 1798095600000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 5.8292,
+      "price": 5.8925,
+      "after_tp": 0,
+      "pnl_r": -1.0828,
+      "result": "STOPPED",
+      "at_iso": "2026-12-24T07:00:00.000Z",
+      "observed_at": "2026-12-25T19:02:35.748Z",
+      "lag_ms": 129755748
     },
     {
       "id": "AVAX|1h|1798081200000|stop",
@@ -7838,6 +7876,28 @@
       "lag_ms": 26105
     },
     {
+      "id": "AVAX|1h|1798146000000|setup",
+      "type": "setup",
+      "at": 1798149600000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "plus",
+      "kind": "support bounce",
+      "level": 5.8659,
+      "touches": 4,
+      "entry": 5.9203,
+      "stop": 5.8386,
+      "targets": [
+        6.002,
+        6.0838,
+        6.1655
+      ],
+      "at_iso": "2026-12-24T22:00:00.000Z",
+      "observed_at": "2026-12-25T19:02:35.748Z",
+      "lag_ms": 75755748
+    },
+    {
       "id": "DOT|1h|1798135200000|tp1",
       "type": "tp",
       "n": 1,
@@ -8106,5 +8166,5 @@
       "lag_ms": 12646
     }
   ],
-  "updated_at": "2026-12-25T16:00:42.724Z"
+  "updated_at": "2026-12-25T19:02:35.748Z"
 }
