@@ -24,9 +24,9 @@ async function getFeed(endpoint,attempts=3){
   }catch(e){if(i===attempts-1)throw Error('SOURCE_'+endpoint+'_'+String(e.message||e));await sleep(1200*(i+1))}
  }
 }
-async function github(method,file,data,token){
+async function github(method,file,data,token,ref='main'){
  const url=BASE+file.split('/').map(encodeURIComponent).join('/')+
-  (method==='GET'?'?ref=main':'');
+  (method==='GET'?'?ref='+encodeURIComponent(ref):'');
  const r=await fetch(url,{method,headers:{
   Accept:'application/vnd.github+json',
   Authorization:'Bearer '+token,
@@ -37,8 +37,8 @@ async function github(method,file,data,token){
  if(!r.ok)throw Error('GITHUB_'+method+'_'+r.status);
  return r.json();
 }
-async function readDay(file,token){
- const content=await github('GET',file,null,token);
+async function readDay(file,token,ref='main'){
+ const content=await github('GET',file,null,token,ref);
  if(!content)return {sha:null,data:null};
  if(!content.content||content.encoding!=='base64')throw Error('UNEXPECTED_GITHUB_CONTENT_RESPONSE');
  const raw=Buffer.from(content.content.replace(/\s/g,''),'base64');
@@ -80,6 +80,24 @@ async function putLatest(obj,token){
   }
  }
 }
+async function readBack(file,written,day,commit,token,attempts=4){
+ let reason='';
+ for(let i=0;i<attempts;i++){
+  if(i)await sleep(1500*i);
+  const after=await readDay(file,token,commit);
+  if(!after?.data||after.data.day!==day||
+     after.data.flow_snapshots.length!==written.snapshots||
+     after.data.signal_events.length!==written.signals||
+     after.archive_sha256!==written.sha256){reason='ARCHIVE_READBACK_MISMATCH';continue}
+  const stored=await github('GET',PATH+'LATEST.json',null,token,commit);
+  if(!stored?.content||stored.encoding!=='base64'){reason='ARCHIVE_HEAD_UNREADABLE';continue}
+  const head=JSON.parse(Buffer.from(stored.content.replace(/\s/g,''),'base64').toString('utf8'));
+  if(head.archive_path!==file||head.archive_sha256!==written.sha256||
+     head.archived_snapshots_this_day!==written.snapshots){reason='ARCHIVE_HEAD_READBACK_MISMATCH';continue}
+  return after;
+ }
+ throw Error(reason);
+}
 async function main(){
  const token=process.env.GITHUB_TOKEN||'';
  if(!token)throw Error('MISSING_JOB_SCOPED_GITHUB_TOKEN');
@@ -111,18 +129,13 @@ async function main(){
   legacy_vps_sqlite_import:'NOT_YET_CONNECTED',
   outcome_matching:'NOT_SCORED_WITHOUT_TOKEN_CATALOG',
   trading_authority:'none',market_probability_calibration:'NOT_VERIFIED'};
- await putLatest(latest,token);
+ const saved=await putLatest(latest,token);
  // Verify durable GitHub readback; a successful PUT alone is not an archive checkpoint.
- const after=await readDay(file,token);
- if(!after?.data||after.data.day!==day||
-    after.data.flow_snapshots.length!==written.snapshots||
-    after.data.signal_events.length!==written.signals||
-    after.archive_sha256!==written.sha256)throw Error('ARCHIVE_READBACK_MISMATCH');
- const stored=await github('GET',PATH+'LATEST.json',null,token);
- if(!stored?.content||stored.encoding!=='base64')throw Error('ARCHIVE_HEAD_UNREADABLE');
- const head=JSON.parse(Buffer.from(stored.content.replace(/\s/g,''),'base64').toString('utf8'));
- if(head.archive_path!==file||head.archive_sha256!==written.sha256||
-    head.archived_snapshots_this_day!==written.snapshots)throw Error('ARCHIVE_HEAD_READBACK_MISMATCH');
+ // Read at the exact commit the head PUT created: reading ?ref=main straight after a
+ // write can briefly return the previous version (Dec 18 ARCHIVE_HEAD_READBACK_MISMATCH).
+ const commit=saved?.commit?.sha;
+ if(!/^[0-9a-f]{40}$/.test(commit||''))throw Error('ARCHIVE_HEAD_COMMIT_MISSING');
+ const after=await readBack(file,written,day,commit,token);
  console.log('ARCHIVE_READBACK=PASS HEAD_READBACK=PASS '+JSON.stringify({
     day,stored_snapshots:after.data.flow_snapshots.length,
     stored_signals:after.data.signal_events.length,compressed_sha256:written.sha256}));
@@ -132,4 +145,4 @@ async function main(){
   probability:'NOT_CALIBRATED',trading_authority:'none'}));
 }
 if(require.main===module)main().catch(e=>{console.error('SMARTMONEY_HISTORY_WRITE=FAIL '+String(e.message||e));process.exitCode=1});
-module.exports={getFeed,readDay,putDay};
+module.exports={getFeed,readDay,putDay,readBack};

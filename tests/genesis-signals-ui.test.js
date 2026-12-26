@@ -76,9 +76,9 @@ test('complete verified PAPER history is separate, paginated and fail closed',()
   assert.match(html,/Full closed-history feed not verified/);
   assert.doesNotMatch(html,/fetch\('\/api\/genesis\/closed-trades'/);
 });
-test('public Genesis signals entry is included in global navigation and sitemap',()=>{
+test('Genesis signals page is hidden from the menu but kept in the sitemap',()=>{
   const tabs=file('assets/js/site-tabs.js');
-  assert.ok(tabs.includes("['Genesis Signals','/genesis-signals.html'"));
+  assert.ok(!tabs.includes("['Genesis Signals','/genesis-signals.html'"));
   new vm.Script(tabs,{filename:'site-tabs.js'});
   assert.ok(file('sitemap.xml').includes('https://tkempire.io/genesis-signals.html'));
 });
@@ -117,9 +117,9 @@ async function show(routes,hash=''){
  await body;
  return {get,calls};
 }
-test('homepage primary action is Command Overview; no enrollment scarcity in dashboard',()=>{
- assert.match(read('index.html'),/class="btn primary" href="app.html"/);
- assert.match(read('index.html'),/href="smart-money-signals.html">Explore Smart Money/);
+test('homepage primary action is the Live Deck; no enrollment scarcity in dashboard',()=>{
+ assert.match(read('index.html'),/class="btn primary" href="eai-live.html"/);
+ assert.match(read('index.html'),/href="smart-money-signals.html">Follow the Wallets/);
  assert.match(read('index.html'),/dates covered by this sample are not published/);
  assert.doesNotMatch(read('dashboard.html'),/Max Members|Spots limited/);
 });
@@ -150,3 +150,10 @@ test('verified empty signal feed still renders zero and stale health stays unkno
  assert.equal(get('history-status').textContent,'Closed paper history: feed unavailable');
 });
 }
+test('signals past the 24-hour wait with no levels say so instead of showing nothing',()=>{
+  const html=file('genesis-signals.html');
+  assert.match(html,/else if\(s\.levels_embargoed===false\)\{/);
+  assert.match(html,/No levels recorded/);
+  // The embargo branch still comes first, so the 24-hour rule is unchanged.
+  assert.ok(html.indexOf("'Unlocks '+stamp(s.levels_available_at)")<html.indexOf('No levels recorded'));
+});

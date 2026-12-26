@@ -6,7 +6,11 @@
       "genesis-reconciled-history-review-20261204": false,
       "radar-outcome-integrity-review-20261210": false,
       "radar-phase3-single-writer-review-20261210": false,
-      "lp-paper-data": false
+      "lp-paper-data": false,
+      "gold-precision-v1-isolated-20261215": false,
+      "eai-gold-data": false,
+      "smart-money-scroll-fix-20261226": false,
+      "capital-intelligence-v1-20261212": false
     }
   },
   "rewrites": [],
@@ -74,6 +78,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/ebook/(.*).pdf",
+      "headers": [
+        {
+          "key": "Content-Disposition",
+          "value": "inline; filename=\"The Dip Before the Rise.pdf\""
         }
       ]
     }

@@ -31,7 +31,8 @@ function verify(files){
  const js=files['/assets/js/site-tabs.js?v=13'];
  assert.ok(js.includes("['Flow Map','/smart-money-flow.html'"),'live JS missing Flow Map navigation');
  assert.ok(js.includes("['Wallet Positions','/smart-money.html'"),'live JS missing wallet link');
- assert.ok(js.includes("['Wallet Signals','/smart-money-signals.html'"),'live JS missing signals link');
+ // Wallet Signals left the shared menu on Dec 18 (focused site map); the page stays
+ // reachable from the homepage, research and dashboard links checked above.
  assert.ok(js.includes('statusNodes'),'live JS missing dashboard status preservation');
  const css=files['/assets/css/site-tabs.css?v=9'];
  assert.ok(css.includes('@media(max-width:1120px)'), 'live CSS missing tablet menu');

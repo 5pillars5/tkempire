@@ -95,6 +95,51 @@ class ScorecardTest(unittest.TestCase):
         lo, hi = sc.wilson(107, 185)
         self.assertTrue(0.50 < lo < 0.51 and 0.64 < hi < 0.65)
 
+    def canonical(self, entry, exit_, pnl, side='BUY', tp_hit=None, day='2026-12-01'):
+        row = {'coin': 'SOL', 'direction': side, 'entry_price': entry, 'exit_price': exit_,
+               'pnl': pnl, 'result': 'WIN' if pnl > 0 else 'LOSS',
+               'closed_at': day + 'T12:00:00+00:00'}
+        if tp_hit is not None:
+            row['tp_hit'] = tp_hit
+        return row
+
+    def test_canonical_rows_are_labelled(self):
+        self.assertEqual(sc.verification(self.canonical(100, 102, 2.0)), 'PRICE_VERIFIED')
+        self.assertEqual(sc.verification(self.canonical(100, 98, 2.0, side='SELL')), 'PRICE_VERIFIED')
+        self.assertEqual(sc.verification(self.canonical(100, 101, 1.5, tp_hit=True)), 'TP1_CLAIMED')
+        self.assertEqual(sc.verification(self.canonical(100, 99, 1.3)), 'UNVERIFIED')
+        self.assertEqual(sc.verification(self.canonical(100, 99, 1.3, tp_hit=False)), 'UNVERIFIED')
+        self.assertEqual(sc.verification(self.canonical(0, 99, 1.3)), 'UNVERIFIED')
+        # The live ledger stores tp_hit as the TP level reached.
+        self.assertEqual(sc.verification(self.canonical(100, 101, 1.5, tp_hit=1)), 'TP1_CLAIMED')
+        self.assertEqual(sc.verification(self.canonical(100, 101, 1.5, tp_hit=2)), 'TP1_CLAIMED')
+        self.assertEqual(sc.verification(self.canonical(100, 99, 1.3, tp_hit=0)), 'UNVERIFIED')
+
+    def test_verified_only_scores_price_verified_rows(self):
+        rows = [self.canonical(100, 102, 2.0, day='2026-12-01'),
+                self.canonical(100, 99, -1.0, day='2026-12-02'),
+                self.canonical(100, 101, 1.5, tp_hit=True, day='2026-12-03'),
+                self.canonical(100, 99, 3.0, day='2026-12-04')]
+        path = write({'trades': rows})
+        import io, contextlib
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(sc.main([path, '--json', '--verified-only']), 0)
+        report = json.loads(out.getvalue())
+        self.assertEqual(report['verification'],
+                         {'PRICE_VERIFIED': 2, 'TP1_CLAIMED': 1, 'UNVERIFIED': 1})
+        self.assertEqual(report['overall']['trades'], 2)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            sc.main([path, '--json'])
+        self.assertEqual(json.loads(out.getvalue())['overall']['trades'], 4)
+
+    def test_verified_only_refuses_other_shapes(self):
+        path = write({'trade_history': [{'coin': 'SOL', 'action': 'BUY', 'pnl': 1.0,
+                                         'result': 'WIN', 'timestamp': '2026-12-01T00:00:00Z'}]})
+        import io, contextlib
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(sc.main([path, '--verified-only']), 2)
 
 if __name__ == '__main__':
     unittest.main()

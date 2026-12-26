@@ -14,7 +14,7 @@ on:
       - 'ops/scorecard-v1/**'
       - '.github/workflows/eai-setup-scorecard.yml'
   schedule:
-    - cron: '17 5 * * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 permissions:
   contents: read

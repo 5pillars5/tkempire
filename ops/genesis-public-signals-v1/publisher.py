@@ -60,13 +60,32 @@ def iso(value, *, now=None, max_age=None):
     return value.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+# The Genesis engine saves entry/stop/tp1 (and score) as decimal text such as
+# "0.3736". Computed levels keep full float precision, e.g. stop
+# "0.7349142857142857" or tp1 "2557.6749999999997" (up to 17 significant
+# digits, more decimals for very small prices), so allow up to 30 decimals;
+# price() rounds to 8. Anything else (signs, exponents, words, NaN) still
+# counts as missing.
+DECIMAL_RE = re.compile(r"^[0-9]{1,10}(?:\.[0-9]{1,30})?$")
+
+
+def number(value):
+    if type(value) in (int, float):
+        return value
+    if isinstance(value, str) and DECIMAL_RE.fullmatch(value.strip()):
+        return float(value.strip())
+    return None
+
+
 def price(value):
-    return (round(value, 8) if type(value) in (int, float)
+    value = number(value)
+    return (round(value, 8) if value is not None
             and math.isfinite(value) and 0 < value <= 1e9 else None)
 
 
 def score(value):
-    return (round(value, 2) if type(value) in (int, float)
+    value = number(value)
+    return (round(value, 2) if value is not None
             and math.isfinite(value) and 0 <= value <= 100 else None)
 
 

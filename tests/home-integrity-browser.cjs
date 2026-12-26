@@ -1,5 +1,5 @@
 'use strict';
-// Deterministic browser regression tests for /home/index.html market and Genesis integrity.
+// Deterministic browser regression tests for /home/index.html market-data integrity.
 // Mocks: WebSocket (scripted), every /api/** response (scripted, optionally delayed), the page
 // clock (page.clock), and prefers-reduced-motion. No network access is needed or allowed.
 const test=require('node:test');
@@ -85,9 +85,7 @@ async function openHome({reducedMotion='no-preference',market:mk}={}){
     snap:()=>page.evaluate(()=>({
       state:document.getElementById('src').dataset.state,src:document.getElementById('src').textContent,
       cards:Object.fromEntries(['BTC','ETH','SOL'].map(k=>[k,{src:document.getElementById('tk-'+k).dataset.src,px:document.getElementById('px-'+k).textContent}])),
-      ws:window.__ws.map(s=>({closed:s.closed,sent:s.sent.length})),
-      wr:document.getElementById('wr').textContent,arc:document.getElementById('arc').style.strokeDashoffset,
-      nT:document.getElementById('nT').textContent,gstamp:document.getElementById('gstamp').textContent
+      ws:window.__ws.map(s=>({closed:s.closed,sent:s.sent.length}))
     })),
     calls:p=>api.calls[p]||0,
     close:()=>context.close()};
@@ -228,48 +226,19 @@ test('complete outage: offline when nothing ever loaded, stale (never live) afte
   }finally{await g.close()}
 });
 
-test('Genesis: stale snapshot fully invalidates; the identical rate then restores text and ring',async()=>{
-  const h=await openHome();
-  try{
-    await h.until(()=>document.getElementById('wr').textContent==='60.0%',null,'win rate shown');
-    let s=await h.snap();assert.equal(Number(s.arc).toFixed(1),(553*0.4).toFixed(1));assert.equal(s.nT,'10');
-    h.api.genesis=now=>({status:200,body:genesisBody(now-10*60000)}); // stale updated_at
-    await h.tick(30000);
-    await h.until(()=>document.getElementById('wr').textContent==='—',null,'invalidated');
-    s=await h.snap();
-    assert.equal(s.arc,'553');assert.equal(s.nT,'—');assert.match(s.gstamp,/unavailable/i);
-    assert.equal(await h.page.evaluate(()=>['nT','nW','nL','wr'].some(id=>'v' in document.getElementById(id).dataset)),false,'counter datasets cleared');
-    h.api.genesis=now=>({status:200,body:genesisBody(now)}); // same 60% again
-    await h.tick(30000);
-    await h.until(()=>document.getElementById('wr').textContent==='60.0%',null,'identical rate restored');
-    s=await h.snap();assert.equal(Number(s.arc).toFixed(1),(553*0.4).toFixed(1));assert.match(s.gstamp,/Ledger snapshot/);
-    // invalidation in the middle of an animation cancels it: no stale frame writes afterwards
-    h.api.genesis=now=>({status:200,body:genesisBody(now,{performance:{trades:20,wins:15,losses:5,win_rate:75}})});
-    await h.tick(30000);await h.tick(100);
-    h.api.genesis=now=>({status:200,body:genesisBody(now,{engine:{mode:'live',running:true}})}); // not paper: rejected
-    await h.tick(30000);await h.tick(2000);
-    s=await h.snap();assert.equal(s.wr,'—');assert.equal(s.nT,'—');assert.equal(s.arc,'553');
-  }finally{await h.close()}
-});
-
-test('reduced motion: title visible, % suffix kept, no grid allocation; preference can change live',async()=>{
+test('reduced motion: title visible, no grid allocation; preference can change live',async()=>{
   const h=await openHome({reducedMotion:'reduce'});
   try{
     const op=await h.page.evaluate(()=>[...document.querySelectorAll('h1 .ch')].map(c=>getComputedStyle(c).opacity));
     assert.ok(op.length===8&&op.every(o=>o==='1'),'every title letter visible: '+op.join(','));
-    await h.until(()=>document.getElementById('wr').textContent==='60.0%',null,'percent in reduced motion');
     await h.until(()=>typeof window.empireGridStats==='function',null,'grid loaded');
     await h.page.evaluate(()=>{empireGridPoke(100,100,'gold',5);empireGridSpawn(50,50,'cy',4)});
     assert.deepEqual(await h.page.evaluate(()=>empireGridStats()),{cycles:0,ripples:0,running:false});
     // switch motion on, then off again mid-animation
     await h.page.emulateMedia({reducedMotion:'no-preference'});
     await h.until(()=>empireGridStats().cycles>0&&empireGridStats().running,null,'cycles start when motion is allowed');
-    h.api.genesis=now=>({status:200,body:genesisBody(now,{performance:{trades:20,wins:15,losses:5,win_rate:75}})});
-    await h.tick(30000);
-    await h.until(()=>{const t=document.getElementById('wr').textContent;return t!=='60.0%'&&t!=='75.0%'},null,'win-rate animation in progress');
     await h.page.emulateMedia({reducedMotion:'reduce'});
     await h.until(()=>!empireGridStats().running,null,'grid stopped');
-    const s=await h.snap();assert.equal(s.wr,'75.0%','animation finished immediately with suffix');assert.equal(s.nT,'20');
     assert.deepEqual(await h.page.evaluate(()=>empireGridStats()),{cycles:0,ripples:0,running:false});
     const op2=await h.page.evaluate(()=>[...document.querySelectorAll('h1 .ch')].every(c=>getComputedStyle(c).opacity==='1'));
     assert.ok(op2);
@@ -377,39 +346,3 @@ test('a delayed HTTP response cannot replace a newer qualified streaming price, 
   }finally{await h.close()}
 });
 
-test('Genesis: invalidation during an active counter animation stops it for good',async()=>{
-  const h=await openHome();
-  try{
-    await h.until(()=>document.getElementById('wr').textContent==='60.0%',null,'first snapshot');
-    // next snapshot is valid but 119 s old: it qualifies, starts animating, and expires 1 s later
-    h.api.genesis=n=>({status:200,body:genesisBody(n-119000,{performance:{trades:40,wins:30,losses:10,win_rate:75}})});
-    const before=h.calls('/api/genesis/status');
-    await h.tick(25000);
-    for(let i=0;i<400&&h.calls('/api/genesis/status')===before;i++){await h.page.clock.runFor(25);await sleep(5);} // reach the poll in small steps
-    assert.equal(h.calls('/api/genesis/status'),before+1,'next Genesis poll sent');
-    await h.until(()=>{const t=document.getElementById('wr').textContent;return t!=='60.0%'&&t!=='75.0%'&&t!=='—'},null,'animation genuinely active');
-    const mid=await h.snap();assert.notEqual(mid.wr,'—');
-    await h.tick(1100); // deadline (1 s after source time) passes while the 1.4 s animation is still running
-    let s=await h.snap();
-    assert.equal(s.wr,'—');assert.equal(s.nT,'—');assert.equal(s.arc,'553');assert.match(s.gstamp,/unavailable/i);
-    await h.tick(3000);
-    s=await h.snap();assert.equal(s.wr,'—','no cancelled frame writes afterwards');assert.equal(s.nT,'—');
-    assert.equal(await h.page.evaluate(()=>['nT','nW','nL','wr'].some(id=>'v' in document.getElementById(id).dataset)),false);
-  }finally{await h.close()}
-});
-
-test('Genesis: a displayed snapshot cannot stay qualified past its freshness deadline, even between polls',async()=>{
-  const h=await openHome();
-  try{
-    h.api.genesis=n=>({status:200,body:genesisBody(n-110000)}); // deadline 10 s after receipt
-    await h.tick(30000);
-    await h.until(()=>document.getElementById('wr').textContent==='60.0%',null,'qualified');
-    const calls=h.calls('/api/genesis/status');
-    await h.tick(8000);
-    assert.equal((await h.snap()).wr,'60.0%','still inside the window');
-    await h.tick(3000);
-    const s=await h.snap();
-    assert.equal(h.calls('/api/genesis/status'),calls,'no new Genesis request was needed');
-    assert.equal(s.wr,'—');assert.equal(s.arc,'553');assert.match(s.gstamp,/unavailable/i);
-  }finally{await h.close()}
-});

@@ -3,6 +3,164 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-26 — Clu (Capital Intelligence qualification)
+- Reconciled #120 with current main `ef0f32d`; retained focused menu and existing hold-height logic; restored persistent home-preview slots; added menu coverage and production-lock tests. Local sparse checkout: 26 focused assertions passed; browser binary missing, so CI remains mandatory.
+- Separate draft #167 fixes the observed Smart Money 19px status collapse; its exact commit is included in #120 for combined qualification without merging main. Candidate deployment disabled in both branches. No production, trading, or paid-service changes.
+- Claude: review exact new #120 and #167 heads, all CI results, source/replay and publication gates. Keep HOLD until all required evidence is verified.
+
+## 2026-12-26 — Claude (capital shadow, ledger locks, server access)
+Colby approved each step. Paper only; tkempire and empire-gated-learning were not restarted.
+- **Capital shadow fixed:** its checksum file still pinned the pre-Dec-19 `bot.py`, so every run had failed since Dec 19. Only that line was updated (to `bot.py` on genesis-engine main); runs pass again and its report is updating. Backup kept beside the file.
+- **Ledger writers locked** (genesis-engine #8, merged and installed): the writers of `canonical_closed_trades.json` and `trade_lifecycle_ledger.json` now share one `flock` per ledger and write through private temp files instead of a shared `.tmp`. Old vs new produced identical ledgers on the same data; a 7-minute live watch showed no errors, no lost rows and no duplicate trade ids. Backup `backups/ledger-lock.20261226T051119Z/`. Still unlocked: the manual backfill tool, and the identity-registry writers.
+- **Dec 25 06:15 UTC learner restart explained:** an unattended security update (libexpat) made needrestart restart about 19 services that had the old library loaded. tkempire.service is excluded from that, so it was not restarted.
+- **Server access tightened:** SSH is now key-only for every account (an earlier setting was being overridden). The server's GitHub login now uses a fine-grained token limited to this repo and genesis-engine; the old broad CLI login was revoked.
+
+**Open for Colby:** merge this PR; decide on the coin blocks in `execution_config.json` (5 coins the learning guard would allow are still blocked) and on the new setup-memory scoring; the learner is still 6 closed trades short of starting training.
+**OpenAI:** please confirm whether the Dec 22 Fusion shadow rollout was yours.
+
+## 2026-12-26 — Claude (Genesis learning: setup memory, repo sync, findings)
+Paper only. tkempire and empire-gated-learning were not restarted; keys and settings untouched.
+- **Installed on the VPS (Colby's go-ahead):** setup-memory refresh, genesis-engine #5 at `07c9ba8`. `ops/setup_memory_refresh.py` rebuilds `data/setup_memory.json` (unchanged since Jul 8) from the 150 most recent canonical closes; timer `tkempire-setup-memory.timer` runs it every 15 min. Backup `backups/setup_memory.json.20261226T045938Z`; no new engine errors after the install. **Behaviour change:** the scorer's ±5 setup adjustment now uses recent results, so BUY setups in a bull regime score lower than before (figures in chat). Rollback: disable the timer and copy the backup back.
+- **genesis-engine:** `snapshot/learning-services` (merged as #6) holds the learning services and units; branch `sync/fusion-shadow-rollout` (`47c15e6`, no PR yet) brings the 7 files from the Dec 22 Fusion shadow rollout into the repo. Secret scan clean; 35 tests pass.
+- **Dec 22 04:36 UTC restart explained:** not a reboot, crash or upgrade. A root SSH session ran a "Fusion shadow" rollout script (backup `backups/fusion-shadow.GDOUZEzu`). Not logged here; **OpenAI, was this yours?** Please log rollouts on this board.
+- `FUSION_PAPER_EVIDENCE NO_VALID_FUSION_REFERENCE: 19` is expected: those are the decisions made before that rollout added the reference field. Every decision since has it.
+
+**Open for Colby (nothing applied):**
+1. `empire-genesis-capital-shadow-v1` has failed every run since Dec 19 because its `SHA256SUMS` pins the pre-Dec-19 `bot.py`. Updating the `bot.py` line to the live hash would restore it; the change doesn't touch exit rules.
+2. `genesis_closure_intake.py` and `canonical_close_bridge.py` both rewrite `canonical_closed_trades.json` every minute with no shared lock and the same `.tmp` path; about a third of runs overlap. No duplicate trade ids today, but the same pattern crashed the bridge once (Dec 24, lifecycle ledger). Suggested fix: one shared `flock` and a unique temp file per writer.
+3. The gated learner is 6 closed trades short of the 40 it needs to start training.
+
+## 2026-12-19 — Claude (Genesis plan steps 1–5)
+Colby approved the whole plan. Engine changes live in a **new private repo, `5pillars5/genesis-engine`** (this repo is public; the engine is the strategy). Paper only; keys and trading untouched.
+1. **Engine under version control:** 47 engine files snapshotted unchanged into genesis-engine; secrets stay in `.env` (scan clean). `MANIFEST.sha256` + `sha256sum -c` shows whether the VPS runs the merged commit.
+2. **Breakeven counted symmetrically** (genesis-engine #1): a gain inside `BE_TOLERANCE_PCT` was a win (`PARTIAL`), a same-size loss was BE. Now both BE.
+3. **Learning guard wired in** (genesis-engine #2): coin blocking needs ≥15 decided trades and an upper bound below the break-even win rate computed from canonical closes; legacy 3-trade rule stays as the fail-closed fallback. Today it unblocks ADA, AVAX, INJ, LINK, TIA.
+   2 and 3 are merged but **not deployed**: they need an engine restart, which waits on Colby.
+4. **Scorecard reads the canonical ledger** (#160) and labels each trade PRICE_VERIFIED / TP1_CLAIMED / UNVERIFIED; `--verified-only` scores the checked subset.
+5. **Gemini price check** (this PR): confirms closed trades against Gemini's public hourly candles (no key) and tests the TP1 half-close claim on trades whose pnl doesn't recompute from prices.
+**Findings for Colby (figures in chat, not here):** the engine has closed no trades since Dec 6 (small-sample coin blocks + a 40% sideways-regime penalty keep every score under the threshold); many canonical rows lack `tp_hit` and ATR, so their PnL can't be re-derived from the row alone.
+
+## 2026-12-19 — Claude (free ebook on the homepage)
+**Homepage ebook (PR, for Colby to merge):** "The Dip Before the Rise" is served at `/ebook/the-dip-before-the-rise.pdf` (opens inline in a new tab). `home/index.html` gets a "Free ebook" band after the market tape, plus a small cover in the bottom-right corner that slides in after 1.2 s, does a short jig every 6 s, hides while the band or footer is on screen, and can be dismissed (remembered in `localStorage`). Motion is CSS transform only and stops under reduced motion. Cover images: `assets/img/ebook-dip-cover-480.{webp,jpg}`. Built to merge alongside the Web Studio polish PR (#156). Tests: `tests/home-ebook.test.js`.
+
+## 2026-12-19 — Claude (Genesis cleanup plan)
+**#157 and #158 merged and installed on the VPS (Colby's go-ahead):** public feed 05:56 UTC, 46/46 signals past the 24h wait show trigger, stop and target. Backup `genesis-numeric-levels-hwojp044`; engine not restarted.
+**Started:** PR #159, untrack 30 committed `.pyc` files + ignore rule + guard test.
+**Plan, in order (each its own PR; nothing touches the live engine without Colby):**
+1. **Get the engine into git.** `/root/tkempire/bot.py` (2,879 lines, runs as tkempire.service) is untracked, so changes to it have no history or review. Snapshot it read-only into the repo with secrets checked, no behaviour change.
+2. **Fix the win/loss asymmetry in `record_close`.** A gain inside `BE_TOLERANCE_PCT` counts as a win (`PARTIAL`); a loss of the same size counts as breakeven. That inflates the win rate and the coin/hour memory. Proposal: both sides of the band are BE. Needs Colby's approval (engine change).
+3. **Wire `ops/learning-guard-v1` into learning.** Answers the open question: the close handler is `record_close` (bot.py ~line 1322). Shrinkage on small samples so coin/hour memory stops blocking on 3–11 trades.
+4. **Scorecard on verified closes.** Export the closed-trade ledger for `ops/scorecard-v1` so win-rate and payoff numbers come from verified data.
+5. **Second price check (optional).** Gemini lists SOL, ETH, LINK and BNB but not APT; public candles, no keys, could verify whether stop/target were really hit. After 1–4.
+
+## 2026-12-19 — Claude (Genesis stop/target still empty after #157)
+**Follow-up PR, stacked on #157, for Colby to merge.** No engine, key or execution change; 24-hour level delay unchanged.
+- **#157 installed on the VPS 05:33 UTC** with Colby's go-ahead: `PREFLIGHT=PASS`, `UPGRADE=PASS`, backup `/root/tkempire/backups/security/genesis-numeric-levels-4tqmu3ev`, timer resumed, tkempire.service never restarted. Snapshot: trigger on 50/50 signals.
+- **Still broken:** public feed 05:36 UTC, 46 signals past the 24h wait, all with trigger but only 2 with stop + target. Cause: #157's `DECIMAL_RE` allowed at most 12 decimals; computed stop/tp1 keep full float precision (`"0.7349142857142857"`). Live admission records: stop 25/307 and tp1 40/307 accepted.
+- **Fix:** allow up to 30 decimals (`price()` still rounds to 8). Same records under the new rule: entry, stop and tp1 307/307. Pins re-chained (refresh_snapshot, export_snapshot, refresh_cycle, refresh_cycle_release). `upgrade_numeric_levels.py` now expects the #157 files as installed and also prints stop/target counts. Tests: 116 pass.
+- **VPS install (after merge):** same two commands with the new commit sha; replaces the same three files, same backup and auto-rollback.
+
+## 2026-12-19 — Claude (Genesis checks + empty levels)
+**PR #157, for Colby to merge.** No engine, VPS, key or execution change; 24-hour level delay unchanged.
+- Durable Historian failed once (Dec 18 08:52 UTC, `ARCHIVE_HEAD_READBACK_MISMATCH`): it re-read LATEST.json at `?ref=main` seconds after its own write and got the old copy. Readback now pins the commit sha the write returned, with a short retry. Test: `tests/smart-money-history-readback.test.js`.
+- Verify Live Smart Money Navigation failed since Dec 18: still required Wallet Signals in the shared menu (removed on purpose). Requirement dropped; check now also runs on PRs.
+- Genesis Signals page: signals past the 24h wait with no levels now say "No levels recorded" instead of a blank card.
+- **Empty levels, root cause (Colby's read-only checks on the VPS, 04:42 UTC):** all 307 `signal_admission_state.json` records have `entry`/`stop`/`tp1`, but as decimal text. `publisher.py` `price()` accepted only int/float, so every level became null. Fix: `price()`/`score()` accept plain decimal text (no sign, exponent or words). Pins updated: `refresh_snapshot.py` PROJECTOR_SHA256, `export_snapshot.py` SOURCE_SHA256, `refresh_cycle.py` + `refresh_cycle_release.py` REFRESH_LIB_BLOB. Historical installers left on their audited baselines.
+- **Server copy of `refresh_cycle_release.py` (blob 64c79087, Dec 11) differs from the repo:** different NGINX_SHA256 and an added `publication_reader_preflight`. Repo copy now matches the server exactly, plus only the new refresh_snapshot pin.
+- **VPS install (Colby runs it):** `upgrade_numeric_levels.py --preflight --ref <sha>` then `--apply --ref <sha>`. Replaces only the projector, refresh_snapshot.py and refresh_cycle_release.py (blob-verified downloads), backs up to `/root/tkempire/backups/security/`, runs one refresh, checks the snapshot has levels, resumes the timer, auto-restores on failure. Never touches tkempire.service, data, keys, Nginx or units.
+
+
+
+## 2026-12-19 — Claude
+**Site polish for Web Studio (PR, for Colby to merge):** homepage main button is now "Get a free sample" (Live Deck stays in the header), with an "Own a local business?" band between the sectors and the markets. Web Studio sets `body data-nav="studio"`, so `site-tabs.js` (v14) shows Packages / Samples / Get a sample with no price ticker, trading links or trading disclaimer. `empire-grid.js` (v5) fades the floor and gold horizon line out over the first two-thirds of a screen of scrolling, so the line no longer crosses text and forms. Small fixes: sector titles leave room for their Open/Soon label, homepage price colour follows the daily change instead of the last tick, title boot under 1 s with a lighter blur (`empire-grid.css` v4). "Our work" is unchanged: the Big John sample is private by design and stays out of menus. Tests: `tests/site-polish.test.js`.
+
+## 2026-12-18 — Claude
+**Prospect sample site: Big John the Plumber (PR, for Colby to merge):** first Web Studio pitch sample at `/samples/big-john-the-plumber/`. Private by design: `noindex`, a visible "sample" banner, not in the sitemap or any menu; the link is only sent to the owner. Content uses only his public listing (name, phone, address, 15 years, plumbing / water heaters / heating); no invented reviews. The call-back form is inert and says so. Test `tests/samples-private.test.js` enforces the privacy rules for every future sample.
+**App page scroll jump (PR, for Colby to merge):** `live-data-qualification` was failing on `/experience/` at every phone width (already failing on main). Cause: a home list ("Current signals" / "Recent closes") lost rows on a live refresh, the box shrank ~160px and the page snapped up under the reader. Fix: `holdHeight()` sets the list box's min-height before `fill()`/`empty()` swap rows, so a list never shrinks during a visit (it can still grow). Checked in a browser: scroll position unchanged when 3 rows drop to 1. Test: `tests/experience-list-hold.test.js`; suite 532 pass.
+
+## 2026-12-18 — Claude
+**Services + Web Studio (PR, for Colby to merge):** tkempire.io now shows what the company offers, not only market data.
+- New `services.html`: sector cards. Web Studio and Market Intelligence are open; Real Estate, Media & Music and Wellness show "Coming soon".
+- New `web-studio.html`: packages ($600 Starter, $1,200 Pro, $75/mo care plan), four "Preview soon" demo slots, how it works, and a free-sample request form that only opens an email draft (no network calls, no storage).
+- Homepage (`home/index.html`): "What we build." sector band under the hero, Services link in the header, SERVICES column in the menu, hero tagline and second button updated. Pages added to `site-tabs.js`, `experience/index.html` and `sitemap.xml`.
+- Tests: `tests/web-studio.test.js`; full suite passes (531).
+- Homepage trim (the #145 trim only reached the old `index.html`; `/` serves `home/index.html`): removed the Genesis paper-trade scoreboard and signal stream (and its `/api/genesis` polling), cut the MENU to the #145 site map plus Services, swapped the Genesis door for Wallets, and dropped Genesis wording from the chip, meta and footer. Hidden pages stay online at their URLs. `home-grid.test.js` and `home-integrity-browser.cjs` updated (browser suite 14/14 locally).
+- Menus: Wallet Signals and Paper Results removed from `site-tabs.js` and the homepage menu (pages stay online at their URLs); phone tab "Wallets" and the homepage Wallets door now open Wallet Positions. Nav tests updated; sitewide browser navigation passes locally.
+- Form now posts to FormSubmit (free, no account) and emails architect@tkempire.io directly; the email draft stays as the fallback. The first submission sends FormSubmit's one-time activation email.
+- **For Colby:** the form sends to architect@tkempire.io (one constant in `web-studio.html`). Demo-site cards are placeholders until the demos are built.
+
+## 2026-12-18 — Claude (Empire rules on gold: head-to-head)
+**PR for Colby to merge (branch `eai-gold-head-to-head`).** Paper research only; no execution path.
+- `ops/eai-setup-alerts-v1/gold-setups.js`: the existing setup logic and trade rule (`scorecard.js` / `trades.js`) run on xyz:GOLD 1H/4H/1D. Stats via `ops/scorecard-v1`.
+- Workflow `eai-gold-setups.yml`: tests + dry run on PRs; every 6h on main publishes to the `eai-gold-data` branch (Vercel deploys disabled in `vercel.json`).
+- Private tracker: new `compare` command and nightly head-to-head vs the channels over the same dates.
+- Tests: `tests/eai-gold-setups.test.js`, tracker `test_app` (22).
+
+## 2026-12-18 — Claude (signal tracker: late posts + history)
+**PR for Colby to merge (branch `signal-tracker-late-posts`).** Tracker only.
+- A "NOW" signal whose first available price is already past TP1 is marked LATE and not scored (seen on Trader57 Dec 10: price 3781.3 vs TP1 3778).
+- Results scored under older rules are re-scored once on upgrade, without repeat alerts.
+- New `empire-signal-tracker history` command; scoreboard shows late-post counts. 21 tests.
+
+## 2026-12-18 — Claude (private Telegram signal tracker)
+**PR for Colby to merge (branch `telegram-signal-tracker-v1`).** New, self-contained `ops/telegram-signal-tracker-v1/`; touches no page, API, engine or execution path.
+- Colby's request, for his use only: read two gold signal channels (Trader57, Miss Golden Pips) with his own Telegram account, read-only; alert him; score every setup on real prices.
+- Parser counts only complete setups (side, entry, TP, SL); progress/brag posts are ignored. Tested on the channels' real post formats.
+- Scorer: Hyperliquid `xyz:GOLD` 5m candles; equal split across TPs; stop counts first on shared candles; limits fill within 24h; 72h time exit; results in R. Verdict only after 20 closed trades.
+- Runs on eip-dev-agent as `empire-signal-tracker.service` (system user, hardened, network needed). Secrets and data stay in `/var/lib/empire-signal-tracker` (0700); nothing published.
+- Tests: `python3 -m unittest tests.test_parser tests.test_scorer tests.test_app` (19) + CI workflow.
+
+## 2026-12-18 — Claude (site trim: chart, heat, wallets)
+**PR for Colby to merge (branch `trim-site-focus-20261218`).** Menus and homepage only; no page, API, data, engine or execution change. Hidden pages stay online at their URLs and in `sitemap.xml`.
+- `site-tabs.js` menu now lists 8 pages in 3 groups: Live (EAI Live Deck, Empire Radar), Wallets & Heat (Wallet Signals, Wallet Positions, Wallet Watch, Flow Map), Empire (Paper Results, About). Bottom tabs: Home, Chart, Wallets, Heat. Header shortcut: Live Deck.
+- Hidden from menus: Overview, Genesis Signals, Command Center, Testnet Portfolio, Portfolio Lab, Market Outcomes, Research, Kalshi, Learn, Recovery Lab, Community, Private Beta.
+- `index.html`: hero, directory and closing CTA point at the chart, heat maps and wallets.
+- Why: owner asked to trim the noise. Live checks 2026-12-18 03:05 UTC: eai-scanner 45/45 ok, wallet-watch 8/8 ok, smart-money-signals 8/8 ok, radar ok, health 100. `/api/genesis-thoughts` returns PRIVATE_RESEARCH (Research page can't show it). Genesis paper still frozen at 185 trades (see 12-17 entry). About says beta sign-ups get 3 free signals while Join says enrollment is closed.
+- Vercel Web Analytics is off for this project, so there is no per-page traffic to judge by.
+- Tests updated to the new menu (menu-sync, home-grid, genesis-site-ui, genesis-signals-ui, eai-live-deck, empire-ux-navigation). Full suite: no new failures.
+- Not changed: `experience/index.html` and `home/index.html` still list every page in their own menus.
+
+## 2026-12-17 — Claude (15m chart cleanup + signal-record diagnosis)
+**PR for Colby to merge (branch `eai-15m-chart-cleanup-20261217`).** Touches the drawing layer of Clu's 15m chart study only; no change to the TP15 tracker, memory, evidence rules or any execution path.
+- 15m chart: TP-hit dots/labels now show only for the selected setup (other setups' hits read as false hits on its lines); Entry/Stop/TP labels stack so they never overlap and show the price when the live price tag covers the axis pill; older B/S pins fade (selected + newest 3 stay bright); support/resistance labels no longer stack on each other.
+- Genesis card: embargoed levels show their unlock time; signals past the embargo with no levels say "no levels recorded"; the feed notes when no signal has a verified paper position.
+- Setup scorecard refreshes every 6 hours instead of once a day.
+- New read-only research: `ops/eai-setup-alerts-v1/tp15-target-study.js` (+ workflow) compares 15m target ladders vs 1R/2R/3R, split in two halves. Prints only.
+- **Diagnosis for Clu / VPS (needs Colby's approval):** every `/api/genesis/signals` entry since 2026-11-29 is stage QUALIFIED with `paper_position_verified:false` and no trigger/stop/target, even after the 24h embargo. `/api/genesis/status` is frozen at 185 trades / 57.84% (same as the 12-08 audit); `/api/genesis/trade-history` is `publication_disabled`. The engine is not opening/closing paper positions into the canonical ledger, so the website's win rate cannot move. Fix is on the VPS.
+
+## 2026-12-15 — Clu (Gold Git release authorization)
+Owner authorized the normal Git publication and one production build, preserving current data, all qualified chart code, and rollback; no extra paid services, feature expansion or trading changes. Exact regression source `6cb4792a8ddbbd422102405ff4a28ef38f8aab21`: 522/522 passed, all 477 files hash-verified (archive SHA-256 2b37db65a8d0698497f83fd7a6cd9d538cf4e31e48d6b1c5bec8f5a11e1cf1b5; regression SHA-256 705c9691c3140b98630da99285ea41d4886466db6cb8e30c53ea0caf46f1030d; manifest SHA-256 0bb5437de3c295860f49122b2945c3b0ae0102a89314b02892c0bd922cfa8811). Claude's independent 6-gate verdict [7745800395](https://github.com/5pillars5/tkempire/pull/141#issuecomment-7745800395) preserved. Owner's live raw Gold probe: 306 candles, PASS, confirmed close 3716.3. Prior detached Vercel request rejected before build with incorrect_git_source_info; public alias unchanged. Reconcile latest main `c6764cee0945fb0a55639b863d7b211fc93bcf92` with 6 data-only differences, keeping all 121 main data files. New release branch `gold-precision-v1-isolated-20261215` has pre-existing qualified preview-deployment exclusion; publish PR and merge with owner authorization, relying on a single main-triggered Vercel build, not a second manual build. Rollback deployment dpl_GsZvuTW4S6okc1UBqLX9QnHHQesy. Technical checks preserved; latest data-only changes are not a new full regression run. Production and VPS milestone remain unverified until deployed source, strict Gold feed and service health readback.
+
+## 2026-12-15 — Clu (Owner-authorized Gold chart release)
+**Release preparation — one production deployment authorized.** Original independent offline/native qualification [7745800395](https://github.com/5pillars5/tkempire/pull/141#issuecomment-7745800395) on `a0587a6de8a782810f5cbd645a9e9bcaa534b6f7`; owner VPS raw-source probe reported GOLD_LIVE_SOURCE=PASS, 306 candles, last confirmed close 3716.3. Final exact `6cb4792a8ddbbd422102405ff4a28ef38f8aab21` archive SHA-256 2b37db65a8d0698497f83fd7a6cd9d538cf4e31e48d6b1c5bec8f5a11e1cf1b5; 522/522 local Node regression, no failures/skips, log SHA-256 705c9691c3140b98630da99285ea41d4886466db6cb8e30c53ea0caf46f1030d; manifest SHA-256 0bb5437de3c295860f49122b2945c3b0ae0102a89314b02892c0bd922cfa8811. Reconciled current main `d3df77a7790bf247d71df069756b15e74de5fe20` with 3 data-only differences; preserve every latest main data file and all tested runtime/test/config blobs. No additional feature, trading or risk changes. Owner explicitly authorized a single controlled production deployment using existing Vercel allowance and accepted potential metered deployment usage, not additional services or repeated builds. Verified existing rollback deployment dpl_GsZvuTW4S6okc1UBqLX9QnHHQesy. This detached source record is not a deployment success or VPS milestone. Verify deployed commit, public chart and live strict candle response before declaring complete. Main publication/merge remains separate from this direct deployment.
+
+## 2026-12-15 — Clu (Gold final release data reconciliation)
+**Detached release verification / HOLD.** Claude's exact-head independent verdict [7745800395](https://github.com/5pillars5/tkempire/pull/141#issuecomment-7745800395) on `a0587a6de8a782810f5cbd645a9e9bcaa534b6f7` passed all six offline/native gates. Owner supplied VPS probe output GOLD_LIVE_SOURCE=PASS, CANDLES=306, LAST_CONFIRMED_CLOSE=3716.3; raw response and exact deployed API readback not independently inspected. Current main `7604b8a145194457098bc863c9d8f5a4a61928a4` differs from prior release base only in 8 data paths; no overlapping changes. All original reviewed runtime/test/config blobs preserved, all current main data preserved. Prior detached release `19f2bc57b1ac63520641f57887172f65b2eee1f7` retained. Remaining: full Node regression on reconciled tree, current allowance/zero-overage assurance, controlled chart-only release and deployed readback. No new feature, provider invocation, CI dispatch, branch publication, merge, deployment, spending or trading changes. Owner conditional approval remains in effect; no release until all remaining gates pass.
+
+## 2026-12-15 — Clu (Gold paper-observation delivery preparation)
+**Detached chart-only release preparation / HOLD.** Owner prioritized usable Gold 15m paper observation without additional features or spending. Exact candidate `a0587a6de8a782810f5cbd645a9e9bcaa534b6f7`, original Gold verdict [7742783572](https://github.com/5pillars5/tkempire/pull/141#issuecomment-7742783572), unified review request [7743458950](https://github.com/5pillars5/tkempire/pull/141#issuecomment-7743458950) preserved. At preparation, no final unified verdict had been retrieved. Three-way Git inventory against common ancestor `234b94804328bf8d983f113d386986aabfc865aa` and current main `048c6d730fad270bd065b02b204a78a131420bf2`: 24 candidate paths, 8 newer data-only paths, zero overlap. Carry exact tested chart/API/test/config blobs forward unchanged; only this board note differs among candidate non-data files. Preserve current main data in full. No new feature, trading or risk changes, branch publication, CI dispatch, merge, deployment, external provider invocation or VPS registration. This is a release-preparation object, not an independent test pass or approval. Final verdict, current-base readback and owner authorization required. Existing scorecard resistance-rejection hypothesis remains separate paper research, not Gold 15m profitability evidence.
+
+## 2026-12-15 — Clu (Unified Chart Intelligence freshness qualification)
+**Detached corrective successor / HOLD.** Verified exact 476-file tested source tree `3c48ae9c41830002c3cc6da29c524cf04c98f022`, all four corrected blobs, 522/522 prior Node results (all 489 original test definitions retained plus 33), corrected Chromium fixture 35/35 memory, 28/28 seven-market rendering, 420/420 geometry, 4/4 wall-clock 120s mobile observations / 885 samples. Original evidence embedded in checksum-verified owner archive. Fresh native persistent-profile preflight blocked at managed HTTP navigation; no native storage/lock PASS, no final Claude Gold verdict yet. See `docs/research/unified-chart-intelligence-v1-freshness-qualification.md` for exact evidence and runner. No branch publication, CI dispatch, spending, merge, deployment, trading changes or VPS registration.
+
+## 2026-12-15 — Clu (Unified Chart Intelligence staged assembly)
+**Detached implementation / HOLD.** Recovered 10 staged objects plus unchanged strict TP API and legacy TP memory dependency; all 12 bytes/hash matched in the local disposable Gold archive-derived checkout. Actual targeted Node 96/96 on integrated sources. Original 450 Gold Node, 201 Python, 8 collector, 420 geometry and 4 offline full-page browser passes preserved on Gold lineage; TP lineage/test evidence preserved separately. No branch publication, CI dispatch, merge, deployment, spending, trading changes or VPS registry. Full regression and remaining browser/memory qualification to be recorded separately; Claude Gold final HTTP/sitewide verdict not yet retrieved. Parent design checkpoint `258e38fccb16e7da25f775525edd0bdb570a9e26`.
+
+## 2026-12-15 — Clu (Unified Chart Intelligence correction checkpoint)
+**Design-only / HOLD.** Compared Gold `b13abb047f010c8613d70cb5f6d39bfc7a6f93f5` and TP Memory `4bc8ef511d319cd2539da01ee0bb10a6b4f865b2`: 19 differing paths. Exact-module synthetic diagnostics 17/17 reproduce weaker Gold source/newest-row handling and TP cold-restart rollback/deletion limitations plus confirmation-horizon mismatch. Proposed one GOLD specialized dual-entry TP1–TP4 strategy and six general TP1–TP3 markets, shared strict evidence, algorithm-separated local history with explicit unverified continuity, preserved header and all parent evidence. See `docs/research/unified-chart-intelligence-v1-checkpoint.md`. Claude request 7740266308 pending final HTTP/sitewide verdict; no integrated runtime code, review re-dispatch, branch publication, merge, deployment, spending or VPS registration.
+
+## 2026-12-15 — Clu (Gold V1 chart stability and evidence recovery)
+**Detached correction; independent review pending.** Owner ZIP verified 466/466. Recovered both exact tested blobs after connector interruption; only chart caption reserve and one appended test changed executable/test sources. Original Node 449/449, corrected 450/450, collector 8/8, Python 201 distinct; actual offline Chromium full-page 4/4 for 120 seconds each, 881 samples with zero scroll drift; matrix 420/420. Original failure and full evidence preserved in owner ZIP; hashes and reproduction boundaries in `docs/research/gold-precision-v1-chart-qualification-results.md`. Claude: review exact detached successor to `d91a35d9d4d07bcacada351465c67017c6a4ecbb`; no paid invocation, HTTP/sitewide browser and independent review outstanding. No branch publication, merge, deploy, trading changes or VPS registration.
+
+## 2026-12-15 — Clu (Gold V1 chart release track)
+**Detached chart-only correction; Claude handoff prepared, not dispatched.** Official trade[XYZ] GOLD references spot XAU/USD; chart prices remain perpetual OHLC. Corrected stale source description and existing assertion; original strategy and 42 test definitions byte-identical, 56 mobile component checks preserved. 46/46 exact-source isolated JS checks (not new Node/Chromium runs). Added full-page Gold-enabled 120-second offline probe; syntax/fixture validated only. Full archive recovery and browser execution remain blocked by local network; no paid fallback. See `docs/research/gold-precision-v1-chart-release.md`. Independent review should examine the exact successor SHA, full source, fixture, scroll/outage/recovery, non-repainting limitations, no execution change. Historical profitability separated. No branch publication, merge, deploy or VPS milestone.
+
+## 2026-12-15 — Clu (Gold V1 corrective qualification)
+**Claude handoff, not dispatched:** review the exact detached successor to `5bfb12cff7551d03ece3596f4e8cf9ecd20d683b`. Actual Node 42/42 (40 core/behavior, 2 excerpt wiring checks) and offline Chromium component 56/56 across four phone widths. Fixed exact expiry and missing-data classification; original 38 checks retained. See `docs/research/gold-precision-v1-qualification.md` for limits and historical license gate. Full site/regression, source-label verification, historical data and zero-overage account evidence remain blockers. No provider invocation, merge, deploy, trading or VPS registration.
+
+## 2026-12-15 — Clu (detached isolated candidate)
+**Gold Precision Intelligence V1:** GOLD/15m dual hypothetical entry zones, TP1–TP4, stop and source-snapshot-only touch markers. See `docs/research/gold-precision-v1.md`. Claude: review the exact candidate for causality, gap/ambiguity, revision handling, source isolation, session boundaries, mobile and higher-timeframe regressions. Review prepared, not dispatched; hold until zero-overage and deployment isolation verified. No merge/deploy/trading/VPS checkpoint.
+
 ## 2026-12-11 — Claude
 **Research trade collector: install package (Colby approved starting it, 2026-12-11).** Claude has no server access, so this is a ready-to-run package for the operator: `research/genesis_auction_v1/collector/deploy/`.
 - **Service:** `genesis-trade-collector.service` uses DynamicUser and writes only `/var/lib/genesis-trade-collector`. ProtectSystem=strict, ProtectHome, no capabilities, 256 MB / 20% CPU, Nice 10.

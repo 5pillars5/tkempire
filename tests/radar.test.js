@@ -137,7 +137,9 @@ test('recorder: archives each lead once, scores it 24h later, snapshots odds hou
   await assert.rejects(watch.run({env:{GITHUB_TOKEN:'x',GITHUB_EVENT_NAME:'pull_request'},io}),/PR_WRITE_DISABLED/);
 });
 
-test('API: serves the scan, caches it, keeps a recent copy if Polymarket hiccups',async()=>{
+test('API: serves the scan, caches it, keeps a recent copy if Polymarket hiccups',async(t)=>{
+  t.mock.method(Date,'now',()=>NOW);
+  t.after(()=>{api._get=undefined;api._reset();});
   api._reset();let n=0;const fg=fakeGet();api._get=async u=>{n++;return fg.get(u);};
   const mk=()=>({headers:{},setHeader(k,v){this.headers[k]=v},status(c){this.code=c;return this},json(b){this.body=b;return this}});
   let r=mk();await api({method:'GET'},r);assert.equal(r.code,200);assert.equal(r.body.alerts.length,1);assert.match(r.headers['Cache-Control'],/s-maxage=120/);

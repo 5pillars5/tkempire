@@ -20,7 +20,7 @@ import stat
 import tempfile
 
 PINNED_SOURCE = Path("/root/tkempire/research/genesis_public_signals_staging/publisher.py")
-SOURCE_SHA256 = "4ed81f93c11891310eab4ad8093adf26cae2ffdab676839eea666bf79fd23d4c"
+SOURCE_SHA256 = "2d0521bd559b70dc918c719efb8a6cc2aabb397e7d39d610b9bfdfd55f8e965c"
 PRIVATE_DIR = Path("/var/lib/tkempire-genesis-signals-staging")
 PRIVATE_FILE = PRIVATE_DIR / "unapproved-projection.json"
 MAX_BYTES = 60_000

@@ -2,42 +2,40 @@
   'use strict';
   // One site map drives the shared header and the "More" menu on every page,
   // matching the header of the homepage app (/experience/).
+  // Focused site map: the live chart, the heat maps and the wallets.
+  // Other pages still exist at their URLs; they are just out of the menus.
   const tabs = [
-    ['Overview','/app.html','genesis'],
-    ['Genesis Signals','/genesis-signals.html','genesis'],
-    ['Paper Results','/results.html','genesis'],
-    ['EAI Live Deck','/eai-live.html','genesis'],
-    ['Command Center','/dashboard.html','genesis'],
-    ['Testnet Portfolio','/testnet.html','genesis'],
-    ['Portfolio Lab','/portfolio.html','genesis'],
-    ['Wallet Signals','/smart-money-signals.html','smart'],
+    ['EAI Live Deck','/eai-live.html','live'],
+    ['Empire Radar','/radar.html','live'],
+    ['Capital Intelligence','/capital-flow.html','live'],
     ['Wallet Positions','/smart-money.html','smart'],
-    ['Flow Map','/smart-money-flow.html','smart'],
     ['Wallet Watch','/wallet-watch.html','smart'],
-    ['Market Outcomes','/smart-money-market.html','smart'],
-    ['Empire Radar','/radar.html','learn'],
-    ['Capital Intelligence','/capital-flow.html','learn'],
-    ['Research','/research.html','learn'],
-    ['Kalshi Predictions','/kalshi-predictions.html','learn'],
-    ['Learn Trading','/learn.html','learn'],
-    ['Recovery Lab','/recovery.html','learn'],
-    ['About TK Empire','/about.html','connect'],
-    ['Community','/community.html','connect'],
-    ['Private Beta','/join.html','connect']
+    ['Flow Map','/smart-money-flow.html','smart'],
+    ['Services','/services.html','connect'],
+    ['Web Studio','/web-studio.html','connect'],
+    ['About TK Empire','/about.html','connect']
   ];
   const groups = [
-    ['Genesis','genesis'],
-    ['Smart Money','smart'],
-    ['Research & Learn','learn'],
-    ['About','connect']
+    ['Live','live'],
+    ['Wallets & Heat','smart'],
+    ['Empire','connect']
   ];
   // Primary destinations: the same four as the homepage app.
   const APP = '/experience/index.html';
   const primary = [
     ['Home', '/', '<path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/>'],
-    ['Signals', APP + '#signals', '<path d="M3 12h4l3-7 4 14 3-7h4"/>'],
-    ['Results', APP + '#results', '<path d="M4 20V11m5 9V5m6 15v-7m5 7V3M2 22h20"/>'],
-    ['Markets', APP + '#markets', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18"/>']
+    ['Chart', '/eai-live.html', '<path d="M3 12h4l3-7 4 14 3-7h4"/>'],
+    ['Wallets', '/smart-money.html', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 9h18"/>'],
+    ['Heat', '/smart-money-flow.html', '<path d="M3 3h5v5H3zM10 3h5v5h-5zM17 3h4v5h-4zM3 10h5v5H3zM10 10h5v5h-5zM17 10h4v5h-4zM3 17h5v4H3zM10 17h5v4h-5zM17 17h4v4h-4z"/>']
+  ];
+
+  // Sales pages (body data-nav="studio") get a plain menu for business owners instead of the
+  // market shortcuts: no price ticker, no trading links, no trading disclaimer.
+  const STUDIO = document.body && document.body.dataset.nav === 'studio';
+  const studioPrimary = [
+    ['Packages', '#packages', '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'],
+    ['Samples', '#work', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/>'],
+    ['Get a sample', '#start', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>']
   ];
 
   const file = p => (p || '').split('/').filter(Boolean).pop() || 'index.html';
@@ -73,7 +71,8 @@
     // "More": every page, grouped. Names only — no explanations.
     const links = el('div','empire-global-nav__links');
     links.id = 'empire-nav-links';
-    groups.forEach(([heading,kind]) => {
+    // Studio pages keep the More menu to the company pages; the market pages stay off it.
+    groups.filter(([,kind]) => !STUDIO || kind === 'connect').forEach(([heading,kind]) => {
       const group = el('div','empire-global-nav__group');
       group.append(el('div','empire-global-nav__group-title',heading));
       tabs.filter(tab => tab[2] === kind).forEach(([label,href]) => {
@@ -114,23 +113,25 @@
 
     // Primary links (same as the homepage app). On phones they become a bottom tab bar.
     const quick = el('div','empire-global-nav__quick');
-    primary.forEach(([label,href,icon]) => {
+    if (STUDIO) quick.style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))'; // three tabs fill the phone tab bar (ignored on desktop, where it is a row)
+    (STUDIO ? studioPrimary : primary).forEach(([label,href,icon]) => {
       const a = el('a','empire-global-nav__quick-link');
       a.href = href;
       a.innerHTML = svg(icon);
       a.append(el('span','',label));
       quick.appendChild(a);
     });
-    // Detailed Genesis signals page stays one tap away from every page.
-    const genesisShortcut = el('a','empire-global-nav__shortcut','Genesis Signals');
-    genesisShortcut.href = '/genesis-signals.html';
-    genesisShortcut.setAttribute('aria-label','Open Genesis Signals — paper positions');
-    if (current === 'genesis-signals.html') genesisShortcut.setAttribute('aria-current','page');
+    // The live chart stays one tap away from every page.
+    const genesisShortcut = el('a','empire-global-nav__shortcut','Live Deck');
+    genesisShortcut.href = '/eai-live.html';
+    genesisShortcut.setAttribute('aria-label','Open the EAI Live Deck chart');
+    if (current === 'eai-live.html') genesisShortcut.setAttribute('aria-current','page');
     // Live price ticker in the corner.
     const ticker = el('span','tk-ticker');
-    inner.append(brand,genesisShortcut,toggle,links);
+    if (STUDIO) inner.append(brand,toggle,links);
+    else inner.append(brand,genesisShortcut,toggle,links);
     brand.after(quick);
-    quick.after(ticker);
+    if (!STUDIO) quick.after(ticker);
     nav.appendChild(inner);
     if (statusNodes.length) {
       const status = el('div','empire-global-nav__status');
@@ -138,6 +139,7 @@
       nav.appendChild(status);
     }
     document.querySelectorAll('#empire-site-tabs, .empire-section-rail, .tk-rail').forEach(x => x.remove());
+    if (STUDIO) return;
     addFooter();
     for (const src of ['/assets/js/genesis-live.js?v=3','/assets/js/ticker.js?v=2']) {
       const name = src.split('?')[0];
