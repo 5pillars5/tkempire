@@ -28,6 +28,15 @@
     ['Heat', '/smart-money-flow.html', '<path d="M3 3h5v5H3zM10 3h5v5h-5zM17 3h4v5h-4zM3 10h5v5H3zM10 10h5v5h-5zM17 10h4v5h-4zM3 17h5v4H3zM10 17h5v4h-5zM17 17h4v4h-4z"/>']
   ];
 
+  // Sales pages (body data-nav="studio") get a plain menu for business owners instead of the
+  // market shortcuts: no price ticker, no trading links, no trading disclaimer.
+  const STUDIO = document.body && document.body.dataset.nav === 'studio';
+  const studioPrimary = [
+    ['Packages', '#packages', '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'],
+    ['Samples', '#work', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/>'],
+    ['Get a sample', '#start', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>']
+  ];
+
   const file = p => (p || '').split('/').filter(Boolean).pop() || 'index.html';
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const svg = paths => '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths + '</svg>';
@@ -61,7 +70,8 @@
     // "More": every page, grouped. Names only — no explanations.
     const links = el('div','empire-global-nav__links');
     links.id = 'empire-nav-links';
-    groups.forEach(([heading,kind]) => {
+    // Studio pages keep the More menu to the company pages; the market pages stay off it.
+    groups.filter(([,kind]) => !STUDIO || kind === 'connect').forEach(([heading,kind]) => {
       const group = el('div','empire-global-nav__group');
       group.append(el('div','empire-global-nav__group-title',heading));
       tabs.filter(tab => tab[2] === kind).forEach(([label,href]) => {
@@ -102,7 +112,8 @@
 
     // Primary links (same as the homepage app). On phones they become a bottom tab bar.
     const quick = el('div','empire-global-nav__quick');
-    primary.forEach(([label,href,icon]) => {
+    if (STUDIO) quick.style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))'; // three tabs fill the phone tab bar (ignored on desktop, where it is a row)
+    (STUDIO ? studioPrimary : primary).forEach(([label,href,icon]) => {
       const a = el('a','empire-global-nav__quick-link');
       a.href = href;
       a.innerHTML = svg(icon);
@@ -116,9 +127,10 @@
     if (current === 'eai-live.html') genesisShortcut.setAttribute('aria-current','page');
     // Live price ticker in the corner.
     const ticker = el('span','tk-ticker');
-    inner.append(brand,genesisShortcut,toggle,links);
+    if (STUDIO) inner.append(brand,toggle,links);
+    else inner.append(brand,genesisShortcut,toggle,links);
     brand.after(quick);
-    quick.after(ticker);
+    if (!STUDIO) quick.after(ticker);
     nav.appendChild(inner);
     if (statusNodes.length) {
       const status = el('div','empire-global-nav__status');
@@ -126,6 +138,7 @@
       nav.appendChild(status);
     }
     document.querySelectorAll('#empire-site-tabs, .empire-section-rail, .tk-rail').forEach(x => x.remove());
+    if (STUDIO) return;
     addFooter();
     for (const src of ['/assets/js/genesis-live.js?v=3','/assets/js/ticker.js?v=2']) {
       const name = src.split('?')[0];

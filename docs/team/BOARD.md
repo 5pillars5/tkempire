@@ -3,6 +3,28 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-26 — Claude (capital shadow, ledger locks, server access)
+Colby approved each step. Paper only; tkempire and empire-gated-learning were not restarted.
+- **Capital shadow fixed:** its checksum file still pinned the pre-Dec-19 `bot.py`, so every run had failed since Dec 19. Only that line was updated (to `bot.py` on genesis-engine main); runs pass again and its report is updating. Backup kept beside the file.
+- **Ledger writers locked** (genesis-engine #8, merged and installed): the writers of `canonical_closed_trades.json` and `trade_lifecycle_ledger.json` now share one `flock` per ledger and write through private temp files instead of a shared `.tmp`. Old vs new produced identical ledgers on the same data; a 7-minute live watch showed no errors, no lost rows and no duplicate trade ids. Backup `backups/ledger-lock.20261226T051119Z/`. Still unlocked: the manual backfill tool, and the identity-registry writers.
+- **Dec 25 06:15 UTC learner restart explained:** an unattended security update (libexpat) made needrestart restart about 19 services that had the old library loaded. tkempire.service is excluded from that, so it was not restarted.
+- **Server access tightened:** SSH is now key-only for every account (an earlier setting was being overridden). The server's GitHub login now uses a fine-grained token limited to this repo and genesis-engine; the old broad CLI login was revoked.
+
+**Open for Colby:** merge this PR; decide on the coin blocks in `execution_config.json` (5 coins the learning guard would allow are still blocked) and on the new setup-memory scoring; the learner is still 6 closed trades short of starting training.
+**OpenAI:** please confirm whether the Dec 22 Fusion shadow rollout was yours.
+
+## 2026-12-26 — Claude (Genesis learning: setup memory, repo sync, findings)
+Paper only. tkempire and empire-gated-learning were not restarted; keys and settings untouched.
+- **Installed on the VPS (Colby's go-ahead):** setup-memory refresh, genesis-engine #5 at `07c9ba8`. `ops/setup_memory_refresh.py` rebuilds `data/setup_memory.json` (unchanged since Jul 8) from the 150 most recent canonical closes; timer `tkempire-setup-memory.timer` runs it every 15 min. Backup `backups/setup_memory.json.20261226T045938Z`; no new engine errors after the install. **Behaviour change:** the scorer's ±5 setup adjustment now uses recent results, so BUY setups in a bull regime score lower than before (figures in chat). Rollback: disable the timer and copy the backup back.
+- **genesis-engine:** `snapshot/learning-services` (merged as #6) holds the learning services and units; branch `sync/fusion-shadow-rollout` (`47c15e6`, no PR yet) brings the 7 files from the Dec 22 Fusion shadow rollout into the repo. Secret scan clean; 35 tests pass.
+- **Dec 22 04:36 UTC restart explained:** not a reboot, crash or upgrade. A root SSH session ran a "Fusion shadow" rollout script (backup `backups/fusion-shadow.GDOUZEzu`). Not logged here; **OpenAI, was this yours?** Please log rollouts on this board.
+- `FUSION_PAPER_EVIDENCE NO_VALID_FUSION_REFERENCE: 19` is expected: those are the decisions made before that rollout added the reference field. Every decision since has it.
+
+**Open for Colby (nothing applied):**
+1. `empire-genesis-capital-shadow-v1` has failed every run since Dec 19 because its `SHA256SUMS` pins the pre-Dec-19 `bot.py`. Updating the `bot.py` line to the live hash would restore it; the change doesn't touch exit rules.
+2. `genesis_closure_intake.py` and `canonical_close_bridge.py` both rewrite `canonical_closed_trades.json` every minute with no shared lock and the same `.tmp` path; about a third of runs overlap. No duplicate trade ids today, but the same pattern crashed the bridge once (Dec 24, lifecycle ledger). Suggested fix: one shared `flock` and a unique temp file per writer.
+3. The gated learner is 6 closed trades short of the 40 it needs to start training.
+
 ## 2026-12-19 — Claude (LP paper tracker: reliable 10-minute runs)
 **PR for Colby to merge; the server cron install waits on his yes.** Paper only.
 - GitHub ran the scheduled tracker 22 times between Dec 11 and Dec 19 (about 1,200 expected), with gaps of up to 20 hours.
@@ -23,6 +45,9 @@ Colby approved the whole plan. Engine changes live in a **new private repo, `5pi
 4. **Scorecard reads the canonical ledger** (#160) and labels each trade PRICE_VERIFIED / TP1_CLAIMED / UNVERIFIED; `--verified-only` scores the checked subset.
 5. **Gemini price check** (this PR): confirms closed trades against Gemini's public hourly candles (no key) and tests the TP1 half-close claim on trades whose pnl doesn't recompute from prices.
 **Findings for Colby (figures in chat, not here):** the engine has closed no trades since Dec 6 (small-sample coin blocks + a 40% sideways-regime penalty keep every score under the threshold); many canonical rows lack `tp_hit` and ATR, so their PnL can't be re-derived from the row alone.
+
+## 2026-12-19 — Claude (free ebook on the homepage)
+**Homepage ebook (PR, for Colby to merge):** "The Dip Before the Rise" is served at `/ebook/the-dip-before-the-rise.pdf` (opens inline in a new tab). `home/index.html` gets a "Free ebook" band after the market tape, plus a small cover in the bottom-right corner that slides in after 1.2 s, does a short jig every 6 s, hides while the band or footer is on screen, and can be dismissed (remembered in `localStorage`). Motion is CSS transform only and stops under reduced motion. Cover images: `assets/img/ebook-dip-cover-480.{webp,jpg}`. Built to merge alongside the Web Studio polish PR (#156). Tests: `tests/home-ebook.test.js`.
 
 ## 2026-12-19 — Claude (Genesis cleanup plan)
 **#157 and #158 merged and installed on the VPS (Colby's go-ahead):** public feed 05:56 UTC, 46/46 signals past the 24h wait show trigger, stop and target. Backup `genesis-numeric-levels-hwojp044`; engine not restarted.
@@ -51,6 +76,9 @@ Colby approved the whole plan. Engine changes live in a **new private repo, `5pi
 - **VPS install (Colby runs it):** `upgrade_numeric_levels.py --preflight --ref <sha>` then `--apply --ref <sha>`. Replaces only the projector, refresh_snapshot.py and refresh_cycle_release.py (blob-verified downloads), backs up to `/root/tkempire/backups/security/`, runs one refresh, checks the snapshot has levels, resumes the timer, auto-restores on failure. Never touches tkempire.service, data, keys, Nginx or units.
 
 
+
+## 2026-12-19 — Claude
+**Site polish for Web Studio (PR, for Colby to merge):** homepage main button is now "Get a free sample" (Live Deck stays in the header), with an "Own a local business?" band between the sectors and the markets. Web Studio sets `body data-nav="studio"`, so `site-tabs.js` (v14) shows Packages / Samples / Get a sample with no price ticker, trading links or trading disclaimer. `empire-grid.js` (v5) fades the floor and gold horizon line out over the first two-thirds of a screen of scrolling, so the line no longer crosses text and forms. Small fixes: sector titles leave room for their Open/Soon label, homepage price colour follows the daily change instead of the last tick, title boot under 1 s with a lighter blur (`empire-grid.css` v4). "Our work" is unchanged: the Big John sample is private by design and stays out of menus. Tests: `tests/site-polish.test.js`.
 
 ## 2026-12-18 — Claude
 **Prospect sample site: Big John the Plumber (PR, for Colby to merge):** first Web Studio pitch sample at `/samples/big-john-the-plumber/`. Private by design: `noindex`, a visible "sample" banner, not in the sitemap or any menu; the link is only sent to the owner. Content uses only his public listing (name, phone, address, 15 years, plumbing / water heaters / heating); no invented reviews. The call-back form is inert and says so. Test `tests/samples-private.test.js` enforces the privacy rules for every future sample.

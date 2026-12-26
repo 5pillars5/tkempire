@@ -281,3 +281,27 @@ test('scanner API computes the board live (no scheduler needed) and caches it',a
   global.fetch=oldFetch;scanner._fetcher=undefined;scanner._reset();
   void sets;
 });
+
+test('write read-back waits out a stale GitHub read, and still fails closed when the write never shows',async()=>{
+  const {_store,_gh}=require('../ops/eai-setup-alerts-v1/scan.js');
+  const saved={..._store.TIMING};_store.TIMING.readbackPauseMs=1;
+  const files=new Map();let staleReads=0,old=null;const oldFetch=global.fetch;
+  global.fetch=async(url,opts={})=>{url=String(url);const p=decodeURIComponent(url.match(/contents\/(.+?)(\?|$)/)[1]);
+    if((opts.method||'GET')==='GET'){
+      let f=files.get(p);if(staleReads>0){staleReads--;f=old;}   // a replica still serving the version before the write
+      if(!f)return {ok:false,status:404};return {ok:true,status:200,json:async()=>({encoding:'base64',content:f.toString('base64'),sha:'s'+f.length})};}
+    old=files.get(p)||null;files.set(p,Buffer.from(JSON.parse(opts.body).content,'base64'));staleReads=pendingStale;return {ok:true,status:200,json:async()=>({})};};
+  let pendingStale=0;
+  try{
+    const path='data/eai-setups-v1/scorecard/LATEST.json',env={GITHUB_TOKEN:'t',GITHUB_REF:'refs/heads/main'};
+    await _store.storeJson(path,{generated_at:'a'},'t','first');
+    pendingStale=2;   // the read-back sees the old file twice, then the new one
+    const r=await _store.storeJson(path,{generated_at:'b'},'t','second');
+    assert.equal(r.unchanged,false);assert.equal(JSON.parse(files.get(path)).generated_at,'b');
+    pendingStale=2;   // the scorecard publish also reads back the report and the trades file
+    await _gh.publish(env,{generated_at:'c'},Buffer.from('trades'));
+    assert.equal(JSON.parse(files.get(path)).generated_at,'c');
+    pendingStale=99;  // the write never shows up: still a hard failure
+    await assert.rejects(_store.storeJson(path,{generated_at:'d'},'t','third'),/WRITE_READBACK_SHA_MISMATCH/);
+  }finally{global.fetch=oldFetch;Object.assign(_store.TIMING,saved);}
+});

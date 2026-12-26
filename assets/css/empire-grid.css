@@ -14,8 +14,8 @@ html.eg body .eg-clear.eg-clear.eg-clear{background:transparent!important;backgr
 html.eg h1{font-family:Orbitron,"Manrope",system-ui,sans-serif!important;letter-spacing:.01em!important;color:#effcff;text-shadow:0 0 6px rgba(24,230,255,.7),0 0 28px rgba(24,230,255,.35)}
 html.eg h1 span,html.eg h1 em,html.eg h1 b{text-shadow:0 0 6px rgba(242,200,121,.7),0 0 28px rgba(242,200,121,.35)}
 html.eg h2{font-family:Orbitron,"Manrope",system-ui,sans-serif!important;letter-spacing:.015em!important;font-weight:800!important}
-html.eg h1.eg-boot{animation:egBoot .9s ease both}
-@keyframes egBoot{0%{opacity:0;filter:blur(10px);transform:translateY(-6px)}55%{opacity:1;filter:blur(0)}65%{opacity:.35}75%{opacity:1}100%{transform:none}}
+html.eg h1.eg-boot{animation:egBoot .6s ease both}
+@keyframes egBoot{0%{opacity:0;filter:blur(4px);transform:translateY(-6px)}55%{opacity:1;filter:blur(0)}65%{opacity:.35}75%{opacity:1}100%{transform:none}}
 
 /* panels */
 html.eg body .eg-panel.eg-panel.eg-panel{position:relative;background:linear-gradient(160deg,rgba(9,22,33,.78),rgba(3,6,11,.82))!important;border-color:var(--eg-line)!important;box-shadow:inset 0 1px 0 rgba(24,230,255,.12),0 0 0 rgba(24,230,255,0);transition:border-color .25s,box-shadow .25s,transform .25s}
