@@ -3644,6 +3644,28 @@
       "lag_ms": 301664
     },
     {
+      "id": "TIA|1h|1798214400000|setup",
+      "type": "setup",
+      "at": 1798218000000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "resistance rejection",
+      "level": 0.24746,
+      "touches": 2,
+      "entry": 0.24361,
+      "stop": 0.248833,
+      "targets": [
+        0.238387,
+        0.233164,
+        0.22794
+      ],
+      "at_iso": "2026-12-25T17:00:00.000Z",
+      "observed_at": "2026-12-26T10:02:27.346Z",
+      "lag_ms": 61347346
+    },
+    {
       "id": "APT|1h|1798218000000|setup",
       "type": "setup",
       "at": 1798221600000,
@@ -4176,6 +4198,22 @@
       "lag_ms": 158989
     },
     {
+      "id": "TIA|1h|1798214400000|stop",
+      "type": "stop",
+      "at": 1798236000000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 0.24361,
+      "price": 0.248833,
+      "after_tp": 0,
+      "pnl_r": -1.042,
+      "result": "STOPPED",
+      "at_iso": "2026-12-25T22:00:00.000Z",
+      "observed_at": "2026-12-26T10:02:27.346Z",
+      "lag_ms": 43347346
+    },
+    {
       "id": "ADA|1h|1798236000000|setup",
       "type": "setup",
       "at": 1798239600000,
@@ -4454,6 +4492,22 @@
       "lag_ms": 44579
     },
     {
+      "id": "TIA|1h|1798196400000|stop",
+      "type": "stop",
+      "at": 1798239600000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 0.24775,
+      "price": 0.250401,
+      "after_tp": 1,
+      "pnl_r": -0.4174,
+      "result": "STOPPED_AFTER_TP1",
+      "at_iso": "2026-12-25T23:00:00.000Z",
+      "observed_at": "2026-12-26T10:02:27.346Z",
+      "lag_ms": 39747346
+    },
+    {
       "id": "TIA|1h|1798225200000|tp1",
       "type": "tp",
       "n": 1,
@@ -4468,5 +4522,5 @@
       "lag_ms": 44579
     }
   ],
-  "updated_at": "2026-12-25T23:00:44.579Z"
+  "updated_at": "2026-12-26T10:02:27.346Z"
 }
