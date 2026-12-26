@@ -2208,6 +2208,22 @@
       "lag_ms": 315105
     },
     {
+      "id": "ADA|1h|1798261200000|stop",
+      "type": "stop",
+      "at": 1798279200000,
+      "pair": "ADA",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 0.12792,
+      "price": 0.126593,
+      "after_tp": 0,
+      "pnl_r": -1.0867,
+      "result": "STOPPED",
+      "at_iso": "2026-12-26T10:00:00.000Z",
+      "observed_at": "2026-12-26T14:04:36.152Z",
+      "lag_ms": 14676152
+    },
+    {
       "id": "APT|1h|1798246800000|tp3",
       "type": "tp",
       "n": 3,
@@ -2904,7 +2920,153 @@
       "at_iso": "2026-12-26T13:00:00.000Z",
       "observed_at": "2026-12-26T13:01:12.265Z",
       "lag_ms": 72265
+    },
+    {
+      "id": "AVAX|1h|1798290000000|setup",
+      "type": "setup",
+      "at": 1798293600000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "resistance rejection",
+      "level": 5.7243,
+      "touches": 2,
+      "entry": 5.7133,
+      "stop": 5.7454,
+      "targets": [
+        5.6812,
+        5.6491,
+        5.617
+      ],
+      "at_iso": "2026-12-26T14:00:00.000Z",
+      "observed_at": "2026-12-26T14:04:36.152Z",
+      "lag_ms": 276152
+    },
+    {
+      "id": "BNB|1h|1798282800000|tp1",
+      "type": "tp",
+      "n": 1,
+      "at": 1798293600000,
+      "pair": "BNB",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 465.63,
+      "price": 467.5454,
+      "at_iso": "2026-12-26T14:00:00.000Z",
+      "observed_at": "2026-12-26T14:04:36.152Z",
+      "lag_ms": 276152
+    },
+    {
+      "id": "ETH|1h|1798272000000|tp1",
+      "type": "tp",
+      "n": 1,
+      "at": 1798293600000,
+      "pair": "ETH",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 1567.5,
+      "price": 1580.26,
+      "at_iso": "2026-12-26T14:00:00.000Z",
+      "observed_at": "2026-12-26T14:04:36.152Z",
+      "lag_ms": 276152
+    },
+    {
+      "id": "ETH|1h|1798275600000|stop",
+      "type": "stop",
+      "at": 1798293600000,
+      "pair": "ETH",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 1559,
+      "price": 1579.03,
+      "after_tp": 0,
+      "pnl_r": -1.0701,
+      "result": "STOPPED",
+      "at_iso": "2026-12-26T14:00:00.000Z",
+      "observed_at": "2026-12-26T14:04:36.152Z",
+      "lag_ms": 276152
+    },
+    {
+      "id": "ETH|1h|1798290000000|setup",
+      "type": "setup",
+      "at": 1798293600000,
+      "pair": "ETH",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "plus",
+      "kind": "support bounce",
+      "level": 1573.07,
+      "touches": 3,
+      "entry": 1577.8,
+      "stop": 1567.41,
+      "targets": [
+        1588.19,
+        1598.59,
+        1608.98
+      ],
+      "at_iso": "2026-12-26T14:00:00.000Z",
+      "observed_at": "2026-12-26T14:04:36.152Z",
+      "lag_ms": 276152
+    },
+    {
+      "id": "INJ|1h|1798290000000|setup",
+      "type": "setup",
+      "at": 1798293600000,
+      "pair": "INJ",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "plus",
+      "kind": "support bounce",
+      "level": 5.0826,
+      "touches": 8,
+      "entry": 5.1365,
+      "stop": 5.0551,
+      "targets": [
+        5.2179,
+        5.2993,
+        5.3807
+      ],
+      "at_iso": "2026-12-26T14:00:00.000Z",
+      "observed_at": "2026-12-26T14:04:36.152Z",
+      "lag_ms": 276152
+    },
+    {
+      "id": "OP|1h|1798282800000|tp1",
+      "type": "tp",
+      "n": 1,
+      "at": 1798293600000,
+      "pair": "OP",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 0.0638,
+      "price": 0.064224,
+      "at_iso": "2026-12-26T14:00:00.000Z",
+      "observed_at": "2026-12-26T14:04:36.152Z",
+      "lag_ms": 276152
+    },
+    {
+      "id": "XRP|1h|1798290000000|setup",
+      "type": "setup",
+      "at": 1798293600000,
+      "pair": "XRP",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "plus",
+      "kind": "support bounce",
+      "level": 0.80144,
+      "touches": 3,
+      "entry": 0.80768,
+      "stop": 0.798725,
+      "targets": [
+        0.816635,
+        0.825589,
+        0.834544
+      ],
+      "at_iso": "2026-12-26T14:00:00.000Z",
+      "observed_at": "2026-12-26T14:04:36.152Z",
+      "lag_ms": 276152
     }
   ],
-  "updated_at": "2026-12-26T13:01:12.265Z"
+  "updated_at": "2026-12-26T14:04:36.152Z"
 }
