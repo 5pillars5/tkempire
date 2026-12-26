@@ -1908,6 +1908,28 @@
       "lag_ms": 98561
     },
     {
+      "id": "AVAX|1h|1798002000000|setup",
+      "type": "setup",
+      "at": 1798005600000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "breakout",
+      "level": 5.6747,
+      "touches": 5,
+      "entry": 5.6916,
+      "stop": 5.6345,
+      "targets": [
+        5.7487,
+        5.8057,
+        5.8628
+      ],
+      "at_iso": "2026-12-23T06:00:00.000Z",
+      "observed_at": "2026-12-26T00:03:55.704Z",
+      "lag_ms": 237835704
+    },
+    {
       "id": "BTC|1h|1798002000000|setup",
       "type": "setup",
       "at": 1798005600000,
@@ -2482,6 +2504,28 @@
       "lag_ms": 10383
     },
     {
+      "id": "BTC|1h|1798012800000|setup",
+      "type": "setup",
+      "at": 1798016400000,
+      "pair": "BTC",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "plus",
+      "kind": "breakout",
+      "level": 47276.4,
+      "touches": 5,
+      "entry": 47287,
+      "stop": 46915.36,
+      "targets": [
+        47658.64,
+        48030.27,
+        48401.91
+      ],
+      "at_iso": "2026-12-23T09:00:00.000Z",
+      "observed_at": "2026-12-26T00:03:55.704Z",
+      "lag_ms": 227035704
+    },
+    {
       "id": "LINK|1h|1798002000000|tp1",
       "type": "tp",
       "n": 1,
@@ -2590,6 +2634,28 @@
       "at_iso": "2026-12-23T10:00:00.000Z",
       "observed_at": "2026-12-25T07:01:56.644Z",
       "lag_ms": 162116644
+    },
+    {
+      "id": "BTC|1h|1798016400000|setup",
+      "type": "setup",
+      "at": 1798020000000,
+      "pair": "BTC",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "resistance rejection",
+      "level": 47452.5,
+      "touches": 2,
+      "entry": 47159,
+      "stop": 47809.96,
+      "targets": [
+        46508.04,
+        45857.07,
+        45206.11
+      ],
+      "at_iso": "2026-12-23T10:00:00.000Z",
+      "observed_at": "2026-12-26T00:03:55.704Z",
+      "lag_ms": 223435704
     },
     {
       "id": "DOGE|1h|1798016400000|setup",
@@ -3064,6 +3130,28 @@
       "lag_ms": 19044
     },
     {
+      "id": "AVAX|1h|1798023600000|setup",
+      "type": "setup",
+      "at": 1798027200000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "support bounce",
+      "level": 5.673,
+      "touches": 6,
+      "entry": 5.6797,
+      "stop": 5.6427,
+      "targets": [
+        5.7167,
+        5.7538,
+        5.7908
+      ],
+      "at_iso": "2026-12-23T12:00:00.000Z",
+      "observed_at": "2026-12-26T00:03:55.704Z",
+      "lag_ms": 216235704
+    },
+    {
       "id": "BNB|1h|1798023600000|setup",
       "type": "setup",
       "at": 1798027200000,
@@ -3194,6 +3282,20 @@
       "at_iso": "2026-12-23T13:00:00.000Z",
       "observed_at": "2026-12-25T13:00:57.883Z",
       "lag_ms": 172857883
+    },
+    {
+      "id": "AVAX|1h|1798023600000|tp1",
+      "type": "tp",
+      "n": 1,
+      "at": 1798030800000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 5.6797,
+      "price": 5.7167,
+      "at_iso": "2026-12-23T13:00:00.000Z",
+      "observed_at": "2026-12-26T00:03:55.704Z",
+      "lag_ms": 212635704
     },
     {
       "id": "AVAX|1h|1798027200000|setup",
@@ -3460,6 +3562,22 @@
       "lag_ms": 119061
     },
     {
+      "id": "AVAX|1h|1798002000000|stop",
+      "type": "stop",
+      "at": 1798034400000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 5.6916,
+      "price": 5.6345,
+      "after_tp": 0,
+      "pnl_r": -1.0898,
+      "result": "STOPPED",
+      "at_iso": "2026-12-23T14:00:00.000Z",
+      "observed_at": "2026-12-26T00:03:55.704Z",
+      "lag_ms": 209035704
+    },
+    {
       "id": "AVAX|1h|1798012800000|stop",
       "type": "stop",
       "at": 1798034400000,
@@ -3488,6 +3606,22 @@
       "at_iso": "2026-12-23T14:00:00.000Z",
       "observed_at": "2026-12-25T07:01:56.644Z",
       "lag_ms": 147716644
+    },
+    {
+      "id": "AVAX|1h|1798023600000|stop",
+      "type": "stop",
+      "at": 1798034400000,
+      "pair": "AVAX",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 5.6797,
+      "price": 5.6427,
+      "after_tp": 1,
+      "pnl_r": -0.4714,
+      "result": "STOPPED_AFTER_TP1",
+      "at_iso": "2026-12-23T14:00:00.000Z",
+      "observed_at": "2026-12-26T00:03:55.704Z",
+      "lag_ms": 209035704
     },
     {
       "id": "AVAX|1h|1798027200000|stop",
@@ -3542,6 +3676,22 @@
       "at_iso": "2026-12-23T14:00:00.000Z",
       "observed_at": "2026-12-23T14:01:59.061Z",
       "lag_ms": 119061
+    },
+    {
+      "id": "BTC|1h|1798012800000|stop",
+      "type": "stop",
+      "at": 1798034400000,
+      "pair": "BTC",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 47287,
+      "price": 46915.36,
+      "after_tp": 0,
+      "pnl_r": -1.1145,
+      "result": "STOPPED",
+      "at_iso": "2026-12-23T14:00:00.000Z",
+      "observed_at": "2026-12-26T00:03:55.704Z",
+      "lag_ms": 209035704
     },
     {
       "id": "BTC|1h|1798027200000|stop",
@@ -3948,6 +4098,42 @@
       "at_iso": "2026-12-23T15:00:00.000Z",
       "observed_at": "2026-12-23T19:04:31.407Z",
       "lag_ms": 14671407
+    },
+    {
+      "id": "BTC|1h|1798016400000|tp1",
+      "type": "tp",
+      "n": 1,
+      "at": 1798038000000,
+      "pair": "BTC",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 47159,
+      "price": 46508.04,
+      "at_iso": "2026-12-23T15:00:00.000Z",
+      "observed_at": "2026-12-26T00:03:55.704Z",
+      "lag_ms": 205435704
+    },
+    {
+      "id": "BTC|1h|1798034400000|setup",
+      "type": "setup",
+      "at": 1798038000000,
+      "pair": "BTC",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "resistance rejection",
+      "level": 47311.67,
+      "touches": 6,
+      "entry": 46590,
+      "stop": 47414.43,
+      "targets": [
+        45765.57,
+        44941.14,
+        44116.71
+      ],
+      "at_iso": "2026-12-23T15:00:00.000Z",
+      "observed_at": "2026-12-26T00:03:55.704Z",
+      "lag_ms": 205435704
     },
     {
       "id": "DOGE|1h|1797998400000|stop",
@@ -6350,6 +6536,28 @@
       "lag_ms": 61323
     },
     {
+      "id": "BTC|1h|1798059600000|setup",
+      "type": "setup",
+      "at": 1798063200000,
+      "pair": "BTC",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "resistance rejection",
+      "level": 47311.67,
+      "touches": 6,
+      "entry": 46959,
+      "stop": 47501.95,
+      "targets": [
+        46416.05,
+        45873.1,
+        45330.14
+      ],
+      "at_iso": "2026-12-23T22:00:00.000Z",
+      "observed_at": "2026-12-26T00:03:55.704Z",
+      "lag_ms": 180235704
+    },
+    {
       "id": "DOT|1h|1798059600000|setup",
       "type": "setup",
       "at": 1798063200000,
@@ -6824,5 +7032,5 @@
       "lag_ms": 209073
     }
   ],
-  "updated_at": "2026-12-25T23:00:44.579Z"
+  "updated_at": "2026-12-26T00:03:55.704Z"
 }
