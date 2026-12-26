@@ -45,6 +45,9 @@ button{padding:11px 15px;border:1px solid #465670;border-radius:8px;background:#
 .raw-positions{border-top:1px solid var(--edge);padding:10px 18px}
 .raw-positions summary{cursor:pointer;color:var(--muted);padding:10px 0;font-size:12px;font-weight:750}
 #walletCards .empty{grid-column:1/-1}
+/* Status copy must not resize the leaderboard above the wallet inspector on timer refresh. */
+#boardStatus{min-height:3em;line-height:1.5}
+#boardSource{margin-top:8px}
 @media(max-width:680px){.wallet-switch{grid-template-columns:1fr}.wallet-card{padding:15px}.wallet-cards{padding:12px}}
 </style>
 <link rel="stylesheet" href="/assets/css/site-tabs.css?v=9">
@@ -79,7 +82,7 @@ button{padding:11px 15px;border:1px solid #465670;border-radius:8px;background:#
 <button class="primary" id="refresh">Refresh</button>
 </div></div>
 <div class="tablewrap"><table class="grid"><thead><tr><th>Rank</th><th>Trader</th><th>Reported PnL</th><th>Volume (shares)</th><th>Wallet</th></tr></thead><tbody id="board"><tr><td colspan="5" class="empty">Loading public leaderboard…</td></tr></tbody></table></div>
-<div class="card-body"><p id="boardStatus" class="meta" role="status">Source: Polymarket Data API v2. All-time figures use realized PnL; shorter windows include unrealized market movements.</p></div>
+<div class="card-body"><p id="boardStatus" class="meta" role="status">Loading current leaderboard…</p><p id="boardSource" class="meta">Source: Polymarket Data API v2. Volume is in shares, not dollars. Short-window PnL includes unrealized movements; all-time PnL is realized only.</p></div>
 </section>
 
 <section class="card" aria-label="Wallet activity">
@@ -113,9 +116,9 @@ async function getData(query){
  $('refreshTime').textContent='Fetched '+new Date(body.fetched_at).toLocaleTimeString();
  return body.rows;
 }
-async function loadBoard(){
+async function loadBoard({background=false}={}){
  $('refresh').disabled=true;
- $('boardStatus').textContent='Loading current leaderboard…';
+ if(!background){$('boardStatus').textContent='Loading current leaderboard…';$('boardStatus').className='meta';}
  try{
   const rows=await getData({view:'board',period:$('period').value,category:$('category').value});
   state.board=rows;
@@ -130,8 +133,8 @@ async function loadBoard(){
    tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseWallet(item.wallet);}});
    table.append(tr);
   });
-  $('boardStatus').textContent='Source: Polymarket Data API v2 • '+$('period').selectedOptions[0].text+' • '+$('category').selectedOptions[0].text+'. Volume is in shares, not dollars. Short-window PnL includes unrealized movements; all-time PnL is realized only.';
- }catch(e){empty($('board'),5,'Unable to load public leaderboard.');$('totalWallets').textContent='—';$('maxProfit').textContent='—';$('boardStatus').textContent='Data unavailable. Please retry. No values were estimated.';$('boardStatus').className='meta error';}
+  $('boardStatus').textContent=rows.length?'Public leaderboard updated.':'No leaderboard rows returned.';$('boardStatus').className='meta';
+ }catch(e){state.board=[];empty($('board'),5,'Unable to load public leaderboard.');$('totalWallets').textContent='—';$('maxProfit').textContent='—';$('boardStatus').textContent='Data unavailable; no values estimated.';$('boardStatus').className='meta error';}
  finally{$('refresh').disabled=false;}
 }
 function chooseWallet(wallet){
@@ -250,7 +253,7 @@ $('walletInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('inspect').
 $('tabTrades').addEventListener('click',()=>setView('trades'));
 $('tabPositions').addEventListener('click',()=>setView('positions'));
 const deepLink=new URLSearchParams(location.search);const linkedWallet=deepLink.get('wallet');if(linkedWallet&&/^0x[a-fA-F0-9]{40}$/.test(linkedWallet)){state.view=deepLink.get('view')==='trades'?'trades':'positions';setView(state.view);chooseWallet(linkedWallet);}else{setView('positions');}
-loadBoard();setInterval(()=>{if(!document.hidden){loadBoard();if(state.wallet)loadActivity();}},60000);
+loadBoard();setInterval(()=>{if(!document.hidden){loadBoard({background:true});if(state.wallet)loadActivity();}},60000);
 </script>
 <script src="/assets/js/site-tabs.js?v=13" defer></script>
 <script src="/assets/js/empire-unified.js?v=5" defer></script>

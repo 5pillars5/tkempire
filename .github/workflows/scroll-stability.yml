@@ -8,6 +8,7 @@ on:
       - 'sw.js'
       - 'empire.js'
       - 'tests/scroll-stability-*.cjs'
+      - 'tests/smart-money-scroll-regression.cjs'
       - '.github/workflows/scroll-stability.yml'
   push:
     branches: [main]
@@ -43,7 +44,7 @@ jobs:
         env:
           SCROLL_WIDTHS: ${{ matrix.width }}
           SCROLL_SECONDS: '120'
-        run: node --test --test-concurrency=1 tests/scroll-stability-browser.cjs
+        run: node --test --test-concurrency=1 tests/scroll-stability-browser.cjs tests/smart-money-scroll-regression.cjs
 
   # Evidence: the same probe against the live production site, read-only. Production runs main, so
   # before this branch is released this job documents the defect; it does not gate the PR.
