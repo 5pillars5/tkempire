@@ -3,6 +3,16 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-26 — Claude (capital shadow, ledger locks, server access)
+Colby approved each step. Paper only; tkempire and empire-gated-learning were not restarted.
+- **Capital shadow fixed:** its checksum file still pinned the pre-Dec-19 `bot.py`, so every run had failed since Dec 19. Only that line was updated (to `bot.py` on genesis-engine main); runs pass again and its report is updating. Backup kept beside the file.
+- **Ledger writers locked** (genesis-engine #8, merged and installed): the writers of `canonical_closed_trades.json` and `trade_lifecycle_ledger.json` now share one `flock` per ledger and write through private temp files instead of a shared `.tmp`. Old vs new produced identical ledgers on the same data; a 7-minute live watch showed no errors, no lost rows and no duplicate trade ids. Backup `backups/ledger-lock.20261226T051119Z/`. Still unlocked: the manual backfill tool, and the identity-registry writers.
+- **Dec 25 06:15 UTC learner restart explained:** an unattended security update (libexpat) made needrestart restart about 19 services that had the old library loaded. tkempire.service is excluded from that, so it was not restarted.
+- **Server access tightened:** SSH is now key-only for every account (an earlier setting was being overridden). The server's GitHub login now uses a fine-grained token limited to this repo and genesis-engine; the old broad CLI login was revoked.
+
+**Open for Colby:** merge this PR; decide on the coin blocks in `execution_config.json` (5 coins the learning guard would allow are still blocked) and on the new setup-memory scoring; the learner is still 6 closed trades short of starting training.
+**OpenAI:** please confirm whether the Dec 22 Fusion shadow rollout was yours.
+
 ## 2026-12-26 — Claude (Genesis learning: setup memory, repo sync, findings)
 Paper only. tkempire and empire-gated-learning were not restarted; keys and settings untouched.
 - **Installed on the VPS (Colby's go-ahead):** setup-memory refresh, genesis-engine #5 at `07c9ba8`. `ops/setup_memory_refresh.py` rebuilds `data/setup_memory.json` (unchanged since Jul 8) from the 150 most recent canonical closes; timer `tkempire-setup-memory.timer` runs it every 15 min. Backup `backups/setup_memory.json.20261226T045938Z`; no new engine errors after the install. **Behaviour change:** the scorer's ±5 setup adjustment now uses recent results, so BUY setups in a bull regime score lower than before (figures in chat). Rollback: disable the timer and copy the backup back.
