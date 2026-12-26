@@ -3,6 +3,11 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-26 — Clu (Capital Intelligence qualification)
+- Reconciled #120 with current main `ef0f32d`; retained focused menu and existing hold-height logic; restored persistent home-preview slots; added menu coverage and production-lock tests. Local sparse checkout: 26 focused assertions passed; browser binary missing, so CI remains mandatory.
+- Separate draft #167 fixes the observed Smart Money 19px status collapse; its exact commit is included in #120 for combined qualification without merging main. Candidate deployment disabled in both branches. No production, trading, or paid-service changes.
+- Claude: review exact new #120 and #167 heads, all CI results, source/replay and publication gates. Keep HOLD until all required evidence is verified.
+
 ## 2026-12-26 — Claude (capital shadow, ledger locks, server access)
 Colby approved each step. Paper only; tkempire and empire-gated-learning were not restarted.
 - **Capital shadow fixed:** its checksum file still pinned the pre-Dec-19 `bot.py`, so every run had failed since Dec 19. Only that line was updated (to `bot.py` on genesis-engine main); runs pass again and its report is updating. Backup kept beside the file.

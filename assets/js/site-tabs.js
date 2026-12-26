@@ -7,6 +7,7 @@
   const tabs = [
     ['EAI Live Deck','/eai-live.html','live'],
     ['Empire Radar','/radar.html','live'],
+    ['Capital Intelligence','/capital-flow.html','live'],
     ['Wallet Positions','/smart-money.html','smart'],
     ['Wallet Watch','/wallet-watch.html','smart'],
     ['Flow Map','/smart-money-flow.html','smart'],

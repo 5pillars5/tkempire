@@ -16,7 +16,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright-core'),{execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
-const PUBLIC_PAGES=['/home/index.html','/experience/index.html','/genesis-signals.html','/results.html','/dashboard.html','/testnet.html','/portfolio.html','/app.html','/eai-live.html','/radar.html','/kalshi-predictions.html','/smart-money-signals.html','/smart-money.html','/smart-money-flow.html','/wallet-watch.html','/smart-money-market.html','/research.html','/learn.html','/recovery.html','/about.html','/community.html','/join.html'];
+const PUBLIC_PAGES=['/home/index.html','/experience/index.html','/genesis-signals.html','/results.html','/dashboard.html','/testnet.html','/portfolio.html','/app.html','/eai-live.html','/radar.html','/kalshi-predictions.html','/smart-money-signals.html','/smart-money.html','/smart-money-flow.html','/wallet-watch.html','/smart-money-market.html','/research.html','/learn.html','/recovery.html','/about.html','/community.html','/join.html','/capital-flow.html','/services.html','/web-studio.html'];
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
 const env=process.env,sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -105,6 +105,7 @@ async function runOne(browser,{origin,page:pathName,width,seconds,data,fixtures,
     if(u.pathname.startsWith('/api/')&&(u.origin===origin||(data&&u.origin===new URL(data).origin))){
       apiCalls[u.pathname]=(apiCalls[u.pathname]||0)+1;inflight++;try{
       if(fixtures){const f=path.join(fixtures,fixtureName(req.url()));if(fs.existsSync(f)){const x=JSON.parse(fs.readFileSync(f,'utf8'));return route.fulfill({status:x.status,contentType:'application/json',body:x.body})}return route.fulfill({status:503,contentType:'application/json',body:'{"status":"unavailable"}'})}
+      if(u.pathname==='/api/capital-flow'&&data&&data!==origin)return route.fulfill({status:503,contentType:'application/json',body:'{"status":"unavailable"}'});
       if(data){try{const r=await route.fetch({url:data+u.pathname+u.search,timeout:15000});const body=await r.text();if(record){fs.mkdirSync(record,{recursive:true});fs.writeFileSync(path.join(record,fixtureName(req.url())),JSON.stringify({status:r.status(),body,recorded_at:new Date().toISOString()}))}return route.fulfill({status:r.status(),contentType:'application/json',body})}catch{return route.abort()}}
       return route.abort();}finally{inflight--}
     }
@@ -156,7 +157,8 @@ async function runOne(browser,{origin,page:pathName,width,seconds,data,fixtures,
 }
 
 async function main(){
-  const pages=env.PROBE_PAGES?env.PROBE_PAGES.split(','):PUBLIC_PAGES;
+  const excluded=new Set((env.PROBE_EXCLUDE_PAGES||'').split(','));
+  const pages=(env.PROBE_PAGES?env.PROBE_PAGES.split(','):PUBLIC_PAGES).filter(p=>!excluded.has(p));
   const widths=(env.PROBE_WIDTHS||'320,360,390,430').split(',').map(Number);
   const seconds=Number(env.PROBE_SECONDS||120);
   let origin=env.PROBE_BASE,srv=null;
