@@ -36,6 +36,7 @@ test('Web Studio page offers the reviews and listing care add-on at the price-li
   for (const price of ['$49', '$99', '$179']) assert.ok(section.includes(price), price);
   assert.match(section, /add us as a manager/);
   assert.match(section, /never pay or reward anyone for reviews/);
+  assert.match(section, /One business per trade in each area/);
   assert.match(section, /href="#start"/);
 });
 
