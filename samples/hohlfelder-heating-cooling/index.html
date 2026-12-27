@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1F2A33">
+<title>Hohlfelder Heating &amp; Cooling · Rockford, IL (sample)</title>
+<meta name="description" content="Sample website prepared for Hohlfelder Heating &amp; Cooling, Inc. by TK Empire Web Studio.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Work+Sans:wght@400;600;700&display=swap">
+<style>
+:root{
+  --steel:#1F2A33;     /* furnace-room steel */
+  --steel-2:#2C3A45;
+  --flame:#F26A2E;     /* pilot-light orange */
+  --ember:#FFB347;
+  --frost:#8FD3F2;     /* January window */
+  --ice:#D8F1FB;
+  --galv:#EEF1F3;      /* galvanized sheet metal */
+  --line:#C9D1D7;
+  --ink:#151C22;
+  --muted:#4E5D69;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--galv);color:var(--ink);font:400 17px/1.6 "Work Sans",system-ui,sans-serif}
+a{color:inherit}
+.wrap{width:min(1060px,92vw);margin:0 auto}
+:focus-visible{outline:3px solid var(--ember);outline-offset:3px}
+.sr{position:absolute;left:-9999px}
+
+.sample{background:var(--ink);color:#E6ECF0;font-size:14px;line-height:1.45;padding:10px 0}
+.sample a{color:var(--ember);font-weight:700}
+
+.top{background:var(--steel);color:#fff;border-bottom:1px solid #3A4954}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0}
+.mark{font:400 25px/1 "Alfa Slab One",Georgia,serif;text-decoration:none;letter-spacing:.01em}
+.mark small{display:block;font:600 13px/1.2 "Work Sans",sans-serif;opacity:.8;margin-top:5px;letter-spacing:.04em;text-transform:uppercase}
+.top-call{font-weight:700;text-decoration:none;border:2px solid var(--flame);color:#fff;padding:8px 14px;border-radius:4px;white-space:nowrap}
+.top-call:hover{background:var(--flame)}
+
+/* Hero: snow outside, warm air coming in */
+.hero{position:relative;overflow:hidden;color:#fff;background:radial-gradient(120% 90% at 85% 110%,rgba(242,106,46,.35),transparent 55%),linear-gradient(180deg,#16212A 0%,var(--steel) 60%,#24313B 100%);padding:34px 0 0}
+.snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.snow i{position:absolute;top:-12px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.0;animation:snow var(--d) linear var(--t) infinite}
+@keyframes snow{0%{transform:translate(0,0);opacity:0}10%{opacity:.85}70%{opacity:.7}100%{transform:translate(var(--x),520px);opacity:0}}
+.hero .wrap{position:relative;display:grid;gap:26px;grid-template-columns:1fr}
+@media(min-width:860px){.hero .wrap{grid-template-columns:1.25fr .75fr;align-items:center}}
+.since{display:inline-block;font:700 13px/1 "Work Sans",sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--ember);border:1px solid rgba(255,179,71,.5);padding:7px 10px;border-radius:3px;margin-bottom:14px}
+.lead{font-size:clamp(18px,2.4vw,22px);max-width:32ch;margin:0 0 14px;color:#DCE4EA}
+.call{display:block;text-decoration:none;margin:4px 0 18px}
+.call .ask{display:block;font:700 clamp(18px,2.6vw,24px)/1.2 "Work Sans",sans-serif;margin-bottom:8px}
+.call .num{display:block;white-space:nowrap;font:400 clamp(40px,10.5vw,104px)/.95 "Alfa Slab One",Georgia,serif;color:var(--ember);text-shadow:0 0 28px rgba(242,106,46,.45)}
+.call:hover .num{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:10px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0 0 8px;padding:0;list-style:none;font-weight:600;color:#E9EEF2}
+.facts li::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--flame);margin-right:10px;vertical-align:1px;box-shadow:0 0 8px var(--flame)}
+
+/* Thermostat: turns from a cold house to a warm one */
+.dial{justify-self:center;width:min(300px,72vw);aspect-ratio:1;position:relative}
+.dial svg{width:100%;height:100%;overflow:visible}
+.dial .track{fill:none;stroke:#3A4954;stroke-width:16;stroke-linecap:round}
+.dial .heat{fill:none;stroke:url(#warmth);stroke-width:16;stroke-linecap:round;stroke-dasharray:440;stroke-dashoffset:440;animation:turn 3.6s cubic-bezier(.3,.7,.3,1) .6s forwards}
+.dial .face{fill:#26333D;stroke:#46555F;stroke-width:2}
+.dial .tick{stroke:#5B6B76;stroke-width:2}
+.readout{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.readout b{font:400 clamp(56px,15vw,84px)/1 "Alfa Slab One",Georgia,serif;color:var(--frost);transition:color 1.2s}
+.readout b.warm{color:var(--ember)}
+.readout span{font:600 13px/1.3 "Work Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#AEBBC5;margin-top:6px}
+@keyframes turn{to{stroke-dashoffset:120}}
+
+/* Duct run along the bottom of the hero: warm supply out, cool return back */
+.duct{display:block;width:100%;height:auto;margin-top:18px}
+@media(max-width:700px){.duct{width:200%;max-width:none;margin-left:-60%}}
+.metal{fill:#8C9AA4;stroke:#55636D;stroke-width:2}
+.seam{stroke:#6E7C86;stroke-width:2}
+.air{fill:none;stroke-width:5;stroke-linecap:round;stroke-dasharray:18 30;animation:air 1.5s linear infinite}
+.air.warm{stroke:var(--flame);filter:drop-shadow(0 0 5px #FF7A3D)}
+.air.cool{stroke:var(--frost);filter:drop-shadow(0 0 5px #5CC8FF);animation-direction:reverse;animation-duration:2.2s}
+.vent{fill:#5E6C76}
+.duct text{font:700 14px "Work Sans",sans-serif;fill:#fff}
+@keyframes air{to{stroke-dashoffset:-48}}
+
+section{padding:58px 0}
+h2{font:400 clamp(32px,5vw,50px)/1.05 "Alfa Slab One",Georgia,serif;margin:0 0 18px;color:var(--steel)}
+.intro{max-width:60ch;color:var(--muted);margin:0 0 26px}
+
+/* Rooms: each service word behaves like the thing it names. Effects start when scrolled into view. */
+.room-grid{display:grid;grid-template-columns:1fr;border-top:4px solid var(--steel)}
+@media(min-width:720px){.room-grid{grid-template-columns:1fr 1fr}.room:nth-child(odd){border-right:1px solid var(--line);padding-right:32px}.room:nth-child(even){padding-left:32px}}
+.room{padding:26px 4px 30px;border-bottom:1px solid var(--line)}
+.room p{margin:0;color:var(--muted);max-width:44ch}
+.room .room-sub{font-weight:700;color:var(--ink);margin:4px 0 8px}
+.art{position:relative;display:inline-block;margin:0;font:400 clamp(46px,10vw,80px)/1 "Alfa Slab One",Georgia,serif;color:var(--steel)}
+
+/* Furnaces: a flame flickers inside the letters, embers lift off */
+.art-fire{color:transparent;background:linear-gradient(0deg,#B2280E 0%,var(--flame) 35%,var(--ember) 65%,#FFE7A3 100%);background-size:100% 220%;background-position:0 100%;-webkit-background-clip:text;background-clip:text;animation:flicker 1.8s ease-in-out infinite alternate;animation-play-state:paused}
+@keyframes flicker{0%{background-position:0 100%}30%{background-position:0 70%}55%{background-position:0 90%}80%{background-position:0 60%}100%{background-position:0 80%}}
+.embers{position:absolute;left:0;right:0;bottom:70%;height:60px;pointer-events:none}
+.embers i{position:absolute;bottom:0;left:var(--l);width:5px;height:5px;border-radius:50%;background:var(--ember);box-shadow:0 0 6px var(--flame);opacity:0;animation:ember 2.8s ease-out var(--t) infinite;animation-play-state:paused}
+@keyframes ember{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(var(--x),-58px);opacity:0}}
+
+/* Boilers: bubbles rise through the letters */
+.art-boil{color:#2C5C7A}
+.bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bubbles i{position:absolute;bottom:4px;left:var(--l);width:var(--s);height:var(--s);border-radius:50%;border:2px solid rgba(143,211,242,.95);background:rgba(216,241,251,.35);opacity:0;animation:bubble 2.4s ease-in var(--t) infinite;animation-play-state:paused}
+@keyframes bubble{0%{transform:translateY(0) scale(.4);opacity:0}20%{opacity:1}100%{transform:translateY(-72px) scale(1.1);opacity:0}}
+
+/* Cooling: frost spreads over the letters, a glint runs across the ice */
+.art-frost{color:#6E8797;animation:freeze 3.4s ease-out forwards;animation-play-state:paused}
+.art-frost::after{content:attr(data-text);position:absolute;inset:0;color:transparent;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%);background-size:300% 100%;background-position:120% 0;-webkit-background-clip:text;background-clip:text;animation:glint 3.2s ease-in-out 3.4s infinite;animation-play-state:paused}
+@keyframes freeze{to{color:#5FB4DC;text-shadow:0 0 1px #fff,0 0 14px rgba(143,211,242,.9)}}
+@keyframes glint{0%{background-position:120% 0}60%,100%{background-position:-20% 0}}
+
+/* Clean air: the word starts hazy and clears as the dust settles out */
+.art-clear{filter:blur(6px);opacity:.55;animation:clear 3.5s ease-out forwards;animation-play-state:paused}
+@keyframes clear{to{filter:blur(0);opacity:1}}
+.dust{position:absolute;inset:-10px;pointer-events:none}
+.dust i{position:absolute;left:var(--l);top:var(--y);width:4px;height:4px;border-radius:50%;background:#9AA7B0;opacity:.8;animation:settle 3.5s ease-in var(--t) forwards;animation-play-state:paused}
+@keyframes settle{to{transform:translate(var(--x),40px);opacity:0}}
+
+/* Humidifiers: soft mist drifts up off the letters */
+.art-mist{color:#4F7186}
+.mist{position:absolute;left:0;right:0;bottom:62%;height:70px;pointer-events:none}
+.mist i{position:absolute;bottom:0;left:var(--l);width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,rgba(216,241,251,.95),rgba(216,241,251,0) 70%);opacity:0;animation:mist 4s ease-out var(--t) infinite;animation-play-state:paused}
+@keyframes mist{0%{transform:translateY(10px) scale(.5);opacity:0}30%{opacity:.9}100%{transform:translateY(-50px) scale(1.6);opacity:0}}
+
+/* Sheet metal: brushed steel with a light sweeping across it */
+.art-metal{color:transparent;background:repeating-linear-gradient(0deg,#7D8A93 0 2px,#9AA6AE 2px 3px,#86939C 3px 5px);-webkit-background-clip:text;background-clip:text}
+.art-metal::after{content:attr(data-text);position:absolute;inset:0;color:transparent;background:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.9) 50%,transparent 58%);background-size:300% 100%;background-position:120% 0;-webkit-background-clip:text;background-clip:text;animation:glint 3.8s ease-in-out .4s infinite;animation-play-state:paused}
+
+.room.on .art-fire,.room.on .embers i,.room.on .bubbles i,.room.on .art-frost,.room.on .art-frost::after,.room.on .art-clear,.room.on .dust i,.room.on .mist i,.room.on .art-metal::after{animation-play-state:running}
+
+.since-band{background:var(--steel);color:#fff}
+.since-band .wrap{display:grid;gap:18px 40px;grid-template-columns:1fr;align-items:center}
+@media(min-width:760px){.since-band .wrap{grid-template-columns:auto 1fr}}
+.year{font:400 clamp(72px,16vw,150px)/.9 "Alfa Slab One",Georgia,serif;color:var(--ember);letter-spacing:-.01em}
+.since-band h2{color:#fff}
+.since-band p{margin:0;color:#C9D3DA;max-width:56ch}
+
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px;counter-reset:step}
+.steps li{counter-increment:step;background:#fff;border-top:6px solid var(--flame);padding:18px 18px 20px}
+.steps li::before{content:counter(step);display:block;font:400 40px/1 "Alfa Slab One",Georgia,serif;color:var(--flame);margin-bottom:8px}
+.steps b{display:block;font-size:19px;margin-bottom:4px}
+.steps span{color:var(--muted)}
+
+.area{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.area .wrap{display:grid;gap:30px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+.area address{font-style:normal;font-size:19px;line-height:1.5}
+.area address b{display:block;font:400 24px/1.15 "Alfa Slab One",Georgia,serif;color:var(--steel);margin-bottom:6px}
+.hours{margin:16px 0 0;padding:0;list-style:none}
+.hours li{display:flex;justify-content:space-between;max-width:300px;border-bottom:1px dashed var(--line);padding:6px 0}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+
+form{display:grid;gap:14px;max-width:520px}
+label{display:grid;gap:6px;font-weight:700;font-size:15px}
+input,textarea,select{font:inherit;padding:12px 14px;border:2px solid var(--line);border-radius:4px;background:#fff;min-height:50px}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:var(--flame);outline:none}
+button{font:700 17px "Work Sans",sans-serif;background:var(--flame);color:#fff;border:0;border-radius:4px;min-height:54px;padding:0 22px;cursor:pointer}
+button:hover{background:#D9551C}
+#formStatus{min-height:1.5em;margin:0;font-weight:600;color:var(--steel)}
+
+footer{background:var(--ink);color:#C3CDD5;padding:32px 0 96px;font-size:15px}
+footer b{color:#fff}
+footer a{color:var(--ember)}
+
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--flame);text-align:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -2px 0 var(--ink)}
+.bar a{display:block;font:400 22px/1.15 "Alfa Slab One",Georgia,serif;color:#fff;text-decoration:none}
+@media(min-width:900px){.bar{display:none}footer{padding-bottom:40px}}
+
+@media(prefers-reduced-motion:reduce){
+  .snow,.embers,.bubbles,.dust,.mist{display:none}
+  .air,.art-fire,.art-frost,.art-frost::after,.art-metal::after{animation:none}
+  .art-frost{color:#5FB4DC}
+  .art-clear{animation:none;filter:none;opacity:1}
+  .dial .heat{animation:none;stroke-dashoffset:120}
+}
+</style>
+</head>
+<body>
+<div class="sample" role="note">
+  <div class="wrap">Sample website made for Hohlfelder Heating &amp; Cooling, Inc. by <a href="/web-studio.html">TK Empire Web Studio</a>. It isn't live yet. Keep it for $99 a month, nothing down.</div>
+</div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="#top">Hohlfelder<small>Heating &amp; Cooling · Rockford</small></a>
+    <a class="top-call" href="tel:+18159659134">Call now</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="snow" aria-hidden="true" id="snow"></div>
+    <div class="wrap">
+      <div>
+        <h1 id="hero-title" class="sr">Hohlfelder Heating &amp; Cooling, furnace, boiler and air conditioning service in Rockford since 1958</h1>
+        <span class="since">Rockford, since 1958</span>
+        <p class="lead">Furnaces, boilers and air conditioning, installed and repaired for Rockford homes and businesses.</p>
+        <a class="call" href="tel:+18159659134"><span class="ask">House getting cold? Call Hohlfelder.</span><span class="num">(815) 965-9134</span></a>
+        <ul class="facts">
+          <li>Heating and cooling since 1958</li>
+          <li>Our own sheet metal shop</li>
+          <li>Straight answers on repair or replace</li>
+        </ul>
+      </div>
+      <div class="dial" role="img" aria-label="A thermostat warming the house from 58 to 70 degrees">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs><linearGradient id="warmth" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8FD3F2"/><stop offset=".55" stop-color="#FFB347"/><stop offset="1" stop-color="#F26A2E"/></linearGradient></defs>
+          <circle class="face" cx="100" cy="100" r="74"/>
+          <path class="track" d="M42 158 A82 82 0 1 1 158 158"/>
+          <path class="heat" d="M42 158 A82 82 0 1 1 158 158"/>
+        </svg>
+        <div class="readout"><b id="temp">58°</b><span>Warming up</span></div>
+      </div>
+    </div>
+    <svg class="duct" viewBox="0 0 1000 120" role="img" aria-label="A sheet metal duct carrying warm air out to the house and cool air back to the furnace">
+      <rect class="metal" x="-10" y="18" width="1020" height="38"/>
+      <rect class="metal" x="-10" y="70" width="1020" height="38"/>
+      <line class="seam" x1="180" y1="18" x2="180" y2="56"/><line class="seam" x1="420" y1="18" x2="420" y2="56"/><line class="seam" x1="660" y1="18" x2="660" y2="56"/><line class="seam" x1="900" y1="18" x2="900" y2="56"/>
+      <line class="seam" x1="300" y1="70" x2="300" y2="108"/><line class="seam" x1="540" y1="70" x2="540" y2="108"/><line class="seam" x1="780" y1="70" x2="780" y2="108"/>
+      <path class="air warm" d="M-10 37 H1010"/>
+      <path class="air cool" d="M-10 89 H1010"/>
+      <rect class="vent" x="560" y="24" width="60" height="26" rx="2"/>
+      <text x="60" y="42">Warm air out</text><text x="60" y="94">Cool air back</text>
+    </svg>
+  </section>
+
+  <section class="rooms" aria-labelledby="services-title">
+    <div class="wrap">
+      <h2 id="services-title">What we keep running</h2>
+      <p class="intro">Heating, cooling and the air in between, for Rockford homes and businesses.</p>
+      <div class="room-grid">
+        <article class="room">
+          <h3 class="art art-fire" data-text="Furnaces">Furnaces<span class="embers" aria-hidden="true"><i style="--l:14%;--t:0s;--x:-8px"></i><i style="--l:38%;--t:.9s;--x:6px"></i><i style="--l:61%;--t:.4s;--x:-4px"></i><i style="--l:84%;--t:1.5s;--x:9px"></i></span></h3>
+          <p class="room-sub">repair, tune-ups and new installs</p>
+          <p>No heat, short cycling, strange noises, or a furnace that's simply worn out.</p>
+        </article>
+        <article class="room">
+          <h3 class="art art-boil" data-text="Boilers">Boilers<span class="bubbles" aria-hidden="true"><i style="--l:10%;--s:10px;--t:0s"></i><i style="--l:30%;--s:7px;--t:.8s"></i><i style="--l:52%;--s:12px;--t:.3s"></i><i style="--l:71%;--s:8px;--t:1.4s"></i><i style="--l:88%;--s:10px;--t:1s"></i></span></h3>
+          <p class="room-sub">hot water and steam heat</p>
+          <p>Service and repair for the boilers that heat Rockford's older homes and buildings.</p>
+        </article>
+        <article class="room">
+          <h3 class="art art-frost" data-text="Cooling">Cooling</h3>
+          <p class="room-sub">air conditioning</p>
+          <p>Central air installed, repaired and made ready before the first hot week of summer.</p>
+        </article>
+        <article class="room">
+          <h3 class="art art-clear" data-text="Clean air">Clean air<span class="dust" aria-hidden="true"><i style="--l:8%;--y:20%;--t:0s;--x:6px"></i><i style="--l:26%;--y:65%;--t:.3s;--x:-5px"></i><i style="--l:44%;--y:10%;--t:.6s;--x:4px"></i><i style="--l:63%;--y:55%;--t:.2s;--x:-7px"></i><i style="--l:80%;--y:30%;--t:.8s;--x:5px"></i><i style="--l:93%;--y:70%;--t:.5s;--x:-3px"></i></span></h3>
+          <p class="room-sub">air cleaning systems</p>
+          <p>Whole-house air cleaners that catch the dust and allergens before you breathe them.</p>
+        </article>
+        <article class="room">
+          <h3 class="art art-mist" data-text="Humidifiers">Humidifiers<span class="mist" aria-hidden="true"><i style="--l:8%;--t:0s"></i><i style="--l:40%;--t:1.3s"></i><i style="--l:72%;--t:2.4s"></i></span></h3>
+          <p class="room-sub">for dry winter air</p>
+          <p>Fewer static shocks, cracked lips and dried-out woodwork when the furnace runs all winter.</p>
+        </article>
+        <article class="room">
+          <h3 class="art art-metal" data-text="Sheet metal">Sheet metal</h3>
+          <p class="room-sub">custom ductwork, made in our shop</p>
+          <p>Ducts, fittings and custom pieces bent to fit your building, not forced to fit.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="since-band" aria-labelledby="since-title">
+    <div class="wrap">
+      <div class="year" aria-hidden="true">1958</div>
+      <div>
+        <h2 id="since-title">Rockford's furnace people for generations</h2>
+        <p>Hohlfelder has been heating and cooling Rockford since 1958, long enough that they may have put in the furnace your house started with.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title">How it works</h2>
+      <ol class="steps">
+        <li><b>You call</b><span>Tell us what the furnace or air conditioner is doing. You'll talk to the people who do the work.</span></li>
+        <li><b>We take a look</b><span>We find the problem and tell you whether a repair will do or it's time to replace.</span></li>
+        <li><b>You're comfortable</b><span>The work gets done right, and you know exactly what was done.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="area" aria-labelledby="area-title">
+    <div class="wrap">
+      <div>
+        <h2 id="area-title">Find us</h2>
+        <address><b>Hohlfelder Heating &amp; Cooling, Inc.</b>2911 Prairie Rd<br>Rockford, IL 61102<br><a href="tel:+18159659134">(815) 965-9134</a></address>
+        <ul class="hours" aria-label="Office hours">
+          <li><span>Monday to Friday</span><span>8:00 to 4:30</span></li>
+          <li><span>Saturday and Sunday</span><span>Closed</span></li>
+        </ul>
+        <p class="note">Hours are from public listings. Service area and after-hours details go here once Hohlfelder confirms them.</p>
+      </div>
+      <div>
+        <h2>Ask for a call back</h2>
+        <form id="callback" novalidate>
+          <label>Your name<input name="name" autocomplete="name" required></label>
+          <label>Phone<input name="phone" type="tel" autocomplete="tel" required></label>
+          <label>What do you need?<select name="need"><option>No heat or not enough heat</option><option>Furnace or boiler tune-up</option><option>New furnace or air conditioner</option><option>Air conditioning repair</option><option>Air cleaner or humidifier</option><option>Sheet metal or ductwork</option></select></label>
+          <label>Anything else?<textarea name="issue" placeholder="Furnace runs but blows cold air, boiler making noise…"></textarea></label>
+          <button type="submit">Request a call back</button>
+          <p id="formStatus" role="status"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>Hohlfelder Heating &amp; Cooling, Inc.</b><br>2911 Prairie Rd, Rockford, IL 61102<br><a href="tel:+18159659134">(815) 965-9134</a></p>
+    <p>Sample site by <a href="/web-studio.html">TK Empire Web Studio</a>, Rockford.</p>
+  </div>
+</footer>
+
+<div class="bar"><a href="tel:+18159659134">Call Hohlfelder: (815) 965-9134</a></div>
+
+<script>
+(function () {
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Snow drifting past the window. A few dozen dots, CSS only once placed.
+  var snow = document.getElementById('snow');
+  if (!still && snow) {
+    for (var i = 0; i < 34; i++) {
+      var f = document.createElement('i');
+      var s = (2 + Math.random() * 4).toFixed(1);
+      f.style.left = (Math.random() * 100).toFixed(1) + '%';
+      f.style.setProperty('--s', s + 'px');
+      f.style.setProperty('--d', (6 + Math.random() * 7).toFixed(1) + 's');
+      f.style.setProperty('--t', (-Math.random() * 12).toFixed(1) + 's');
+      f.style.setProperty('--x', (Math.random() * 80 - 40).toFixed(0) + 'px');
+      snow.appendChild(f);
+    }
+  }
+
+  // Thermostat climbs from 58 to 70 as the arc fills.
+  var temp = document.getElementById('temp');
+  if (temp) {
+    if (still) { temp.textContent = '70°'; temp.classList.add('warm'); }
+    else {
+      var t = 58;
+      setTimeout(function step() {
+        t += 1; temp.textContent = t + '°';
+        if (t >= 64) temp.classList.add('warm');
+        if (t < 70) setTimeout(step, 280);
+      }, 700);
+    }
+  }
+
+  // Start each service word's effect once it scrolls into view.
+  var rooms = document.querySelectorAll('.room');
+  if (!('IntersectionObserver' in window)) { rooms.forEach(function (r) { r.classList.add('on'); }); return; }
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }); }, { threshold: 0.45 });
+  rooms.forEach(function (r) { io.observe(r); });
+})();
+document.getElementById('callback').addEventListener('submit', function (e) {
+  e.preventDefault();
+  document.getElementById('formStatus').textContent = 'This is a sample. On your live site, call-back requests go straight to your phone and email.';
+});
+</script>
+</body>
+</html>

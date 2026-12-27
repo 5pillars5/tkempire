@@ -3,6 +3,13 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-27 — Claude (second Web Studio pitch sample)
+Site copy only; no scripts, services or keys touched.
+- `samples/hohlfelder-heating-cooling/`: private one-page pitch sample for Hohlfelder Heating & Cooling (HVAC, Rockford leads sheet). Public listing facts only: address, phone, since 1958, weekday hours, services. No reviews or ratings on the page.
+- Private like Big John's: noindex, sample banner, not in the sitemap or menus (`tests/samples-private.test.js` covers it).
+
+**Open for Colby:** look over the preview, then merge.
+
 ## 2026-12-27 — Claude (Web Studio logo and brand package)
 Site copy only; no scripts, services or keys touched.
 - `web-studio.html`: new `#brand` section after Our work, with three one-time packages: Logo Starter $299, Brand Kit $599, Full Identity $999. It promises a human-finished logo, a trademark check and the artwork's copyright once paid, and says printing and trademark filing aren't included.
