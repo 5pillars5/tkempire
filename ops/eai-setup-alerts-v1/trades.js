@@ -31,7 +31,7 @@ function toTrade(pair,tf,setup,sim,closed,source){
   return {asset:pair,side:setup.side,timeframe:tf,kind:setup.kind,touches:setup.touches,
     opened_at:new Date(closed[setup.i].t+stepOf(closed)).toISOString(),
     closed_at:new Date(closed[sim.closed_i].t+stepOf(closed)).toISOString(),
-    realized_pnl:sim.pnl_r,pnl_unit:'R',result:sim.result,source};
+    realized_pnl:sim.pnl_r,pnl_unit:'R',risk_pct:Number((setup.risk/setup.entry).toFixed(6)),result:sim.result,source};
 }
 function stepOf(c){return c.length>1?c[1].t-c[0].t:0;}
 module.exports={simulate,toTrade,MAX_HOLD,FEE_RATE};

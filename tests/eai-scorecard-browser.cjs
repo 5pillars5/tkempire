@@ -34,6 +34,7 @@ async function main(){
    assert.equal(await page.locator('#epLive .eprate').textContent(),pct(report.live.display.scopes.all.win_rate_pct));
    assert.equal(await page.locator('#epBack .eprate').textContent(),pct(report.backtest.display.scopes.all.win_rate_pct));
    assert.match(await page.locator('#epMeta').textContent(),/Preview snapshot/);
+   if(report.coinbase_spot)assert.match(await page.locator('#epCost').textContent(),/At Coinbase spot fees \(0\.75% each way\)/);
    const grade='grade:plus';
    if(report.backtest.display.scopes[grade]){
     await page.selectOption('#epScope',grade);

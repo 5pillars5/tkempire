@@ -13,6 +13,7 @@ const T=require('./trades.js');
 const core=require('./core.js');
 const R=require('./research.js');
 const P=require('./scorecard-display.js');
+const C=require('./coinbase-costs.js');
 const {EAI_UNIVERSE,fetchCandles}=require('../../lib/eai-market-core.js');
 const BACKTEST_CANDLES=1500;
 const SCORECARD=path.join(__dirname,'..','scorecard-v1','scorecard.py');
@@ -39,7 +40,8 @@ function liveTrades(historyDays){
     if(!end||typeof end.pnl_r!=='number')continue;
     out.push({asset:setup.pair,side:setup.side,timeframe:setup.tf,grade:setup.grade||'standard',kind:setup.kind,touches:setup.touches,
       opened_at:new Date(setup.at).toISOString(),closed_at:new Date(end.at).toISOString(),
-      realized_pnl:end.pnl_r,pnl_unit:'R',result:end.result,source:'LIVE_OBSERVED'});
+      realized_pnl:end.pnl_r,pnl_unit:'R',risk_pct:setup.entry>0&&Number.isFinite(setup.stop)?Number((Math.abs(setup.entry-setup.stop)/setup.entry).toFixed(6)):null,
+      result:end.result,source:'LIVE_OBSERVED'});
   }
   return out;
 }
@@ -98,6 +100,7 @@ async function build({now=Date.now(),fetcher=fetchCandles,historyDays=[]}={}){
         'Paper research only. Past results do not predict future results. Not advice.']},
     backtest:{series:coverage,...summarise(bt),display:P.display(bt)},
     research,
+    coinbase_spot:C.report(bt,live,runScorecard),
     live:{...(live.length?{note:'setups observed by the scanner in real time',...summarise(live)}:{trades:0,note:'live history started 2026-12-09; no closed live trades yet'}),display:P.display(live,P.archiveSummary(historyDays))}},
     trades:bt};
 }
@@ -117,6 +120,7 @@ if(require.main===module)(async()=>{
   for(const [k,v] of Object.entries(report.backtest.by_timeframe))console.log('  '+k+' '+JSON.stringify({n:v.trades,exp_r:v.expectancy_r,ci:v.expectancy_95ci_r,tp1:v.reached_tp1_pct,stop_first:v.stopped_before_tp1_pct}));
   for(const [k,v] of Object.entries(report.backtest.by_grade))console.log('  GRADE '+k+' '+JSON.stringify({n:v.trades,exp_r:v.expectancy_r,ci:v.expectancy_95ci_r}));
   for(const [k,v] of Object.entries(report.backtest.by_kind))console.log('  '+k+' '+JSON.stringify({n:v.trades,exp_r:v.expectancy_r,ci:v.expectancy_95ci_r}));
+  console.log('COINBASE_SPOT '+JSON.stringify(report.coinbase_spot));
   for(const line of o.verdict||[])console.log('  VERDICT '+line);
   const rs=report.research;console.log('RESEARCH trend filters ('+rs.design.split+')');
   for(const [k,v] of Object.entries(rs.variants))console.log('  '+(v.control?'[control] ':'')+k+' kept '+v.kept_pct+'% IS '+JSON.stringify([v.in_sample.n,v.in_sample.expectancy_r,v.in_sample.ci95_r])+' OOS '+JSON.stringify([v.out_of_sample.n,v.out_of_sample.expectancy_r,v.out_of_sample.ci95_r]));
@@ -124,7 +128,7 @@ if(require.main===module)(async()=>{
   for(const [k,v] of Object.entries(rs.baseline_by_side_and_regime))console.log('  REGIME '+k+' '+JSON.stringify([v.n,v.expectancy_r,v.ci95_r]));
   if(dry){
     if(process.argv.includes('--preview-report')){
-      const preview={schema_version:report.schema_version,source:report.source,generated_at:report.generated_at,publication:'preview_only',preview_head:process.env.EAI_PREVIEW_HEAD||null,preview_checkout:process.env.GITHUB_SHA||null,method:report.method,backtest:{series:report.backtest.series,overall:report.backtest.overall,display:report.backtest.display},live:{overall:report.live.overall||null,display:report.live.display}};
+      const preview={schema_version:report.schema_version,source:report.source,generated_at:report.generated_at,publication:'preview_only',preview_head:process.env.EAI_PREVIEW_HEAD||null,preview_checkout:process.env.GITHUB_SHA||null,method:report.method,backtest:{series:report.backtest.series,overall:report.backtest.overall,display:report.backtest.display},live:{overall:report.live.overall||null,display:report.live.display},coinbase_spot:report.coinbase_spot};
       console.log('EAI_PREVIEW_REPORT='+JSON.stringify(preview));
     }
     console.log('DRY_RUN=NO_WRITE');return;

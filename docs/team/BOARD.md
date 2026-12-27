@@ -3,6 +3,13 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-26 — Claude (Coinbase fees in the EAI scorecard, live-trader P&L fix)
+Colby approved this PR. Nothing was switched on; order placement, limits and keys are untouched.
+- **Scorecard:** new `coinbase_spot` section re-prices B+ buys at Coinbase's spot fees (0.75% taker each way, checked on Colby's account today) beside the existing 0.09% perp-fee figures. The EAI page shows it as one extra line. History files and existing figures are unchanged.
+- **Live trader bookkeeping:** `pnl_usd` on time-limit closes left out the final sell's fee, so it read too high. Fixed, along with the fill price and fee on exits part-filled just before the cancel.
+
+**Open for Colby:** merge this PR; keep `LIVE_TRADING_ENABLED` off while the Coinbase-fee result is negative.
+
 ## 2026-12-26 — Claude (capital shadow, ledger locks, server access)
 Colby approved each step. Paper only; tkempire and empire-gated-learning were not restarted.
 - **Capital shadow fixed:** its checksum file still pinned the pre-Dec-19 `bot.py`, so every run had failed since Dec 19. Only that line was updated (to `bot.py` on genesis-engine main); runs pass again and its report is updating. Backup kept beside the file.

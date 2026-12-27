@@ -69,7 +69,7 @@ test('rejected buy is recorded and not retried; time limit cancels exits and sel
   assert.equal(t.status,'closed');assert.equal(t.reason,'time_limit');
   assert.ok(cb.calls.some(c=>c.path==='/orders/batch_cancel'&&c.body.order_ids.length===3));
   assert.deepEqual(cb.calls.at(-2).body.order_configuration,{market_market_ioc:{base_size:'0.8051'}});
-  assert.equal(typeof t.pnl_usd,'number');
+  assert.equal(t.time_exit.fees,0.3);assert.equal(t.pnl_usd,-0.6);   // $0.30 to buy and $0.30 to sell, flat price
 });
 
 test('JWT matches Coinbase CDP format for both key types and verifies',()=>{

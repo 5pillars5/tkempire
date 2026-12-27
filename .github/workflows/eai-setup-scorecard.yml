@@ -11,6 +11,7 @@ on:
     paths:
       - 'ops/eai-setup-alerts-v1/scorecard.js'
       - 'ops/eai-setup-alerts-v1/scorecard-display.js'
+      - 'ops/eai-setup-alerts-v1/coinbase-costs.js'
       - 'ops/scorecard-v1/**'
       - '.github/workflows/eai-setup-scorecard.yml'
   schedule:
@@ -34,7 +35,7 @@ jobs:
       - name: Tests
         run: |
           python3 -m unittest discover ops/scorecard-v1
-          node --test tests/eai-setup-alerts.test.js tests/eai-scorecard-display.test.js
+          node --test tests/eai-setup-alerts.test.js tests/eai-scorecard-display.test.js tests/eai-coinbase-costs.test.js
       - name: Backtest preview (dry run, no writes)
         env:
           EAI_PREVIEW_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -63,7 +64,7 @@ jobs:
       - name: Tests
         run: |
           python3 -m unittest discover ops/scorecard-v1
-          node --test tests/eai-setup-alerts.test.js tests/eai-scorecard-display.test.js
+          node --test tests/eai-setup-alerts.test.js tests/eai-scorecard-display.test.js tests/eai-coinbase-costs.test.js
       - name: Backtest + live record, scored by ops/scorecard-v1, published with read-back
         env:
           GITHUB_TOKEN: ${{ github.token }}
