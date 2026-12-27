@@ -48,3 +48,16 @@ test('every page with a favicon uses the new crest icon', () => {
     for (const href of icons) assert.equal(href, '/assets/img/tk-icon-32.png', path.relative(root, f));
   }
 });
+
+test('small header and footer logos use the square icon; large logos use the full crest', () => {
+  const pages = sitePages();
+  let icons = 0; let crests = 0;
+  for (const f of pages) {
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/<img[^>]*tk-empire-(crest|icon)\.svg[^>]*>/g)) {
+      const big = /class="(logo|manifesto-logo|modal-logo)"/.test(m[0]);
+      if (m[1] === 'crest') { crests++; assert.ok(big, `${path.relative(root, f)}: full crest only for large logos`); }
+      else { icons++; assert.ok(!big, `${path.relative(root, f)}: large logo should use the full crest`); }
+    }
+  }
+  assert.ok(icons > 0 && crests > 0);
+});

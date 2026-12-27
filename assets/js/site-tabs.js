@@ -59,7 +59,7 @@
     const brand = el('a','empire-global-nav__brand');
     brand.href = '/';
     brand.setAttribute('aria-label','TK Empire home');
-    brand.innerHTML = '<img src="/assets/img/tk-empire-crest.svg" alt=""><span>TK EMPIRE</span>';
+    brand.innerHTML = '<img src="/assets/img/tk-empire-icon.svg" alt=""><span>TK EMPIRE</span>';
 
     const toggle = el('button','empire-global-nav__toggle','More');
     toggle.type = 'button';

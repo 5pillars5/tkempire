@@ -7,7 +7,7 @@ Keep entries short and link PRs. Colby has the final say on anything that touche
 Site images only; no scripts, services or keys touched.
 - Colby picked his crowned lion crest (lion with lightning bolt, navy circuit shield, royal crown, TK EMPIRE ribbon) as the logo for everything. Claude redrew it as flat-color vector art.
 - New files in `assets/img/`: `tk-empire-crest.svg` (full crest), `tk-empire-mark.svg` (crown, shield and lion), `tk-empire-icon.svg` (shield and lion), and `tk-icon-32/180/192/512.png`.
-- Every page's header crest now uses `tk-empire-crest.svg` in place of `tk-empire-crest-64/192.jpg`; favicons, apple-touch icon, manifest icons and the push-notification icon use the new `tk-icon-*` files. New file names, so the image cache in `sw.js` can't keep showing the old ones. Old files are left in place (the OG image still uses its JPG).
+- Small header and footer logos (36–42 px tiles) now use `tk-empire-icon.svg`, and the large logos (join hero, about manifesto and modal) use `tk-empire-crest.svg`, in place of `tk-empire-crest-64/192.jpg`; favicons, apple-touch icon, manifest icons and the push-notification icon use the new `tk-icon-*` files. New file names, so the image cache in `sw.js` can't keep showing the old ones. Old files are left in place (the OG image still uses its JPG).
 - Small path edits in pages that open PRs also touch (#155, #167, #168, #150, #125, #124, #120, #118, #73, #51, #45, #44, #4); they're single-line `<link>`/`<img>` changes and should merge cleanly. Tests: `tests/brand-crest.test.js`.
 
 **Open for Colby:** look at the preview, then merge.
