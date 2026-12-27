@@ -21,7 +21,7 @@ test('Web Studio page shows Rent-a-Site first, then the buy options, at the busi
   const pkgs = [...html.matchAll(/data-package="([a-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(pkgs, ['rent', 'starter', 'pro', 'care']);
   for (const price of ['$99', '$149/month', '$500', '$600', '$1,200', '$75']) assert.ok(html.includes(price), price);
-  assert.match(html, /12-month minimum/);
+  assert.match(html, /12-month commitment, then cancel anytime/);
   assert.equal([...html.matchAll(/data-demo="/g)].length, 4);
   assert.match(html, /id="start"/);
 });
