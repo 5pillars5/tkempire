@@ -3,6 +3,13 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-27 — Claude (Web Studio logo and brand package)
+Site copy only; no scripts, services or keys touched.
+- `web-studio.html`: new `#brand` section after Our work, with three one-time packages: Logo Starter $299, Brand Kit $599, Full Identity $999. It promises a human-finished logo, a trademark check and the artwork's copyright once paid, and says printing and trademark filing aren't included.
+- Placed apart from #169 (reviews section after Packages) and #155 (pay buttons) so they merge cleanly. Tests: `tests/web-studio-brand.test.js`.
+
+**Open for Colby:** confirm the prices, then merge.
+
 ## 2026-12-26 — Claude (capital shadow, ledger locks, server access)
 Colby approved each step. Paper only; tkempire and empire-gated-learning were not restarted.
 - **Capital shadow fixed:** its checksum file still pinned the pre-Dec-19 `bot.py`, so every run had failed since Dec 19. Only that line was updated (to `bot.py` on genesis-engine main); runs pass again and its report is updating. Backup kept beside the file.
