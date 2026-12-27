@@ -103,8 +103,8 @@ self.addEventListener('push', event => {
 
   const options = {
     body: data.body || 'New Genesis update available. Open the app to review it.',
-    icon: '/assets/img/icon-192.png',
-    badge: '/assets/img/favicon-32.png',
+    icon: '/assets/img/tk-icon-192.png',
+    badge: '/assets/img/tk-icon-32.png',
     vibrate: [200, 100, 200],
     data: { url: data.url || '/' },
     actions: [
