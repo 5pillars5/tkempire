@@ -77,7 +77,7 @@ a{color:inherit}
 .air{fill:none;stroke-width:5;stroke-linecap:round;stroke-dasharray:18 30;animation:air 1.5s linear infinite}
 .air.warm{stroke:var(--flame);filter:drop-shadow(0 0 5px #FF7A3D)}
 .air.cool{stroke:var(--frost);filter:drop-shadow(0 0 5px #5CC8FF);animation-direction:reverse;animation-duration:2.2s}
-.vent{fill:#5E6C76}
+.vent rect{fill:#3E4B55}.vent line{stroke:#9AA7B0;stroke-width:2}
 .duct text{font:700 14px "Work Sans",sans-serif;fill:#fff}
 @keyframes air{to{stroke-dashoffset:-48}}
 
@@ -91,7 +91,7 @@ h2{font:400 clamp(32px,5vw,50px)/1.05 "Alfa Slab One",Georgia,serif;margin:0 0 1
 .room{padding:26px 4px 30px;border-bottom:1px solid var(--line)}
 .room p{margin:0;color:var(--muted);max-width:44ch}
 .room .room-sub{font-weight:700;color:var(--ink);margin:4px 0 8px}
-.art{position:relative;display:inline-block;margin:0;font:400 clamp(46px,10vw,80px)/1 "Alfa Slab One",Georgia,serif;color:var(--steel)}
+.art{position:relative;display:inline-block;margin:0;font:400 clamp(36px,9.5vw,72px)/1 "Alfa Slab One",Georgia,serif;color:var(--steel)}
 
 /* Furnaces: a flame flickers inside the letters, embers lift off */
 .art-fire{color:transparent;background:linear-gradient(0deg,#B2280E 0%,var(--flame) 35%,var(--ember) 65%,#FFE7A3 100%);background-size:100% 220%;background-position:0 100%;-webkit-background-clip:text;background-clip:text;animation:flicker 1.8s ease-in-out infinite alternate;animation-play-state:paused}
@@ -108,7 +108,7 @@ h2{font:400 clamp(32px,5vw,50px)/1.05 "Alfa Slab One",Georgia,serif;margin:0 0 1
 
 /* Cooling: frost spreads over the letters, a glint runs across the ice */
 .art-frost{color:#6E8797;animation:freeze 3.4s ease-out forwards;animation-play-state:paused}
-.art-frost::after{content:attr(data-text);position:absolute;inset:0;color:transparent;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%);background-size:300% 100%;background-position:120% 0;-webkit-background-clip:text;background-clip:text;animation:glint 3.2s ease-in-out 3.4s infinite;animation-play-state:paused}
+.art-frost::after{content:attr(data-text);position:absolute;inset:0;color:transparent;text-shadow:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%);background-size:300% 100%;background-position:120% 0;-webkit-background-clip:text;background-clip:text;animation:glint 3.2s ease-in-out 3.4s infinite;animation-play-state:paused}
 @keyframes freeze{to{color:#5FB4DC;text-shadow:0 0 1px #fff,0 0 14px rgba(143,211,242,.9)}}
 @keyframes glint{0%{background-position:120% 0}60%,100%{background-position:-20% 0}}
 
@@ -212,7 +212,7 @@ footer a{color:var(--ember)}
           <path class="track" d="M42 158 A82 82 0 1 1 158 158"/>
           <path class="heat" d="M42 158 A82 82 0 1 1 158 158"/>
         </svg>
-        <div class="readout"><b id="temp">58°</b><span>Warming up</span></div>
+        <div class="readout"><b id="temp">58°</b><span id="tempNote">Warming up</span></div>
       </div>
     </div>
     <svg class="duct" viewBox="0 0 1000 120" role="img" aria-label="A sheet metal duct carrying warm air out to the house and cool air back to the furnace">
@@ -222,7 +222,7 @@ footer a{color:var(--ember)}
       <line class="seam" x1="300" y1="70" x2="300" y2="108"/><line class="seam" x1="540" y1="70" x2="540" y2="108"/><line class="seam" x1="780" y1="70" x2="780" y2="108"/>
       <path class="air warm" d="M-10 37 H1010"/>
       <path class="air cool" d="M-10 89 H1010"/>
-      <rect class="vent" x="560" y="24" width="60" height="26" rx="2"/>
+      <g class="vent"><rect x="560" y="24" width="60" height="26" rx="2"/><line x1="566" y1="31" x2="614" y2="31"/><line x1="566" y1="37" x2="614" y2="37"/><line x1="566" y1="43" x2="614" y2="43"/></g>
       <text x="60" y="42">Warm air out</text><text x="60" y="94">Cool air back</text>
     </svg>
   </section>
@@ -233,32 +233,32 @@ footer a{color:var(--ember)}
       <p class="intro">Heating, cooling and the air in between, for Rockford homes and businesses.</p>
       <div class="room-grid">
         <article class="room">
-          <h3 class="art art-fire" data-text="Furnaces">Furnaces<span class="embers" aria-hidden="true"><i style="--l:14%;--t:0s;--x:-8px"></i><i style="--l:38%;--t:.9s;--x:6px"></i><i style="--l:61%;--t:.4s;--x:-4px"></i><i style="--l:84%;--t:1.5s;--x:9px"></i></span></h3>
+          <h3 class="art art-fire" data-text="Furnaces" aria-label="Furnaces">Furnaces<span class="embers" aria-hidden="true"><i style="--l:14%;--t:0s;--x:-8px"></i><i style="--l:38%;--t:.9s;--x:6px"></i><i style="--l:61%;--t:.4s;--x:-4px"></i><i style="--l:84%;--t:1.5s;--x:9px"></i></span></h3>
           <p class="room-sub">repair, tune-ups and new installs</p>
           <p>No heat, short cycling, strange noises, or a furnace that's simply worn out.</p>
         </article>
         <article class="room">
-          <h3 class="art art-boil" data-text="Boilers">Boilers<span class="bubbles" aria-hidden="true"><i style="--l:10%;--s:10px;--t:0s"></i><i style="--l:30%;--s:7px;--t:.8s"></i><i style="--l:52%;--s:12px;--t:.3s"></i><i style="--l:71%;--s:8px;--t:1.4s"></i><i style="--l:88%;--s:10px;--t:1s"></i></span></h3>
+          <h3 class="art art-boil" data-text="Boilers" aria-label="Boilers">Boilers<span class="bubbles" aria-hidden="true"><i style="--l:10%;--s:10px;--t:0s"></i><i style="--l:30%;--s:7px;--t:.8s"></i><i style="--l:52%;--s:12px;--t:.3s"></i><i style="--l:71%;--s:8px;--t:1.4s"></i><i style="--l:88%;--s:10px;--t:1s"></i></span></h3>
           <p class="room-sub">hot water and steam heat</p>
           <p>Service and repair for the boilers that heat Rockford's older homes and buildings.</p>
         </article>
         <article class="room">
-          <h3 class="art art-frost" data-text="Cooling">Cooling</h3>
+          <h3 class="art art-frost" data-text="Cooling" aria-label="Cooling">Cooling</h3>
           <p class="room-sub">air conditioning</p>
           <p>Central air installed, repaired and made ready before the first hot week of summer.</p>
         </article>
         <article class="room">
-          <h3 class="art art-clear" data-text="Clean air">Clean air<span class="dust" aria-hidden="true"><i style="--l:8%;--y:20%;--t:0s;--x:6px"></i><i style="--l:26%;--y:65%;--t:.3s;--x:-5px"></i><i style="--l:44%;--y:10%;--t:.6s;--x:4px"></i><i style="--l:63%;--y:55%;--t:.2s;--x:-7px"></i><i style="--l:80%;--y:30%;--t:.8s;--x:5px"></i><i style="--l:93%;--y:70%;--t:.5s;--x:-3px"></i></span></h3>
+          <h3 class="art art-clear" data-text="Clean air" aria-label="Clean air">Clean air<span class="dust" aria-hidden="true"><i style="--l:8%;--y:20%;--t:0s;--x:6px"></i><i style="--l:26%;--y:65%;--t:.3s;--x:-5px"></i><i style="--l:44%;--y:10%;--t:.6s;--x:4px"></i><i style="--l:63%;--y:55%;--t:.2s;--x:-7px"></i><i style="--l:80%;--y:30%;--t:.8s;--x:5px"></i><i style="--l:93%;--y:70%;--t:.5s;--x:-3px"></i></span></h3>
           <p class="room-sub">air cleaning systems</p>
           <p>Whole-house air cleaners that catch the dust and allergens before you breathe them.</p>
         </article>
         <article class="room">
-          <h3 class="art art-mist" data-text="Humidifiers">Humidifiers<span class="mist" aria-hidden="true"><i style="--l:8%;--t:0s"></i><i style="--l:40%;--t:1.3s"></i><i style="--l:72%;--t:2.4s"></i></span></h3>
+          <h3 class="art art-mist" data-text="Humidifiers" aria-label="Humidifiers">Humidifiers<span class="mist" aria-hidden="true"><i style="--l:8%;--t:0s"></i><i style="--l:40%;--t:1.3s"></i><i style="--l:72%;--t:2.4s"></i></span></h3>
           <p class="room-sub">for dry winter air</p>
           <p>Fewer static shocks, cracked lips and dried-out woodwork when the furnace runs all winter.</p>
         </article>
         <article class="room">
-          <h3 class="art art-metal" data-text="Sheet metal">Sheet metal</h3>
+          <h3 class="art art-metal" data-text="Sheet metal" aria-label="Sheet metal">Sheet metal</h3>
           <p class="room-sub">custom ductwork, made in our shop</p>
           <p>Ducts, fittings and custom pieces bent to fit your building, not forced to fit.</p>
         </article>
@@ -344,13 +344,14 @@ footer a{color:var(--ember)}
   // Thermostat climbs from 58 to 70 as the arc fills.
   var temp = document.getElementById('temp');
   if (temp) {
-    if (still) { temp.textContent = '70°'; temp.classList.add('warm'); }
+    var note = document.getElementById('tempNote');
+    if (still) { temp.textContent = '70°'; temp.classList.add('warm'); if (note) note.textContent = 'Nice and warm'; }
     else {
       var t = 58;
       setTimeout(function step() {
         t += 1; temp.textContent = t + '°';
         if (t >= 64) temp.classList.add('warm');
-        if (t < 70) setTimeout(step, 280);
+        if (t < 70) setTimeout(step, 280); else if (note) note.textContent = 'Nice and warm';
       }, 700);
     }
   }
