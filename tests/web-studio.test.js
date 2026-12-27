@@ -26,6 +26,19 @@ test('Web Studio page shows Rent-a-Site first, then the buy options, at the busi
   assert.match(html, /id="start"/);
 });
 
+test('Web Studio page offers the reviews and listing care add-on at the price-list prices', () => {
+  const html = read('web-studio.html');
+  const section = html.slice(html.indexOf('id="reviews"'), html.indexOf('id="work"'));
+  assert.ok(section.length > 0, 'reviews section sits before Our work');
+  assert.ok(html.indexOf('id="packages"') < html.indexOf('id="reviews"'), 'after the packages');
+  const addons = [...section.matchAll(/data-addon="([a-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(addons, ['replies', 'listing', 'plus']);
+  for (const price of ['$49', '$99', '$179']) assert.ok(section.includes(price), price);
+  assert.match(section, /add us as a manager/);
+  assert.match(section, /never pay or reward anyone for reviews/);
+  assert.match(section, /href="#start"/);
+});
+
 test('Web Studio form posts only to FormSubmit, falls back to email, stores nothing', () => {
   const html = read('web-studio.html');
   const js = inlineScripts(html).join('\n');
