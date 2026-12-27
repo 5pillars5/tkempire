@@ -9,6 +9,8 @@ on:
       - 'tests/lp_paper_test.py'
       - '.github/workflows/lp-paper.yml'
   schedule:
+    # Backup only: GitHub drops most of these. The server cron (ops/lp-paper-v1/vps_tick.sh)
+    # is the main runner; a scheduled run skips itself if the state is under 15 min old.
     - cron: '7,17,27,37,47,57 * * * *'
   workflow_dispatch:
 permissions:
@@ -23,6 +25,28 @@ jobs:
           persist-credentials: false
       - name: Offline math tests
         run: python3 tests/lp_paper_test.py -v
+  gauge-check:
+    # Read-only look at the pool's gauge (emission rate, reserve, staked liquidity) so a
+    # PR shows whether reward mode can earn anything. Writes nothing; never blocks a PR.
+    if: github.event_name == 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install web3
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet 'web3>=7,<8'
+      - name: Read gauge state
+        env:
+          BASE_RPC: ${{ secrets.BASE_RPC }}
+        run: |
+          [ -n "$BASE_RPC" ] || unset BASE_RPC
+          .venv/bin/python ops/lp-paper-v1/lp_paper.py --diagnose | tee -a "$GITHUB_STEP_SUMMARY"
   track:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -51,7 +75,20 @@ jobs:
           else
             mkdir state && git -C state init -q -b lp-paper-data && git -C state remote add origin "$REMOTE"
           fi
+      - name: Skip if the server ticked recently
+        id: fresh
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, time
+          try:
+              ts = json.load(open("state/lp_state.json"))["last"]["ts"]
+          except Exception:
+              ts = 0
+          recent = time.time() - ts < 900 and os.environ["GITHUB_EVENT_NAME"] == "schedule"
+          print("skip=" + ("true" if recent else "false"))
+          PY
       - name: Tick (read pool, update simulated position)
+        if: steps.fresh.outputs.skip != 'true'
         env:
           LP_STATE_DIR: ${{ github.workspace }}/state
           BASE_RPC: ${{ secrets.BASE_RPC }}
@@ -60,10 +97,16 @@ jobs:
           .venv/bin/python ops/lp-paper-v1/lp_paper.py
           .venv/bin/python ops/lp-paper-v1/lp_paper.py --report | tee state/REPORT.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Save state
+        if: steps.fresh.outputs.skip != 'true'
         run: |
           cd state
+          BASE=$(git rev-parse -q --verify HEAD || echo none)
           git config user.name "lp-paper-bot"
           git config user.email "lp-paper-bot@users.noreply.github.com"
           git add lp_state.json lp_log.csv REPORT.txt
           git commit -q -m "LP paper tick" || exit 0
-          git push -q origin HEAD:lp-paper-data
+          if ! git push -q origin HEAD:lp-paper-data; then
+            # Only a competing writer is OK: the branch must have moved since we cloned it.
+            git fetch -q origin lp-paper-data && [ "$(git rev-parse FETCH_HEAD)" != "$BASE" ] || exit 1
+            echo "::notice::Server wrote first; dropping this tick (the next one covers the gap)"
+          fi
