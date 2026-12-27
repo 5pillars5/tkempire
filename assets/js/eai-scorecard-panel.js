@@ -21,17 +21,24 @@ function card(id,label,m,live){
   for(const [k,v] of fields)dl.append(element('dt',k),element('dd',v));
   el.append(dl);if(m.closed<30)el.append(element('p','Small sample — descriptive only.','small'));
 }
+const dollars=v=>(v<0?'−':'+')+'$'+number(Math.abs(v),2);
+function costs(c){
+  const el=byId('epCost');if(!el)return;el.hidden=!c;if(!c)return;
+  const part=(name,p)=>name+': '+(p.all_taker?dollars(p.all_taker.avg_usd)+' average per setup ('+number(p.trades)+' closed'+(p.all_taker.avg_usd_95ci?'; 95% interval '+p.all_taker.avg_usd_95ci.map(dollars).join(' to '):'')+')':'not enough closed setups');
+  el.textContent='At Coinbase spot fees ('+number(c.taker_rate*100,2)+'% each way), B+ buys at $'+number(c.trade_usd)+' each. '+part('Backtest',c.backtest)+'. '+part('Observed',c.live)+'. Slippage not included.';
+}
 function render(){
   if(!data)return;const k=scope.value==='current'?current():scope.value;
   card('epLive','Observed paper record',data.live.display.scopes[k],true);
   card('epBack','Historical backtest',data.backtest.display.scopes[k],false);
   const ci=data.backtest.overall?.expectancy_95ci_r;
   note.textContent='Research only; 0.09% modeled round-trip fees; excludes funding, additional slippage and depth. R = initial risk. '+(k==='all'&&Array.isArray(ci)?'Historical expectancy 95% interval: '+risk(ci[0])+' to '+risk(ci[1])+'. ':'')+'Archive through '+(data.live.display.archive_through||'not available')+'; unmatched closing groups: '+number(data.live.display.unmatched_terminal)+'. No live execution.';
+  costs(data.coinbase_spot);
   grid.hidden=false;
 }
 async function load(){
   try{const r=await fetch('/api/eai-scorecard',{cache:'no-store',headers:{Accept:'application/json'}}),d=await r.json();
-    if(!r.ok||d.status!=='ok'||!d.live?.display?.scopes||!d.backtest?.display?.scopes){data=null;grid.hidden=true;meta.textContent=d.status==='scorecard_not_published'?'Awaiting first scorecard publication.':'Scorecard unavailable — no estimates shown.';return;}
+    if(!r.ok||d.status!=='ok'||!d.live?.display?.scopes||!d.backtest?.display?.scopes){data=null;grid.hidden=true;costs(null);meta.textContent=d.status==='scorecard_not_published'?'Awaiting first scorecard publication.':'Scorecard unavailable — no estimates shown.';return;}
     data=d;const selected=scope.value;
     scope.replaceChildren(new Option('All setups','all'),new Option('Current chart','current'));
     const ks=new Set([...Object.keys(d.live.display.scopes),...Object.keys(d.backtest.display.scopes)]);
@@ -39,7 +46,7 @@ async function load(){
     if([...scope.options].some(o=>o.value===selected))scope.value=selected;
     meta.textContent=(d.preview?'Preview snapshot · ':d.stale?'Stale report · ':'Published · ')+d.generated_at+(d.stale&&d.preview?' · stale':'');
     render();
-  }catch{data=null;grid.hidden=true;meta.textContent='Scorecard unavailable — no estimates shown.';}
+  }catch{data=null;grid.hidden=true;costs(null);meta.textContent='Scorecard unavailable — no estimates shown.';}
 }
 scope.addEventListener('change',render);
 const t=byId('chTitle');if(t)new MutationObserver(()=>{if(scope.value==='current')render();}).observe(t,{childList:true,characterData:true,subtree:true});

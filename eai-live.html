@@ -202,6 +202,7 @@ footer{border-top:1px solid var(--ln);text-align:center;padding:36px 16px;color:
     <p class="small" style="margin:4px 0">15m research: GOLD uses dual entry and TP1–TP4; six other markets use TP1–TP3. One study per market. Closed source price touches, not trade fills. Browser-local history is unverified across restarts; up to 600 eligible candles per market, older evidence ages out. No Genesis execution.</p>
     <section id="eaiPerf" aria-labelledby="epTitle"><div class="ephead"><div><h2 id="epTitle">Setup performance</h2><span class="small" id="epMeta" role="status">Loading research scorecard…</span></div><label class="small">Scope <select id="epScope"><option value="all">All setups</option><option value="current">Current chart</option></select></label></div>
       <div class="epgrid" id="epGrid" hidden><div class="epcard" id="epLive"></div><div class="epcard" id="epBack"></div></div>
+      <p class="small" id="epCost" style="margin:0 0 6px" hidden></p>
       <p class="small" id="epNote" style="margin:0">Research only · archived paper setups and historical backtests, not actual execution.</p></section>
   </div>
   <div class="card s4"><div class="hd"><h2>@tkempirebot</h2><span class="small">Alert preview</span></div>
@@ -709,7 +710,7 @@ pollSignals();setInterval(pollSignals,30000);
 loadWeights();
 }
 </script>
-<script src="/assets/js/eai-scorecard-panel.js?v=1" defer></script>
+<script src="/assets/js/eai-scorecard-panel.js?v=2" defer></script>
 <script src="/assets/js/empire-grid.js?v=5" defer></script>
 </body>
 </html>

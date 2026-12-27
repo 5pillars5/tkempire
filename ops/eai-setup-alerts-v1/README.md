@@ -57,6 +57,10 @@ first saw it), so results seen in real time can be told apart from anything rebu
   beyond the level; scale out thirds at 1R/2R/3R; the stop closes the rest and counts first on a
   shared candle; time exit after 60 candles; 0.09% round-trip fee. Results in R, net of fees.
 - **Live record:** trades rebuilt from the history files, counting only setups seen in real time.
+- **Coinbase spot view** (`coinbase-costs.js`, report section `coinbase_spot`): B+ buys re-priced at
+  Coinbase's 0.75% taker rate each way, in dollars per $50 setup, plus a best case where targets fill at
+  the 0.35% maker rate. The 0.09% figures and the permanent history are unchanged. Update the rates
+  if the account's fee tier changes.
 - Statistics come from `ops/scorecard-v1` (expectancy with a day-clustered 95% interval).
 - Publishes `data/eai-setups-v1/scorecard/LATEST.json` and `backtest-trades.json.gz` (every trade,
   for audit). On pull requests it runs the real backtest as a dry run and prints the results.

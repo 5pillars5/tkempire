@@ -57,16 +57,16 @@ async function manage(api,ledger,now,log,wait){
       const live=t.exits.filter(x=>!TERMINAL.has(x.status));
       if(live.length)await api('POST','/orders/batch_cancel',{order_ids:live.map(x=>x.order_id)});
       let left=0;
-      for(const x of live){const o=await orderStatus(api,x.order_id).catch(()=>null);x.status=o?.status||'CANCELLED';x.filled=Number(o?.filled_size)||0;left+=Number(x.base_size)-x.filled;}
+      for(const x of live){const o=await orderStatus(api,x.order_id).catch(()=>null);x.status=o?.status||'CANCELLED';x.filled=Number(o?.filled_size)||0;x.avg=Number(o?.average_filled_price)||x.avg||null;x.fees=Number(o?.total_fees)||x.fees||0;left+=Number(x.base_size)-x.filled;}
       if(left>0){
         const size=floorTo(left,t.base_increment);
         if(Number(size)>0){const id=await place(api,{client_order_id:cid(t.id,'time'),product_id:t.product_id,side:'SELL',order_configuration:{market_market_ioc:{base_size:size}}});
-          const o=await waitFilled(api,id,wait);t.time_exit={order_id:id,base_size:size,status:o?.status||'UNCONFIRMED',avg:Number(o?.average_filled_price)||null};}
+          const o=await waitFilled(api,id,wait);t.time_exit={order_id:id,base_size:size,status:o?.status||'UNCONFIRMED',avg:Number(o?.average_filled_price)||null,fees:Number(o?.total_fees)||0};}
       }
       t.status='closed';t.closed_at=new Date(now).toISOString();t.reason='time_limit';log('LIVE_TIME_EXIT '+t.pair+' '+t.tf);
     }
     if(t.status==='closed'){
-      const got=t.exits.reduce((s,x)=>s+(x.filled||0)*(x.avg||0)-(x.fees||0),0)+(t.time_exit?.avg?Number(t.time_exit.base_size)*t.time_exit.avg:0);
+      const got=t.exits.reduce((s,x)=>s+(x.filled||0)*(x.avg||0)-(x.fees||0),0)+(t.time_exit?.avg?Number(t.time_exit.base_size)*t.time_exit.avg-(t.time_exit.fees||0):0);
       t.pnl_usd=+(got-t.cost_usd).toFixed(2);
     }
   }

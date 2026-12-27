@@ -37,6 +37,18 @@ function valid(d,sel){
     return true;
   });
 }
+// Optional section: older reports don't have it, and a malformed one is dropped, never shown.
+function coinbase(c){
+  const n=Number.isFinite,part=p=>{
+    if(!p||!Number.isInteger(p.trades)||p.trades<0)return null;
+    const a=p.all_taker;if(a===null)return {trades:p.trades,all_taker:null};
+    const ci=a?.avg_usd_95ci;
+    if(!a||!n(a.avg_usd)||!n(a.total_usd)||!(ci===null||(Array.isArray(ci)&&ci.length===2&&ci.every(n))))return null;
+    return {trades:p.trades,all_taker:{avg_usd:a.avg_usd,avg_usd_95ci:ci,total_usd:a.total_usd}};};
+  if(!c||![c.taker_rate,c.trade_usd].every(v=>n(v)&&v>0))return null;
+  const backtest=part(c.backtest),live=part(c.live);
+  return backtest&&live?{taker_rate:c.taker_rate,trade_usd:c.trade_usd,backtest,live}:null;
+}
 async function handler(req,res){
   if(req.method!=='GET'){res.setHeader('Allow','GET');return send(res,405,{status:'method_not_allowed',source:SOURCE});}
   const sel=selection(process.env);
@@ -50,7 +62,7 @@ async function handler(req,res){
     const project=x=>({overall:x.overall||null,display:x.display});
     res.setHeader('Cache-Control','public, s-maxage=300, stale-while-revalidate=300');
     res.setHeader('X-Content-Type-Options','nosniff');
-    return res.status(200).json({status:'ok',source:SOURCE,schema_version:1,generated_at:d.generated_at,stale,preview:sel.preview,method:d.method,backtest:project(d.backtest),live:project(d.live),coverage:d.backtest.series?.filter(x=>x.candles>=60).length??null});
+    return res.status(200).json({status:'ok',source:SOURCE,schema_version:1,generated_at:d.generated_at,stale,preview:sel.preview,method:d.method,backtest:project(d.backtest),live:project(d.live),coinbase_spot:coinbase(d.coinbase_spot),coverage:d.backtest.series?.filter(x=>x.candles>=60).length??null});
   }catch{return send(res,502,{status:'scorecard_unavailable',source:SOURCE});}
 }
-module.exports=handler;module.exports.selection=selection;module.exports.valid=valid;
+module.exports=handler;module.exports.selection=selection;module.exports.valid=valid;module.exports.coinbase=coinbase;
