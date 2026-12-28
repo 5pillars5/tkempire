@@ -4408,6 +4408,28 @@
       "lag_ms": 5356
     },
     {
+      "id": "TIA|1h|1798466400000|setup",
+      "type": "setup",
+      "at": 1798470000000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "support bounce",
+      "level": 0.23051,
+      "touches": 3,
+      "entry": 0.23117,
+      "stop": 0.229203,
+      "targets": [
+        0.233137,
+        0.235105,
+        0.237072
+      ],
+      "at_iso": "2026-12-28T15:00:00.000Z",
+      "observed_at": "2026-12-28T17:01:24.678Z",
+      "lag_ms": 7284678
+    },
+    {
       "id": "XRP|1h|1798412400000|tp2",
       "type": "tp",
       "n": 2,
@@ -4600,7 +4622,61 @@
       "at_iso": "2026-12-28T16:00:00.000Z",
       "observed_at": "2026-12-28T16:03:32.697Z",
       "lag_ms": 212697
+    },
+    {
+      "id": "BNB|1h|1798473600000|setup",
+      "type": "setup",
+      "at": 1798477200000,
+      "pair": "BNB",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "support bounce",
+      "level": 456.96,
+      "touches": 5,
+      "entry": 459.18,
+      "stop": 455.4982,
+      "targets": [
+        462.8618,
+        466.5436,
+        470.2254
+      ],
+      "at_iso": "2026-12-28T17:00:00.000Z",
+      "observed_at": "2026-12-28T17:01:24.678Z",
+      "lag_ms": 84678
+    },
+    {
+      "id": "DOGE|1h|1798466400000|stop",
+      "type": "stop",
+      "at": 1798477200000,
+      "pair": "DOGE",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 0.047174,
+      "price": 0.046884,
+      "after_tp": 0,
+      "pnl_r": -1.1462,
+      "result": "STOPPED",
+      "at_iso": "2026-12-28T17:00:00.000Z",
+      "observed_at": "2026-12-28T17:01:24.678Z",
+      "lag_ms": 84678
+    },
+    {
+      "id": "TIA|1h|1798466400000|stop",
+      "type": "stop",
+      "at": 1798477200000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 0.23117,
+      "price": 0.229203,
+      "after_tp": 0,
+      "pnl_r": -1.1057,
+      "result": "STOPPED",
+      "at_iso": "2026-12-28T17:00:00.000Z",
+      "observed_at": "2026-12-28T17:01:24.678Z",
+      "lag_ms": 84678
     }
   ],
-  "updated_at": "2026-12-28T16:03:32.697Z"
+  "updated_at": "2026-12-28T17:01:24.678Z"
 }
