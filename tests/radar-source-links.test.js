@@ -1,0 +1,14 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const html=fs.readFileSync(require('node:path').join(__dirname,'../radar.html'),'utf8');
+const start=html.indexOf('function leadSource('),end=html.indexOf('function renderLeads()',start);
+assert.ok(start>=0&&end>start);
+const resolve=vm.runInNewContext(html.slice(start,end)+'\nleadSource');
+const a={market:'exact'}, m={id:'exact',event_slug:'event-a',slug:'market-b'};
+test('exact condition ID resolves specific market',()=>assert.equal(resolve(a,[{...m,id:'other'},m]),'https://polymarket.com/event/event-a/market-b'));
+test('single market does not repeat slug',()=>assert.equal(resolve(a,[{...m,slug:m.event_slug}]),'https://polymarket.com/event/event-a'));
+test('missing or ambiguous ID fails closed',()=>{assert.equal(resolve(a,[]),null);assert.equal(resolve(a,[m,m]),null);assert.equal(resolve({},[m]),null)});
+test('unsafe or missing slugs fail closed',()=>{for(const slug of ['','../x','https://evil.example','x?y','x#y','x/y',null])assert.equal(resolve(a,[{...m,slug}]),null);assert.equal(resolve(a,[{...m,event_slug:'//evil.example'}]),null)});
+test('linked leads use native anchor and protected new tab',()=>{assert.ok(html.includes("tag=source?'a':'article'"));assert.ok(html.includes('target="_blank" rel="noopener noreferrer"'));assert.ok(html.includes('Source link unavailable'));assert.ok(html.includes('.lead-source:focus-visible'))});
