@@ -1,0 +1,21 @@
+name: LP paper v1.1 isolated offline qualification
+on:
+  pull_request:
+    paths:
+      - 'ops/lp-paper-v1.1/**'
+      - 'tests/lp_paper_integrity_test.py'
+      - '.github/workflows/lp-paper-integrity.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Shadow accounting regression
+        run: python3 tests/lp_paper_integrity_test.py -v
+      - name: Unchanged legacy math regression
+        run: python3 tests/lp_paper_test.py -v
