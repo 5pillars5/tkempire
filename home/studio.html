@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TK Empire | Custom websites for Rockford businesses</title>
+<meta name="description" content="Custom websites for Rockford businesses. See a free sample of yours before you spend a dollar.">
+<!-- Preview of the next homepage: keep out of search until it replaces /home/index.html -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#070d1f">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/big-shoulders-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Big Shoulders Display';font-weight:800;font-display:swap;src:url(/assets/fonts/big-shoulders-latin-800.woff2) format('woff2')}
+@font-face{font-family:Saira;font-weight:400;font-display:swap;src:url(/assets/fonts/saira-latin-400.woff2) format('woff2')}
+@font-face{font-family:Saira;font-weight:600;font-display:swap;src:url(/assets/fonts/saira-latin-600.woff2) format('woff2')}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{margin:0;background:#070d1f}
+a{color:#e9bd55}a:hover{color:#ffd98a}
+button{font:inherit}
+a:focus-visible,button:focus-visible{outline:3px solid #45c8ff;outline-offset:3px}
+.drop{animation:drip 1.5s ease-in infinite}
+@keyframes drip{from{transform:translateY(0)}to{transform:translateY(74px)}}
+.flakes{animation:fall 7s linear infinite}
+@keyframes fall{from{transform:translateY(-120px)}to{transform:translateY(0)}}
+.mv{transition:transform 1.1s cubic-bezier(.6,0,.2,1),opacity .9s}
+@media (prefers-reduced-motion: reduce){.drop,.flakes{animation:none}.mv{transition:none}}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+.needle{transform:rotate(-95deg);transform-origin:268px 112px}.hot{opacity:0}.heat-text{fill:#cfeaff;transition:fill .9s}
+[aria-pressed=true] .plow{transform:translateX(520px)}
+[aria-pressed=true] .door{transform:translateY(-158px)}
+[aria-pressed=true] .needle{transform:rotate(60deg)}
+[aria-pressed=true] .hot{opacity:1}[aria-pressed=true] .cold{opacity:0}[aria-pressed=true] .heat-text{fill:#ffc08a}
+[aria-pressed=true] .leak{display:none}
+.menu{position:relative}.menu summary{list-style:none;cursor:pointer;padding:10px 0 10px 10px;font-size:16px}.menu summary::-webkit-details-marker{display:none}
+.menu summary:focus-visible{outline:3px solid #45c8ff}
+.menu div{position:absolute;right:0;top:100%;width:210px;padding:8px 0;background:#0d1833;border:1px solid #2b4377;border-radius:4px}
+.menu div a{display:block;padding:11px 18px;color:#eef2fb;text-decoration:none;font-size:16px}.menu div a:hover{background:#1a2b55}
+</style>
+</head>
+<body>
+<div style="background: #070d1f; color: #eef2fb; font-family: Saira, sans-serif; font-size: 17px; line-height: 1.5; overflow: hidden">
+
+<header style="position: relative; z-index: 5; max-width: 1120px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: 0.04em">TK EMPIRE</div>
+<nav aria-label="Main" style="display: flex; align-items: center; gap: 4px">
+<a href="#work" style="padding: 10px; color: #eef2fb; text-decoration: none; font-size: 16px">Work</a>
+<a href="#pricing" style="padding: 10px; color: #eef2fb; text-decoration: none; font-size: 16px">Pricing</a>
+<details class="menu"><summary>More</summary><div><a href="/services.html">All services</a><a href="/web-studio.html">Web Studio</a><a href="/eai-live.html">Live Deck</a><a href="/radar.html">Empire Radar</a><a href="/smart-money.html">Wallet positions</a><a href="/wallet-watch.html">Wallet watch</a><a href="/smart-money-flow.html">Flow map</a><a href="/ebook/the-dip-before-the-rise.pdf">Free ebook</a><a href="/about.html">About</a></div></details>
+</nav>
+</header>
+
+<main>
+<section id="hero" style="position: relative; overflow: hidden; padding: 16px 20px 72px; background-image: linear-gradient(#15274c 1px, transparent 1px), linear-gradient(90deg, #15274c 1px, transparent 1px); background-size: 40px 40px; background-position: calc(50% + 20px) 0">
+<canvas id="lightCanvas" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block"></canvas>
+<div style="position: relative; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center">
+<div id="crest" style="width: min(100%, 440px); aspect-ratio: 1; margin: 4px 0 6px"><img src="/assets/img/tk-empire-crest-cutout.webp" alt="TK Empire crest: a crowned gold lion holding a lightning bolt" width="1200" height="1200" fetchpriority="high" style="width: 100%; height: 100%; display: block"></div>
+<h1 style="margin: 0; font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: clamp(54px, 9vw, 96px); line-height: 0.94; text-wrap: balance">Custom websites for Rockford businesses</h1>
+<p style="margin: 0; font-size: 19px; color: #c6d1e8">See yours before you spend a dollar.</p>
+<a href="/web-studio.html#start" style="background: #e9bd55; color: #14100a; font-weight: 600; font-size: 18px; text-decoration: none; padding: 15px 28px; border-radius: 4px">Get a free sample</a>
+</div>
+</section>
+
+<section id="work" style="max-width: 1120px; margin: 0 auto; padding: 56px 20px">
+<h2 style="margin: 0 0 6px; font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 42px; line-height: 1">Tap one</h2>
+<p style="margin: 0 0 24px; color: #c6d1e8">Samples we made up to show the idea. Yours gets its own.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px">
+
+<button type="button" aria-pressed="false" data-tile="snow" style="display: block; width: 100%; padding: 0; border: 0; background: none; color: #eef2fb; text-align: left; cursor: pointer">
+<svg aria-hidden="true" viewBox="0 0 360 240" style="display: block; width: 100%; height: auto; border-radius: 3px; overflow: hidden">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#07142c"></stop><stop offset="1" stop-color="#355c8c"></stop></linearGradient><linearGradient id="trk" x2="0" y2="1"><stop stop-color="#ffd968"></stop><stop offset=".45" stop-color="#f2a900"></stop><stop offset="1" stop-color="#a86a00"></stop></linearGradient><linearGradient id="road" x2="0" y2="1"><stop stop-color="#0c1220"></stop><stop offset="1" stop-color="#2a3342"></stop></linearGradient><radialGradient id="moon"><stop stop-color="#cfe2ff" stop-opacity=".55"></stop><stop offset="1" stop-color="#cfe2ff" stop-opacity="0"></stop></radialGradient><linearGradient id="cone" x2="0" y2="1"><stop stop-color="#ffe6a3" stop-opacity=".7"></stop><stop offset="1" stop-color="#ffe6a3" stop-opacity="0"></stop></linearGradient><linearGradient id="beam"><stop stop-color="#fff3c0" stop-opacity=".9"></stop><stop offset="1" stop-color="#fff3c0" stop-opacity="0"></stop></linearGradient><linearGradient id="bank" x2="0" y2="1"><stop stop-color="#ffffff"></stop><stop offset="1" stop-color="#a9c3e2"></stop></linearGradient></defs>
+<path d="M0 0h360v120H0z" fill="url(#sky)"></path><circle cx="318" cy="30" r="58" fill="url(#moon)"></circle><circle cx="318" cy="30" r="13" fill="#fbf8e6"></circle><circle cx="314" cy="27" r="3" fill="#ddd9c2"></circle><circle cx="322" cy="34" r="2" fill="#ddd9c2"></circle><path d="M0 118L0 92L10 70L20 92L28 78L40 118zM196 118L206 82L216 60L226 82L236 118zM300 118L314 84L326 58L338 84L352 118z" fill="#0b1830"></path><path d="M10 70l6 12-6-3-6 4zM216 60l7 14-7-4-7 5zM326 58l8 15-8-4-8 5z" fill="#dbe9fa"></path>
+<path d="M16 118V78L48 54L80 78V118z" fill="#101f3a"></path><path d="M11 81L48 53L85 81" fill="none" stroke="#e8f1fb" stroke-width="5"></path><path d="M28 92h12v14h-12zM34 92v14" fill="#ffd36b" stroke="#101f3a" stroke-width="1.5"></path><path d="M52 92h12v14h-12zM58 92v14" fill="#ffd36b" stroke="#101f3a" stroke-width="1.5"></path><path d="M104 118V68L148 44L192 68V118z" fill="#16294a"></path><path d="M99 71L148 43L197 71" fill="none" stroke="#e8f1fb" stroke-width="5"></path><path d="M116 82h12v14h-12zM122 82v14" fill="#ffd36b" stroke="#16294a" stroke-width="1.5"></path><path d="M140 82h12v14h-12zM146 82v14" fill="#ffd36b" stroke="#16294a" stroke-width="1.5"></path><path d="M164 82h12v14h-12zM170 82v14" fill="#ffd36b" stroke="#16294a" stroke-width="1.5"></path><path d="M226 118V82L258 58L290 82V118z" fill="#101f3a"></path><path d="M221 85L258 57L295 85" fill="none" stroke="#e8f1fb" stroke-width="5"></path><path d="M238 96h12v14h-12zM244 96v14" fill="#ffd36b" stroke="#101f3a" stroke-width="1.5"></path><path d="M262 96h12v14h-12zM268 96v14" fill="#ffd36b" stroke="#101f3a" stroke-width="1.5"></path>
+<path d="M0 116h360v124H0z" fill="url(#road)"></path><path d="M0 116h360v5H0z" fill="#c9dcf2"></path><path d="M0 226h360" stroke="#f0c63c" stroke-width="3" stroke-dasharray="26 16"></path>
+<text x="20" y="168" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="54" fill="#ffd23f">CLEAR</text><text x="20" y="215" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="54" fill="#ffd23f">BY SIX.</text>
+<path d="M208 118V52h-14" fill="none" stroke="#0a1120" stroke-width="4"></path><path d="M184 54L150 150H232L202 54z" fill="url(#cone)"></path><path d="M182 50h22v5h-22z" fill="#fff3c0"></path><g class="mv plow"><path d="M-6 240V146Q14 118 44 126T104 120T170 126T236 118T300 125T366 116V240z" fill="url(#bank)"></path><path d="M40 160q30-12 62 0M150 186q34-12 70 0M250 154q26-10 52 0M66 214q30-10 58 0" fill="none" stroke="#8fb0d6" stroke-width="2.5" stroke-linecap="round"></path><path d="M-6 146Q14 118 44 126T104 120T170 126T236 118T300 125T366 116" fill="none" stroke="#fff" stroke-width="3"></path><path d="M-6 240V206Q40 190 90 208T190 204T280 210T366 200V240z" fill="#8facd2" opacity=".55"></path>
+<ellipse cx="-74" cy="228" rx="76" ry="6" fill="#05080f" opacity=".7"></ellipse><path d="M-138 176h52v-34h40l18 32h16v40h-126z" fill="url(#trk)"></path><path d="M-138 176h52v-34h40l18 32h16" fill="none" stroke="#fff0b8" stroke-width="2"></path><path d="M-88 178v34M-46 176v36" stroke="#8a5600" stroke-width="1.5"></path><path d="M-82 184h10" stroke="#5d3a00" stroke-width="3"></path><path d="M-6 178L150 150V214L-6 192z" fill="url(#beam)"></path><path d="M-80 149h30l14 25h-44z" fill="#bfe6ff"></path><path d="M-74 149l-6 14v-14z" fill="#fff"></path><path d="M-138 190h126" stroke="#a86f00" stroke-width="3"></path><path d="M-76 134h16v8h-16z" fill="#ff5a1f"></path><path d="M-14 180h8v10h-8z" fill="#fff7c9"></path><path d="M-14 206h12" stroke="#3b4656" stroke-width="6"></path><path d="M4 168Q-16 198 10 226L14 220Q-4 198 10 172z" fill="#e3e9f0" stroke="#59677a" stroke-width="2"></path>
+<g fill="#0c1118" stroke="#8c99a8" stroke-width="5"><circle cx="-112" cy="214" r="13"></circle><circle cx="-36" cy="214" r="13"></circle></g><g fill="#dfe6ee"><circle cx="-112" cy="214" r="4"></circle><circle cx="-36" cy="214" r="4"></circle></g></g>
+<g class="flakes" fill="#fff"><circle cx="194" cy="11" r="2"></circle><circle cx="194" cy="131" r="2"></circle><circle cx="194" cy="251" r="2"></circle><circle cx="176" cy="85" r="1.4"></circle><circle cx="176" cy="205" r="1.4"></circle><circle cx="176" cy="325" r="1.4"></circle><circle cx="263" cy="31" r="1"></circle><circle cx="263" cy="151" r="1"></circle><circle cx="263" cy="271" r="1"></circle><circle cx="130" cy="60" r="1.4"></circle><circle cx="130" cy="180" r="1.4"></circle><circle cx="130" cy="300" r="1.4"></circle><circle cx="49" cy="119" r="2"></circle><circle cx="49" cy="239" r="2"></circle><circle cx="49" cy="359" r="2"></circle><circle cx="157" cy="0" r="1.4"></circle><circle cx="157" cy="120" r="1.4"></circle><circle cx="157" cy="240" r="1.4"></circle><circle cx="297" cy="90" r="1.4"></circle><circle cx="297" cy="210" r="1.4"></circle><circle cx="297" cy="330" r="1.4"></circle><circle cx="264" cy="24" r="1.4"></circle><circle cx="264" cy="144" r="1.4"></circle><circle cx="264" cy="264" r="1.4"></circle><circle cx="220" cy="76" r="1.4"></circle><circle cx="220" cy="196" r="1.4"></circle><circle cx="220" cy="316" r="1.4"></circle><circle cx="224" cy="57" r="1"></circle><circle cx="224" cy="177" r="1"></circle><circle cx="224" cy="297" r="1"></circle><circle cx="123" cy="39" r="1.4"></circle><circle cx="123" cy="159" r="1.4"></circle><circle cx="123" cy="279" r="1.4"></circle><circle cx="26" cy="10" r="1"></circle><circle cx="26" cy="130" r="1"></circle><circle cx="26" cy="250" r="1"></circle><circle cx="240" cy="80" r="1.4"></circle><circle cx="240" cy="200" r="1.4"></circle><circle cx="240" cy="320" r="1.4"></circle><circle cx="269" cy="68" r="2"></circle><circle cx="269" cy="188" r="2"></circle><circle cx="269" cy="308" r="2"></circle><circle cx="245" cy="89" r="1.4"></circle><circle cx="245" cy="209" r="1.4"></circle><circle cx="245" cy="329" r="1.4"></circle><circle cx="78" cy="86" r="1"></circle><circle cx="78" cy="206" r="1"></circle><circle cx="78" cy="326" r="1"></circle><circle cx="38" cy="52" r="1"></circle><circle cx="38" cy="172" r="1"></circle><circle cx="38" cy="292" r="1"></circle><circle cx="329" cy="80" r="1.4"></circle><circle cx="329" cy="200" r="1.4"></circle><circle cx="329" cy="320" r="1.4"></circle><circle cx="145" cy="23" r="1.4"></circle><circle cx="145" cy="143" r="1.4"></circle><circle cx="145" cy="263" r="1.4"></circle><circle cx="227" cy="95" r="2"></circle><circle cx="227" cy="215" r="2"></circle><circle cx="227" cy="335" r="2"></circle></g>
+</svg>
+<span style="display: flex; justify-content: space-between; gap: 12px; padding-top: 10px"><span style="font-weight: 600">Snow removal</span><span style="color: #7fd8ff" data-off="Plow it" data-on="Let it snow">Plow it</span></span>
+</button>
+
+<button type="button" aria-pressed="false" data-tile="heat" style="display: block; width: 100%; padding: 0; border: 0; background: none; color: #eef2fb; text-align: left; cursor: pointer">
+<svg aria-hidden="true" viewBox="0 0 360 240" style="display: block; width: 100%; height: auto; border-radius: 3px; overflow: hidden">
+<defs><radialGradient id="cw" cx=".75" cy=".45" r=".9"><stop stop-color="#2c6594"></stop><stop offset="1" stop-color="#081a2e"></stop></radialGradient><radialGradient id="hw" cx=".75" cy=".45" r=".9"><stop stop-color="#ff7a2b"></stop><stop offset=".45" stop-color="#a52f10"></stop><stop offset="1" stop-color="#3a0d08"></stop></radialGradient><linearGradient id="bez" x2="1" y2="1"><stop stop-color="#ffffff"></stop><stop offset=".35" stop-color="#8996a5"></stop><stop offset=".6" stop-color="#eef3f8"></stop><stop offset="1" stop-color="#4a5665"></stop></linearGradient><radialGradient id="face" cx=".5" cy=".3" r=".8"><stop stop-color="#263446"></stop><stop offset="1" stop-color="#04070c"></stop></radialGradient><linearGradient id="gls" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".32"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient><radialGradient id="shd"><stop offset=".78" stop-color="#000" stop-opacity=".6"></stop><stop offset="1" stop-color="#000" stop-opacity="0"></stop></radialGradient></defs><path d="M0 0h360v240H0z" fill="url(#cw)"></path><path d="M0 0h360v240H0z" fill="url(#hw)" class="mv hot"></path>
+<g class="mv cold" fill="none" stroke="#bfe4ff" stroke-width="2"><path d="M0 0L74 74M20 20V52M20 20H52M40 40V72M40 40H72M58 58V80M58 58H80M0 34L30 64M34 0L64 30M104 0l18 26M150 0l8 18M0 104l26 16"></path></g>
+<g class="mv hot" fill="none" stroke="#ffb067" stroke-width="5" stroke-linecap="round"><path d="M34 92q-14-17 0-34t0-34M74 92q-14-17 0-34t0-34M114 92q-14-17 0-34t0-34"></path></g>
+<circle cx="270" cy="120" r="96" fill="url(#shd)"></circle><circle cx="268" cy="112" r="81" fill="url(#bez)"></circle><circle cx="268" cy="112" r="74" fill="#0a0f17"></circle><circle cx="268" cy="112" r="72" fill="url(#face)"></circle><circle cx="268" cy="112" r="62" fill="none" stroke="#7d8ca0" stroke-width="10" stroke-dasharray="2 6.12"></circle>
+<path d="M214.3 143A62 62 0 0 1 214.3 81" fill="none" stroke="#5cc4ff" stroke-width="10"></path><path class="mv hot" d="M214.3 81A62 62 0 0 1 321.7 81" fill="none" stroke="#ff7a2b" stroke-width="10"></path>
+<g class="mv needle"><path d="M268 38l7 22h-14z" fill="#fff"></path></g>
+<text x="270" y="130" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="54" fill="#fff" data-off="52°" data-on="70°">52°</text>
+<path d="M204 92A66 66 0 0 1 332 92Q268 68 204 92z" fill="url(#gls)"></path><text x="20" y="168" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="50" class="heat-text">HEAT’S</text><text x="20" y="214" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="50" class="heat-text">BACK ON.</text>
+</svg>
+<span style="display: flex; justify-content: space-between; gap: 12px; padding-top: 10px"><span style="font-weight: 600">Heating and air</span><span style="color: #7fd8ff" data-off="Warm it up" data-on="Cool it down">Warm it up</span></span>
+</button>
+
+<button type="button" aria-pressed="false" data-tile="pipe" style="display: block; width: 100%; padding: 0; border: 0; background: none; color: #eef2fb; text-align: left; cursor: pointer">
+<svg aria-hidden="true" viewBox="0 0 360 240" style="display: block; width: 100%; height: auto; border-radius: 3px; overflow: hidden">
+<defs><linearGradient id="chr"><stop stop-color="#5d6f80"></stop><stop offset=".3" stop-color="#ffffff"></stop><stop offset=".55" stop-color="#9fb1c0"></stop><stop offset="1" stop-color="#435362"></stop></linearGradient><pattern id="til" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M0 0h60v30H0z" fill="#d6ece9"></path><path d="M0 1h60M0 16h60M1 0v15M31 15v15" stroke="#a9cdc9" stroke-width="2"></path></pattern></defs>
+<defs><radialGradient id="wl" cx=".3" cy=".2" r="1"><stop stop-color="#fff" stop-opacity=".75"></stop><stop offset=".5" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#063a40" stop-opacity=".55"></stop></radialGradient><linearGradient id="ctr" x2="0" y2="1"><stop stop-color="#1c6a6c"></stop><stop offset="1" stop-color="#062427"></stop></linearGradient><radialGradient id="wat" cy=".3"><stop stop-color="#9be4ff"></stop><stop offset="1" stop-color="#0c5f8c"></stop></radialGradient><linearGradient id="nk" gradientUnits="userSpaceOnUse" x1="215" y1="40" x2="330" y2="160"><stop stop-color="#dfe9f1"></stop><stop offset=".3" stop-color="#6d8193"></stop><stop offset=".55" stop-color="#eef5fa"></stop><stop offset=".8" stop-color="#5b6f81"></stop><stop offset="1" stop-color="#a9bac8"></stop></linearGradient></defs><path d="M0 0h360v240H0z" fill="url(#til)"></path><path d="M0 0h360v240H0z" fill="url(#wl)"></path><path d="M330 198V104A46 46 0 0 0 238 104V128" fill="none" stroke="#0a4245" stroke-width="26" opacity=".22"></path><path d="M0 198h360v42H0z" fill="url(#ctr)"></path><path d="M0 198h360v3H0z" fill="#a6e0dd"></path>
+<ellipse cx="226" cy="212" rx="66" ry="11" fill="#06282b"></ellipse><ellipse cx="226" cy="214" rx="54" ry="7" fill="url(#wat)"></ellipse><ellipse cx="226" cy="214" rx="20" ry="3" fill="none" stroke="#c9f0ff" stroke-width="1.5" class="leak"></ellipse>
+<path d="M318 200V92A46 46 0 0 0 226 92V112" fill="none" stroke="#2f3d4a" stroke-width="26"></path><path d="M318 200V92A46 46 0 0 0 226 92V112" fill="none" stroke="url(#nk)" stroke-width="23"></path><path d="M313 200V92A41 41 0 0 0 221 92V112" fill="none" stroke="#fff" stroke-width="3.5"></path><path d="M326 200V92A54 54 0 0 0 290 42" fill="none" stroke="#2c3b49" stroke-width="2.5"></path>
+<path d="M210 108h32v13h-32zM300 184h36v16h-36z" fill="url(#chr)" stroke="#2f3d4a" stroke-width="2"></path><path d="M328 150h26v10h-26z" fill="#d23c2a" stroke="#2f3d4a" stroke-width="2"></path>
+<path class="drop leak" d="M226 122q-11 15 0 20q11-5 0-20z" fill="url(#wat)" stroke="#0a5f8a" stroke-width="1"></path>
+<text x="20" y="128" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="58" fill="#0a4245">DRIP.</text><text x="20" y="180" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="58" fill="#0a4245" data-off="DRIP." data-on="DONE.">DRIP.</text>
+</svg>
+<span style="display: flex; justify-content: space-between; gap: 12px; padding-top: 10px"><span style="font-weight: 600">Plumbing</span><span style="color: #7fd8ff" data-off="Fix the leak" data-on="Leak again">Fix the leak</span></span>
+</button>
+
+<button type="button" aria-pressed="false" data-tile="auto" style="display: block; width: 100%; padding: 0; border: 0; background: none; color: #eef2fb; text-align: left; cursor: pointer">
+<svg aria-hidden="true" viewBox="0 0 360 240" style="display: block; width: 100%; height: auto; border-radius: 3px; overflow: hidden">
+<defs><clipPath id="bay"><path d="M32 50h296v170H32z"></path></clipPath><linearGradient id="pnt" x2="0" y2="1"><stop stop-color="#7cc0ff"></stop><stop offset=".25" stop-color="#2b7ee0"></stop><stop offset="1" stop-color="#0b2f66"></stop></linearGradient><linearGradient id="chm" x2="0" y2="1"><stop stop-color="#fff"></stop><stop offset=".5" stop-color="#8d9aa8"></stop><stop offset="1" stop-color="#e8eef4"></stop></linearGradient><linearGradient id="dr" x2="0" y2="1"><stop stop-color="#fdfefe"></stop><stop offset="1" stop-color="#a9b4bf"></stop></linearGradient><linearGradient id="gw" x2="1" y2="1"><stop stop-color="#e9f7ff"></stop><stop offset=".5" stop-color="#7fb4d6"></stop><stop offset="1" stop-color="#37617f"></stop></linearGradient><radialGradient id="hl"><stop stop-color="#fffef0"></stop><stop offset=".25" stop-color="#fff6c4" stop-opacity=".8"></stop><stop offset="1" stop-color="#fff0a8" stop-opacity="0"></stop></radialGradient><linearGradient id="lc" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".75"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient><linearGradient id="brs" x2="0" y2="1"><stop stop-color="#000" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity=".5"></stop></linearGradient><pattern id="brk" width="24" height="16" patternUnits="userSpaceOnUse"><path d="M0 0h24v16H0z" fill="#5e1a11"></path><path d="M0 0h23v7H0z" fill="#a83425"></path><path d="M0 8h11v7H0zM12 8h12v7H12z" fill="#96291c"></path></pattern><linearGradient id="lit" x2="0" y2="1"><stop stop-color="#fff0c2"></stop><stop offset="1" stop-color="#c98a3a"></stop></linearGradient></defs>
+<path d="M0 0h360v240H0z" fill="url(#brk)"></path><path d="M0 44h360v196H0z" fill="url(#brs)"></path><path d="M0 0h360v44H0z" fill="#12161c"></path><path d="M0 44h360" stroke="#ffd23f" stroke-width="3"></path>
+<text x="180" y="35" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="36" letter-spacing="1" fill="#ffd23f">PULL RIGHT IN.</text><path d="M0 220h360v20H0z" fill="#3a4049"></path>
+<g clip-path="url(#bay)"><path d="M32 50h296v170H32z" fill="url(#lit)"></path><path d="M60 50v24h60V50M240 50v24h60V50" fill="none" stroke="#7a4b14" stroke-width="3"></path><path d="M60 80L36 210H146L120 80zM240 80L214 210H324L300 80z" fill="url(#lc)"></path><path d="M60 74h60v7H60zM240 74h60v7h-60z" fill="#fff"></path><path d="M32 206h296v14H32z" fill="#6e4413"></path><ellipse cx="190" cy="213" rx="88" ry="6" fill="#1c0f02" opacity=".75"></ellipse><path d="M46 130h48v90H46z" fill="#a51f17"></path><path d="M46 148h48M46 166h48M46 184h48M64 139h12M64 157h12M64 175h12" stroke="#fff" stroke-width="2"></path>
+<path d="M124 192h26v20h-26z" fill="#0a0d12"></path><path d="M230 192h26v20h-26z" fill="#0a0d12"></path><path d="M136 146l18-38h72l18 38z" fill="#123c74"></path><path d="M146 144l14-29h60l14 29z" fill="url(#gw)"></path><path d="M172 115h16l-14 29h-16z" fill="#fff" opacity=".7"></path><path d="M116 152q2-8 16-8h116q14 0 16 8v44H116z" fill="url(#pnt)"></path><path d="M122 149h136" stroke="#d8efff" stroke-width="2"></path><path d="M160 164h60v16h-60z" fill="#0c1522"></path><path d="M160 169h60M160 175h60" stroke="#8b9bb0" stroke-width="1.5"></path><path d="M112 186h156v10H112z" fill="url(#chm)"></path><path d="M122 162h28v14h-22zM238 162h28l-6 14h-22z" fill="#fffbe0" stroke="#0c1522" stroke-width="2"></path><path d="M112 128h24v12h-20zM244 128h24l-4 12h-20z" fill="url(#pnt)"></path><circle cx="136" cy="169" r="34" fill="url(#hl)"></circle><circle cx="252" cy="169" r="34" fill="url(#hl)"></circle>
+<g class="mv door"><path d="M32 50h296v170H32z" fill="url(#dr)"></path><path d="M40 56h66v22h-66z" fill="url(#gw)" stroke="#5a6672" stroke-width="2"></path><path d="M112 56h66v22h-66z" fill="url(#gw)" stroke="#5a6672" stroke-width="2"></path><path d="M184 56h66v22h-66z" fill="url(#gw)" stroke="#5a6672" stroke-width="2"></path><path d="M256 56h66v22h-66z" fill="url(#gw)" stroke="#5a6672" stroke-width="2"></path><path d="M40 90h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M112 90h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M184 90h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M256 90h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M40 124h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M112 124h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M184 124h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M256 124h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M40 158h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M112 158h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M184 158h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M256 158h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M40 192h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M112 192h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M184 192h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M256 192h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M32 84.500h296M32 118.500h296M32 152.500h296M32 186.500h296" stroke="#808c99" stroke-width="1.500"></path><path d="M164 203h32v7h-32z" fill="#2b333d"></path></g></g>
+<path d="M32 220V50h296v170" fill="none" stroke="#f0f3f6" stroke-width="5"></path>
+</svg>
+<span style="display: flex; justify-content: space-between; gap: 12px; padding-top: 10px"><span style="font-weight: 600">Auto repair</span><span style="color: #7fd8ff" data-off="Open the bay" data-on="Close the bay">Open the bay</span></span>
+</button>
+
+</div>
+</section>
+
+<section id="pricing" style="background: #0d1833">
+<div style="max-width: 1120px; margin: 0 auto; padding: 56px 20px">
+<h2 style="margin: 0 0 20px; font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 42px; line-height: 1">What it costs</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); column-gap: 48px">
+<div style="display: flex; justify-content: space-between; gap: 20px; padding: 18px 0; border-top: 1px solid #2b4377"><div><h3 style="margin: 0; font-weight: 600; font-size: 19px">Rent your site</h3><div style="color: #c6d1e8">One page, hosting and edits. Nothing down, 12-month commitment.</div></div><div style="color: #e9bd55; font-weight: 600; font-size: 19px; white-space: nowrap">$99 a month</div></div>
+<div style="display: flex; justify-content: space-between; gap: 20px; padding: 18px 0; border-top: 1px solid #2b4377"><div><h3 style="margin: 0; font-weight: 600; font-size: 19px">Buy your site</h3><div style="color: #c6d1e8">One time. Yours from day one.</div></div><div style="color: #e9bd55; font-weight: 600; font-size: 19px; white-space: nowrap">From $600</div></div>
+<div style="display: flex; justify-content: space-between; gap: 20px; padding: 18px 0; border-top: 1px solid #2b4377"><div><h3 style="margin: 0; font-weight: 600; font-size: 19px">Care plan</h3><div style="color: #c6d1e8">For sites you buy: hosting, small edits, monthly report.</div></div><div style="color: #e9bd55; font-weight: 600; font-size: 19px; white-space: nowrap">$75 a month</div></div>
+<div style="display: flex; justify-content: space-between; gap: 20px; padding: 18px 0; border-top: 1px solid #2b4377"><div><h3 style="margin: 0; font-weight: 600; font-size: 19px">Google reviews</h3><div style="color: #c6d1e8">We answer every new one.</div></div><div style="color: #e9bd55; font-weight: 600; font-size: 19px; white-space: nowrap">From $49 a month</div></div>
+</div>
+<a href="/web-studio.html#packages" style="display: inline-block; margin-top: 12px; padding: 12px 0; font-weight: 600">See every package</a>
+</div>
+</section>
+
+</main>
+
+<footer style="border-top: 1px solid #2b4377">
+<div style="max-width: 1120px; margin: 0 auto; padding: 40px 20px 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px">
+<div><div lang="zh-Hant" style="font-size: 34px; line-height: 1.2; color: #e9bd55">永不放棄</div><div style="color: #c6d1e8">Never give up</div></div>
+<a href="mailto:architect@tkempire.io" style="padding: 10px 0">architect@tkempire.io</a>
+</div>
+</footer>
+</div>
+<script src="/assets/js/studio-home.js?v=1" defer></script>
+</body>
+</html>
