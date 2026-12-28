@@ -1,5 +1,5 @@
 'use strict';
-// Homepage preview (/home/studio.html): tap-to-play sample tiles, and the crest lit in real time with WebGL.
+// Homepage (/home/index.html): tap-to-play sample tiles, and the crest lit in real time with WebGL.
 // Without WebGL or with an error, the plain crest image and a still grid stay in place.
 (() => {
   for (const tile of document.querySelectorAll('[data-tile]')) tile.addEventListener('click', () => {

@@ -17,8 +17,8 @@ test('the ebook PDF and its cover images ship with the site', () => {
   }
 });
 
-test('homepage has the ebook band after the markets and a dismissible corner book', () => {
-  const home = read('home/index.html');
+test('markets page has the ebook band after the markets and a dismissible corner book', () => {
+  const home = read('markets.html');
   const iPulse = home.indexOf('id="pulse"'), iBook = home.indexOf('id="ebook"'), iDoors = home.indexOf('id="doors"');
   assert.ok(iPulse > 0 && iPulse < iBook && iBook < iDoors, 'markets, then ebook band, then doors');
   const links = [...home.matchAll(/href="([^"]+)"[^>]*>/g)].filter((m) => m[1] === PDF);
@@ -34,7 +34,7 @@ test('homepage has the ebook band after the markets and a dismissible corner boo
 });
 
 test('the jig is CSS transform only and is off under reduced motion', () => {
-  const home = read('home/index.html');
+  const home = read('markets.html');
   const kf = home.match(/@keyframes jig\{([^}]*\}){6}/);
   assert.ok(kf, 'jig keyframes present');
   assert.doesNotMatch(kf[0], /box-shadow|filter|width|height|top|left|margin/, 'only transform changes');

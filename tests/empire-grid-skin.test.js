@@ -5,7 +5,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
-const pages=[...fs.readdirSync(root).filter(f=>f.endsWith('.html')),'experience/index.html'];
+// markets.html (the former homepage) has the grid look in its own styles, so it takes the script but not the skin stylesheet.
+const pages=[...fs.readdirSync(root).filter(f=>f.endsWith('.html')&&f!=='markets.html'),'experience/index.html'];
 
 test('every page loads the grid skin, stylesheet last in head',()=>{
   for(const f of pages){
@@ -14,6 +15,12 @@ test('every page loads the grid skin, stylesheet last in head',()=>{
     const links=[...head.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m=>m[1]);
     assert.ok(links.length&&/empire-grid\.css/.test(links.at(-1)),f+' skin stylesheet must be the last stylesheet');
   }
+});
+
+test('markets page draws the shared grid itself',()=>{
+  const h=read('markets.html');
+  assert.match(h,/<html[^>]*data-eg="bg"/);
+  assert.match(h,/<script src="\/assets\/js\/empire-grid\.js\?v=\d+" defer><\/script>\s*<\/body>/);
 });
 
 test('skin is presentational only: no fetch, storage or text rewriting',()=>{

@@ -16,7 +16,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright-core'),{execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
-const PUBLIC_PAGES=['/home/index.html','/experience/index.html','/genesis-signals.html','/results.html','/dashboard.html','/testnet.html','/portfolio.html','/app.html','/eai-live.html','/radar.html','/kalshi-predictions.html','/smart-money-signals.html','/smart-money.html','/smart-money-flow.html','/wallet-watch.html','/smart-money-market.html','/research.html','/learn.html','/recovery.html','/about.html','/community.html','/join.html'];
+const PUBLIC_PAGES=['/home/index.html','/markets.html','/experience/index.html','/genesis-signals.html','/results.html','/dashboard.html','/testnet.html','/portfolio.html','/app.html','/eai-live.html','/radar.html','/kalshi-predictions.html','/smart-money-signals.html','/smart-money.html','/smart-money-flow.html','/wallet-watch.html','/smart-money-market.html','/research.html','/learn.html','/recovery.html','/about.html','/community.html','/join.html'];
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
 const env=process.env,sleep=ms=>new Promise(r=>setTimeout(r,ms));
 

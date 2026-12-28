@@ -5,12 +5,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const page = read('home/studio.html');
+const page = read('home/index.html');
 
-test('preview homepage stays out of search and the live homepage is untouched', () => {
-  assert.match(page, /<meta name="robots" content="noindex, nofollow">/);
-  assert.ok(!read('sitemap.xml').includes('/home/studio.html'));
-  assert.equal(JSON.parse(read('vercel.json')).redirects.find((r) => r.source === '/').destination, '/home/index.html');
+test('homepage is indexable, and the old preview address forwards to it', () => {
+  assert.doesNotMatch(page, /noindex/);
+  assert.match(page, /<link rel="canonical" href="https:\/\/tkempire\.io\/">/);
+  const { redirects } = JSON.parse(read('vercel.json'));
+  assert.equal(redirects.find((r) => r.source === '/').destination, '/home/index.html');
+  assert.equal(redirects.find((r) => r.source === '/home/studio.html').destination, '/home/index.html');
 });
 
 test('every local link and asset exists, and samples are not linked', () => {
