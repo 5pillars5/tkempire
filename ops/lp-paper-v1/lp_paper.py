@@ -185,12 +185,11 @@ class Chain:
     def _snapshot_at(self, lag):
         f = self.pool.functions
         # Read everything at one block so the stored counter and the emission fields agree.
-        try:
-            head = self.w3.eth.block_number
-            blk = self.w3.eth.get_block(max(head - lag, 0))
-            at, block_ts = blk["number"], blk["timestamp"]
-        except Exception:
-            at, block_ts = "latest", None
+        # A failed lookup raises, so snapshot() retries further back instead of
+        # falling back to an unpinned read.
+        head = self.w3.eth.block_number
+        blk = self.w3.eth.get_block(max(head - lag, 0))
+        at, block_ts = blk["number"], blk["timestamp"]
 
         def read(name):
             return getattr(f, name)().call(block_identifier=at)
