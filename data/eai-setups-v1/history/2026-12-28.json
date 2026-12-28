@@ -2224,6 +2224,28 @@
       "lag_ms": 29942
     },
     {
+      "id": "ADA|1h|1798434000000|setup",
+      "type": "setup",
+      "at": 1798437600000,
+      "pair": "ADA",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "support bounce",
+      "level": 0.12251,
+      "touches": 2,
+      "entry": 0.12373,
+      "stop": 0.12188,
+      "targets": [
+        0.12558,
+        0.127431,
+        0.129281
+      ],
+      "at_iso": "2026-12-28T06:00:00.000Z",
+      "observed_at": "2026-12-28T12:04:15.998Z",
+      "lag_ms": 21855998
+    },
+    {
       "id": "BNB|1h|1798434000000|setup",
       "type": "setup",
       "at": 1798437600000,
@@ -2530,6 +2552,22 @@
       "at_iso": "2026-12-28T08:00:00.000Z",
       "observed_at": "2026-12-28T08:01:11.001Z",
       "lag_ms": 71001
+    },
+    {
+      "id": "ADA|1h|1798434000000|stop",
+      "type": "stop",
+      "at": 1798444800000,
+      "pair": "ADA",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 0.12373,
+      "price": 0.12188,
+      "after_tp": 0,
+      "pnl_r": -1.0602,
+      "result": "STOPPED",
+      "at_iso": "2026-12-28T08:00:00.000Z",
+      "observed_at": "2026-12-28T12:04:15.998Z",
+      "lag_ms": 14655998
     },
     {
       "id": "ADA|1h|1798437600000|tp1",
@@ -3936,7 +3974,65 @@
       "at_iso": "2026-12-28T11:00:00.000Z",
       "observed_at": "2026-12-28T11:00:08.015Z",
       "lag_ms": 8015
+    },
+    {
+      "id": "APT|4h|1798416000000|tp1",
+      "type": "tp",
+      "n": 1,
+      "at": 1798459200000,
+      "pair": "APT",
+      "tf": "4h",
+      "side": "SELL",
+      "entry": 0.3337,
+      "price": 0.321371,
+      "at_iso": "2026-12-28T12:00:00.000Z",
+      "observed_at": "2026-12-28T12:04:15.998Z",
+      "lag_ms": 255998
+    },
+    {
+      "id": "TIA|4h|1798444800000|setup",
+      "type": "setup",
+      "at": 1798459200000,
+      "pair": "TIA",
+      "tf": "4h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "breakdown",
+      "level": 0.23085,
+      "touches": 4,
+      "entry": 0.23028,
+      "stop": 0.233241,
+      "targets": [
+        0.227319,
+        0.224357,
+        0.221396
+      ],
+      "at_iso": "2026-12-28T12:00:00.000Z",
+      "observed_at": "2026-12-28T12:04:15.998Z",
+      "lag_ms": 255998
+    },
+    {
+      "id": "XRP|4h|1798444800000|setup",
+      "type": "setup",
+      "at": 1798459200000,
+      "pair": "XRP",
+      "tf": "4h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "breakdown",
+      "level": 0.778935,
+      "touches": 2,
+      "entry": 0.76483,
+      "stop": 0.784216,
+      "targets": [
+        0.745444,
+        0.726057,
+        0.706671
+      ],
+      "at_iso": "2026-12-28T12:00:00.000Z",
+      "observed_at": "2026-12-28T12:04:15.998Z",
+      "lag_ms": 255998
     }
   ],
-  "updated_at": "2026-12-28T11:05:58.687Z"
+  "updated_at": "2026-12-28T12:04:15.998Z"
 }
