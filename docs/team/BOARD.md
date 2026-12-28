@@ -3,6 +3,11 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-28 — Claude (LP paper tracker: "block not found" failures)
+**PR for Colby to merge.** Paper only; read-only RPC.
+- The GitHub `track` job failed Dec 27 15:42 and 20:07 UTC with `block not found` from the public Base RPC, and the server cron saved 67 ticks in ~19 h instead of ~116. Cause: #164 pins all reads to the block "latest" returned, and the load-balanced RPC can send the next call to a node a block behind.
+- Fix: read 3 blocks behind the head, and retry once 15 blocks back. Test added.
+
 ## 2026-12-27 — Claude (Web Studio logo and brand package)
 Site copy only; no scripts, services or keys touched.
 - `web-studio.html`: new `#brand` section after Our work, with three one-time packages: Logo Starter $299, Brand Kit $599, Full Identity $999. It promises a human-finished logo, a trademark check and the artwork's copyright once paid, and says printing and trademark filing aren't included.

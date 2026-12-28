@@ -147,6 +147,10 @@ def gauge_status(g):
             f"staked {g['sliq'] / g['liq'] * 100 if g.get('liq') else 0:.0f}% of active liquidity")
 
 
+# Blocks to stay behind the RPC's head, first try then retry (Base makes a block every ~2 s).
+PIN_LAGS = (3, 15)
+
+
 # ---------------- chain access ----------------
 class Chain:
     def __init__(self, cfg):
@@ -166,13 +170,26 @@ class Chain:
         return out
 
     def snapshot(self):
+        """Read the pool at one block. The public RPC is load-balanced: a node can be a
+        block or two behind the one that answered "latest" ("block not found"), so read
+        a few blocks back and retry once further back if that still misses."""
+        last_err = None
+        for lag in PIN_LAGS:
+            try:
+                return self._snapshot_at(lag)
+            except Exception as e:
+                last_err = e
+                time.sleep(2)
+        raise last_err
+
+    def _snapshot_at(self, lag):
         f = self.pool.functions
         # Read everything at one block so the stored counter and the emission fields agree.
-        try:
-            blk = self.w3.eth.get_block("latest")
-            at, block_ts = blk["number"], blk["timestamp"]
-        except Exception:
-            at, block_ts = "latest", None
+        # A failed lookup raises, so snapshot() retries further back instead of
+        # falling back to an unpinned read.
+        head = self.w3.eth.block_number
+        blk = self.w3.eth.get_block(max(head - lag, 0))
+        at, block_ts = blk["number"], blk["timestamp"]
 
         def read(name):
             return getattr(f, name)().call(block_identifier=at)
