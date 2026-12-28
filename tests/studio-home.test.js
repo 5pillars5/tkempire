@@ -1,0 +1,42 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const page = read('home/studio.html');
+
+test('preview homepage stays out of search and the live homepage is untouched', () => {
+  assert.match(page, /<meta name="robots" content="noindex, nofollow">/);
+  assert.ok(!read('sitemap.xml').includes('/home/studio.html'));
+  assert.equal(JSON.parse(read('vercel.json')).redirects.find((r) => r.source === '/').destination, '/home/index.html');
+});
+
+test('every local link and asset exists, and samples are not linked', () => {
+  const refs = [...page.matchAll(/(?:href|src)="(\/[^"#?]+)|url\((\/[^)]+)\)/g)].map((m) => m[1] || m[2]);
+  assert.ok(refs.length > 12);
+  for (const r of refs) assert.ok(fs.existsSync(path.join(root, r)), 'missing ' + r);
+  assert.ok(!page.includes('/samples/'));
+  assert.match(page, /href="\/web-studio\.html#start"[^>]*>Get a free sample</);
+});
+
+test('prices match the Web Studio page', () => {
+  const studio = read('web-studio.html');
+  for (const p of ['$99', '$600', '$75', '$49']) { assert.ok(page.includes(p), p); assert.ok(studio.includes(p), 'web-studio ' + p); }
+  assert.match(page, /12-month commitment/);
+});
+
+test('four sample tiles, labelled as made up, with no performance claims', () => {
+  assert.equal([...page.matchAll(/data-tile="/g)].length, 4);
+  assert.match(page, /Samples we made up/);
+  assert.doesNotMatch(page, /win rate|guaranteed|\{\{/i);
+});
+
+test('motion respects reduced-motion and the crest has a plain fallback', () => {
+  assert.match(page, /prefers-reduced-motion: reduce/);
+  assert.match(page, /<img src="\/assets\/img\/tk-empire-crest-cutout\.webp" alt="TK Empire crest/);
+  const js = read('assets/js/studio-home.js');
+  assert.match(js, /prefers-reduced-motion: reduce/);
+  assert.match(js, /webglcontextlost/);
+});
