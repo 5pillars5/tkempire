@@ -136,6 +136,28 @@ class LPPaperTest(unittest.TestCase):
         self.assertEqual(runs, 1)
         self.assertAlmostEqual(gap, (17 * 24 * 60 - 10) / 60)  # Dec 1 -> Dec 17 23:50
 
+    def test_snapshot_reads_behind_head_and_retries_further_back(self):
+        calls = []
+
+        class FakeChain(lp.Chain):
+            def __init__(self):
+                pass
+
+            def _snapshot_at(self, lag):
+                calls.append(lag)
+                if len(calls) == 1:
+                    raise RuntimeError("block not found")
+                return {"lag": lag}
+
+        orig_sleep = lp.time.sleep
+        lp.time.sleep = lambda s: None
+        try:
+            self.assertEqual(FakeChain().snapshot(), {"lag": lp.PIN_LAGS[1]})
+        finally:
+            lp.time.sleep = orig_sleep
+        self.assertEqual(calls, list(lp.PIN_LAGS))
+        self.assertGreater(lp.PIN_LAGS[0], 0)
+
     def test_paper_only_no_signing_code(self):
         with open(lp.__file__) as fh:
             src = fh.read()
