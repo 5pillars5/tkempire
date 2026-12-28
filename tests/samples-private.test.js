@@ -10,7 +10,7 @@ const samples = fs.existsSync(dir) ? fs.readdirSync(dir).filter((d) => fs.exists
 test('every prospect sample is private: noindex, marked as a sample, not in sitemap or menus', () => {
   assert.ok(samples.length > 0, 'at least one sample');
   const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
-  const menus = ['assets/js/site-tabs.js', 'home/index.html', 'experience/index.html', 'web-studio.html', 'services.html'].map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
+  const menus = ['assets/js/site-tabs.js', 'home/index.html', 'markets.html', 'experience/index.html', 'web-studio.html', 'services.html'].map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
   for (const s of samples) {
     const html = fs.readFileSync(path.join(dir, s, 'index.html'), 'utf8');
     assert.match(html, /<meta name="robots" content="noindex, nofollow">/, s + ' must be noindex');

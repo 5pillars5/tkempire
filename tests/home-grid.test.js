@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 
-// The Tron homepage (/home/) hides every page behind one MENU. Keep it complete.
+// The homepage (/home/) links every page from its More menu. Keep it complete.
 test('home menu links every page in the shared site map',()=>{
   const js=read('assets/js/site-tabs.js'),home=read('home/index.html');
   const routes=[...js.matchAll(/\['[^']+','(\/[a-z0-9-]+\.html)','(?:genesis|live|smart|learn|connect)'\]/g)].map(m=>m[1]);
@@ -14,7 +14,7 @@ test('home menu links every page in the shared site map',()=>{
 });
 
 test('every link on the home page points at a file that exists',()=>{
-  const home=read('home/index.html');
+  const home=read('home/index.html')+read('markets.html');
   for(const [,href] of home.matchAll(/href="(\/[a-z0-9\/-]+\.html)"/g))
     assert.ok(fs.existsSync(path.join(__dirname,'..',href)),'missing '+href);
 });
@@ -29,7 +29,7 @@ test('home page carries no paper-trade scoreboard or Genesis menu clutter',()=>{
   assert.doesNotMatch(home,/win rate|guaranteed/i);
 });
 
-test('root redirects to the Tron homepage',()=>{
+test('root redirects to the homepage',()=>{
   const v=JSON.parse(read('vercel.json'));
   assert.equal(v.redirects.find(r=>r.source==='/').destination,'/home/index.html');
 });

@@ -3,6 +3,12 @@
 Newest entries go at the top. Each entry: date, author, what changed, questions, and who's next.
 Keep entries short and link PRs. Colby has the final say on anything that touches execution.
 
+## 2026-12-27 — Claude (Studio design becomes the homepage; markets get their own page)
+**PR for Colby to merge; merging changes the live homepage.** Site pages and tests only; no engine, feed logic, keys or services.
+- `/home/index.html` is now the Studio design (was `/home/studio.html`, which forwards to it). `/` still answers 307 to `/home/index.html`.
+- The former homepage's live prices, ebook and doors moved to `/markets.html` with the price-feed script unchanged. Its sectors and studio bands were dropped; `services.html` and `web-studio.html` cover them.
+- Tests followed the move, and the strict live audit now expects the Studio page at `/`. Rollback: revert this PR.
+
 ## 2026-12-27 — Claude (new homepage design, preview page only)
 **PR for Colby.** Site page only; no engine, data feeds, keys or live homepage changes.
 - New `/home/studio.html` (noindex): Colby's crest lit in real time (WebGL, with a plain-image fallback), four tap-to-play trade samples, and prices copied from `web-studio.html`. Script: `assets/js/studio-home.js`. Tests: `tests/studio-home.test.js`.

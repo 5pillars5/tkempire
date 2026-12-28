@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" data-eg="bg" data-eg-horizon="0.58" data-eg-horizon-phone="0.8">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Markets | TK Empire</title>
+<meta name="description" content="Live crypto prices from TK Empire, with links to charts, wallets and research, and a free ebook.">
+<meta name="theme-color" content="#03060b">
+<link rel="canonical" href="https://tkempire.io/markets.html">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<meta property="og:title" content="Live Markets | TK Empire">
+<meta property="og:image" content="https://tkempire.io/assets/img/og-tkempire.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#03060b;--ink:#e9f6ff;--dim:#8fa6ba;--cy:#18e6ff;--gold:#f2c879;--up:#3dffa8;--dn:#ff4d7a;--line:#18e6ff33}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;background:transparent;font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+.w{width:min(1180px,calc(100% - 32px));margin:auto}
+.orb{font-family:Orbitron,Manrope,sans-serif}
+a:focus-visible,button:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:fixed;top:0;left:0;right:0;z-index:30;backdrop-filter:blur(10px);background:linear-gradient(#03060bcc,#03060b55);border-bottom:1px solid var(--line)}
+header .w{display:flex;align-items:center;gap:14px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:14px;margin-right:auto}
+.brand img{width:36px;height:36px;border-radius:8px;border:1px solid var(--cy);box-shadow:0 0 14px #18e6ff66}
+.navlink{color:var(--dim);font-weight:600;font-size:15px;padding:10px 6px}
+.navlink:hover{color:var(--cy)}
+.menu-btn{background:none;border:1px solid var(--cy);color:var(--cy);font:700 13px Orbitron,sans-serif;letter-spacing:.12em;padding:10px 14px;border-radius:6px;cursor:pointer;min-height:44px;box-shadow:inset 0 0 12px #18e6ff33,0 0 12px #18e6ff33}
+.menu-btn:hover{background:#18e6ff18}
+@media(max-width:600px){.navlink{display:none}.brand span{display:none}header{backdrop-filter:none;background:#03060bf0}}
+</style>
+<header>
+  <div class="w">
+    <a class="brand orb" href="/"><img src="/assets/img/tk-empire-crest-64.jpg" alt=""><span>TK EMPIRE</span></a>
+    <a class="navlink" href="/services.html">Services</a>
+    <a class="navlink" href="/eai-live.html">Live Deck</a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">MENU</button>
+  </div>
+</header>
+
+<style>
+#menu{position:fixed;inset:0;z-index:40;background:#03060bf2;display:none;overflow:auto;padding:90px 0 40px}
+#menu.open{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:scale(1.02)}}
+#menu .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
+#menu h2{font:800 13px Orbitron,sans-serif;letter-spacing:.16em;color:var(--gold);margin:0 0 8px}
+#menu a{display:block;padding:11px 0;border-bottom:1px solid #18e6ff22;font-size:17px;font-weight:600}
+#menu a:hover{color:var(--cy);padding-left:6px;transition:.15s}
+#menuClose{position:fixed;top:12px;right:16px}
+</style>
+<nav id="menu" aria-label="All pages">
+  <button class="menu-btn" id="menuClose">CLOSE</button>
+  <div class="w grid">
+    <div><h2>SERVICES</h2><a href="/services.html">All services</a><a href="/web-studio.html">Web Studio</a></div>
+    <div><h2>LIVE</h2><a href="/markets.html">Live markets</a><a href="/eai-live.html">EAI Live Deck</a><a href="/radar.html">Empire Radar</a></div>
+    <div><h2>WALLETS &amp; HEAT</h2><a href="/smart-money.html">Wallet positions</a><a href="/wallet-watch.html">Wallet watch</a><a href="/smart-money-flow.html">Flow map</a></div>
+    <div><h2>EMPIRE</h2><a href="/about.html">About</a></div>
+  </div>
+</nav>
+
+<style>
+.hero{display:grid;align-content:center;padding:120px 0 10px;position:relative}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid #f2c87966;color:var(--gold);padding:6px 12px;border-radius:99px;font-size:13px;font-weight:700;background:#0a0a0699}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up);animation:beat 1.4s infinite}
+@keyframes beat{50%{opacity:.25;transform:scale(.7)}}
+h1{font:900 clamp(40px,12vw,112px)/.92 Orbitron,sans-serif;margin:22px 0 18px;letter-spacing:.02em;color:#effcff;text-shadow:0 0 8px #18e6ff,0 0 32px #18e6ff99,0 0 80px #18e6ff44}
+h1 .g{display:block;color:var(--gold);text-shadow:0 0 8px #f2c879,0 0 40px #f2c87988}
+h1 .ch{display:inline-block}
+@media (prefers-reduced-motion:no-preference){h1 .ch{opacity:0;animation:boot .35s forwards}}
+@keyframes boot{0%{opacity:0;filter:blur(3px);transform:translateY(-6px)}60%{opacity:1;filter:blur(0)}70%{opacity:.5}100%{opacity:1;transform:none}}
+.tag{font-size:clamp(17px,2.2vw,21px);color:#cfe3f2;max-width:34ch;margin:0}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 22px;border-radius:6px;font:800 14px Orbitron,sans-serif;letter-spacing:.1em;border:1px solid var(--cy);color:var(--cy);overflow:hidden;transition:.2s}
+.btn:hover{box-shadow:0 0 24px #18e6ff88;color:#fff}
+.btn.solid{background:var(--cy);color:#001318;box-shadow:0 0 26px #18e6ff99}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff66 50%,transparent 70%);transform:translateX(-120%);animation:sweep 3.6s infinite}
+@keyframes sweep{60%,100%{transform:translateX(120%)}}
+.scroll-cue{position:absolute;bottom:22px;left:50%;translate:-50%;width:2px;height:48px;background:linear-gradient(var(--cy),transparent);animation:drip 1.8s infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+</style>
+<main>
+<section class="hero">
+  <div class="w">
+    <div class="chip"><i></i><span id="mode">Family-run · Rockford, IL</span></div>
+    <h1 id="title" aria-label="Live markets">LIVE<span class="g">MARKETS</span></h1>
+    <p class="tag">Crypto prices as they move, and a free read while you watch.</p>
+  </div>
+</section>
+
+<style>
+.band{padding:70px 0}
+.band h2{font:800 clamp(26px,4vw,40px)/1.1 Orbitron,sans-serif;margin:0 0 6px;letter-spacing:.02em}
+.sub{color:var(--dim);margin:0 0 26px;font-size:15px}
+.tape{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.tape{grid-template-columns:1fr}}
+.tk{position:relative;padding:18px 18px 12px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(160deg,#07131dcc,#03060bcc);overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.tk.up{border-color:#3dffa8aa;box-shadow:0 0 28px #3dffa833}
+.tk.dn{border-color:#ff4d7aaa;box-shadow:0 0 28px #ff4d7a33}
+.tk .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:nowrap;white-space:nowrap} /* status changes never wrap the row */
+.tk b{font:800 15px Orbitron,sans-serif;letter-spacing:.14em;color:var(--cy)}
+.tk .ch{font-weight:800;font-size:14px}
+.px{font:800 clamp(30px,4.4vw,42px)/1.15 Orbitron,sans-serif;margin:6px 0 4px;transition:color .4s}
+.tk.day-up .px{color:var(--up)}.tk.day-dn .px{color:var(--dn)} /* colour = change since yesterday, not the last tick */
+.tk canvas{display:block;width:100%;height:86px}
+.tk .srcTag{font-size:12px;font-weight:700;color:var(--dim);letter-spacing:.04em}
+.tk[data-src=ws] .srcTag{color:var(--up)}
+.tk[data-src=stale]{opacity:.55;border-style:dashed}
+.tk[data-src=stale] .srcTag{color:var(--dn)}
+.marquee{margin-top:16px;border-block:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:11px 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.marquee div{display:inline-block;animation:run 40s linear infinite;font-weight:700;font-size:14px;min-height:1.55em;vertical-align:top} /* one line reserved before prices arrive */
+.marquee span{margin-right:34px}.marquee em{font-style:normal;color:var(--cy);margin-right:6px}
+@keyframes run{to{transform:translateX(-50%)}}
+.src{font-size:13px;color:var(--dim);margin-top:10px;min-height:3.2em} /* room for the longest status, so updates never push the page */
+.up-t{color:var(--up)}.dn-t{color:var(--dn)}
+</style>
+<section class="band" id="pulse">
+  <div class="w">
+    <h2>The market, breathing.</h2>
+    <p class="sub">Every tick lights up the grid behind you.</p>
+    <div class="tape" id="tape"></div>
+    <div class="marquee" aria-hidden="true"><div id="marq"></div></div>
+    <p class="src" id="src">Connecting to the live feed…</p>
+  </div>
+</section>
+
+<style>
+/* Free ebook: CSS-only motion (transform and opacity), off under reduced motion */
+.book{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:26px;border:1px solid #f2c87988;border-radius:12px;background:linear-gradient(160deg,#141106d9,#03060be6)}
+.book .cover{display:block;width:clamp(120px,22vw,190px);aspect-ratio:480/621;border-radius:4px;overflow:hidden;box-shadow:0 14px 40px #000c,0 0 0 1px #f2c87955,0 0 26px #f2c87933;transform-origin:50% 90%}
+.book picture,.bookpop picture{display:block;height:100%}
+.book img,.bookpop img{display:block;width:100%;height:100%;object-fit:cover}
+.book small{display:inline-block;font:800 11px Orbitron,sans-serif;letter-spacing:.18em;color:var(--gold);margin-bottom:8px}
+.book h2{margin:0 0 8px}
+.book p{margin:0 0 20px;color:#cfe3f2;max-width:46ch}
+.book .cta{margin:0}
+@media(max-width:600px){.book{grid-template-columns:1fr;justify-items:center;text-align:center;padding:24px 18px}.book .cta{justify-content:center}}
+@keyframes jig{0%,84%,100%{transform:none}86%{transform:translateY(-6px) rotate(-6deg)}88%{transform:translateY(-6px) rotate(5deg)}90%{transform:translateY(-3px) rotate(-4deg)}92%{transform:rotate(2deg)}94%{transform:none}}
+@media (prefers-reduced-motion:no-preference){.book .cover{animation:jig 6s ease-in-out 1s infinite}.book:hover .cover{animation:none;transform:translateY(-4px) rotate(-2deg);transition:transform .2s}}
+</style>
+<section class="band" id="ebook">
+  <div class="w">
+    <div class="book">
+      <a class="cover" href="/ebook/the-dip-before-the-rise.pdf" target="_blank" rel="noopener" aria-label="Read The Dip Before the Rise (PDF, opens in a new tab)"><picture><source srcset="/assets/img/ebook-dip-cover-480.webp" type="image/webp"><img src="/assets/img/ebook-dip-cover-480.jpg" width="480" height="621" alt="Cover of The Dip Before the Rise" loading="lazy" decoding="async"></picture></a>
+      <div>
+        <small>FREE EBOOK</small>
+        <h2>The Dip Before the Rise</h2>
+        <p>Every great company hit the dip. Six stages of struggle, and how they climbed out. A 25-minute read.</p>
+        <div class="cta"><a class="btn solid" href="/ebook/the-dip-before-the-rise.pdf" target="_blank" rel="noopener">READ IT FREE</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<style>
+.doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.doors{grid-template-columns:1fr}}
+.door{position:relative;display:block;padding:22px 18px 20px;min-height:170px;border:1px solid var(--line);border-radius:10px;background:#03060bcc;overflow:hidden;transform-style:preserve-3d;transition:transform .15s,border-color .2s,box-shadow .2s}
+.door:hover{border-color:var(--cy);box-shadow:0 0 30px #18e6ff44}
+.door svg{width:38px;height:38px;stroke:var(--cy);fill:none;stroke-width:1.6;filter:drop-shadow(0 0 6px #18e6ff)}
+.door b{display:block;font:800 18px Orbitron,sans-serif;margin:16px 0 4px;letter-spacing:.04em}
+.door span{color:var(--dim);font-size:14px}
+.door::before{content:"";position:absolute;left:0;top:0;height:2px;width:100%;background:linear-gradient(90deg,transparent,var(--cy),transparent);transform:translateX(-100%);transition:.6s}
+.door:hover::before{transform:translateX(100%)}
+</style>
+<section class="band">
+  <div class="w">
+    <h2>Choose your grid.</h2>
+    <p class="sub">Four ways in.</p>
+    <div class="doors" id="doors"></div>
+  </div>
+</section>
+</main>
+
+<style>
+footer{padding:40px 0 50px;border-top:1px solid var(--line);background:#03060bdd;font-size:13px;color:var(--dim)}
+footer .w{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+footer b{color:var(--gold);font-family:Orbitron,sans-serif;letter-spacing:.12em}
+footer p{margin:0;max-width:62ch}
+</style>
+<footer>
+  <div class="w">
+    <div><b>永不放棄</b><p>Market data and research are educational, not financial advice. Trading carries substantial risk; past results don't guarantee future results.</p></div>
+    <div>© <span id="yr">2026</span> TK Empire · <a href="mailto:signals@tkempire.io">signals@tkempire.io</a></div>
+  </div>
+</footer>
+
+<style>
+/* small book in the corner: slides in, does a little jig every few seconds, hides near the ebook band and footer */
+.bookpop{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:25;display:block;width:64px;aspect-ratio:480/621;border-radius:3px;box-shadow:0 10px 28px #000d,0 0 0 1px #f2c87977,0 0 18px #f2c87944;transform-origin:50% 100%;opacity:0;transform:translateY(24px);visibility:hidden;transition:opacity .35s,transform .35s,visibility 0s .35s;pointer-events:none}
+.bookpop.on{opacity:1;transform:none;visibility:visible;transition:opacity .35s,transform .35s,visibility 0s;pointer-events:auto} /* hidden also takes it out of the tab order */
+.bookpop span{position:absolute;left:50%;top:-11px;translate:-50%;white-space:nowrap;font:800 8px Orbitron,sans-serif;letter-spacing:.08em;color:#1a1206;background:var(--gold);padding:3px 6px;border-radius:99px;box-shadow:0 0 10px #f2c87988}
+.bookpop img{border-radius:3px}
+.bookpop-x{position:absolute;bottom:-8px;left:-10px;width:24px;height:24px;border-radius:50%;border:1px solid #f2c87988;background:#03060bf0;color:var(--gold);font:700 14px/1 Manrope,sans-serif;cursor:pointer;padding:0}
+.bookpop-x::before{content:"";position:absolute;inset:-10px}
+@media(min-width:760px){.bookpop{width:78px;right:22px;bottom:22px}}
+@media (prefers-reduced-motion:no-preference){.bookpop.on .jig{animation:jig 6s ease-in-out 2s infinite}}
+.bookpop .jig{display:block;height:100%;transform-origin:50% 100%}
+</style>
+<div class="bookpop" id="bookpop">
+  <a class="jig" href="/ebook/the-dip-before-the-rise.pdf" target="_blank" rel="noopener" aria-label="Free ebook: The Dip Before the Rise (PDF, opens in a new tab)"><span>FREE EBOOK</span><picture><source srcset="/assets/img/ebook-dip-cover-480.webp" type="image/webp"><img src="/assets/img/ebook-dip-cover-480.jpg" width="480" height="621" alt="" decoding="async"></picture></a>
+  <button class="bookpop-x" id="bookpopX" type="button" aria-label="Hide the ebook">×</button>
+</div>
+<script>
+{
+/* show after a beat; hide while the ebook band or footer is on screen, or once dismissed */
+const pop=document.getElementById('bookpop');let dismissed=false;try{dismissed=localStorage.getItem('tk-ebook-pop')==='hidden'}catch{}
+if(dismissed)pop.remove();else{
+  const seen=new Set();let ready=false;
+  const set=()=>pop.classList.toggle('on',ready&&!seen.size);
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));set()},{threshold:.15});
+    ['ebook'].forEach(id=>{const el=document.getElementById(id);if(el)io.observe(el)});const f=document.querySelector('footer');if(f)io.observe(f);}
+  setTimeout(()=>{ready=true;set()},1200);
+  document.getElementById('bookpopX').onclick=()=>{pop.remove();try{localStorage.setItem('tk-ebook-pop','hidden')}catch{}};
+}
+}
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MQ=matchMedia('(prefers-reduced-motion: reduce)');
+let RM=MQ.matches;
+$('yr').textContent=new Date().getFullYear();
+
+/* ---------- title boot (letters are visible by default; CSS animates them only when motion is allowed) ---------- */
+{let i=0;const wrap=el=>{const t=el.textContent;el.textContent='';[...t].forEach(c=>{const s=document.createElement('span');s.className='ch';s.textContent=c;s.style.animationDelay=(0.05+i++*0.035)+'s';el.appendChild(s)})};
+ const h=$('title'),sp=h.querySelector('.g');const first=h.firstChild;const tk=document.createElement('span');tk.style.cssText='display:inline;color:inherit;text-shadow:inherit';tk.textContent=first.textContent;h.replaceChild(tk,first);wrap(tk);wrap(sp);}
+
+/* ---------- menu ---------- */
+const menu=$('menu'),mb=$('menuBtn');
+const setMenu=o=>{menu.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':''};
+mb.onclick=()=>setMenu(true);$('menuClose').onclick=()=>setMenu(false);
+menu.addEventListener('click',e=>{if(e.target.tagName==='A')setMenu(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+
+/* ---------- doors ---------- */
+const DOORS=[
+ ['/eai-live.html','Live Deck','Real-time charts and setups across 15 markets','<path d="M3 17l5-6 4 3 6-8 3 4"/><path d="M3 21h18"/>'],
+ ['/smart-money.html','Wallets','What the wallets worth watching are holding','<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 9h18"/>'],
+ ['/smart-money-flow.html','Smart Money','Follow where the big wallets move','<path d="M4 6h10l-3-3M20 18H10l3 3"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/>'],
+ ['/radar.html','Radar','Sweep the market for what\'s waking up','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/>']];
+$('doors').innerHTML=DOORS.map(d=>`<a class="door" href="${d[0]}"><svg viewBox="0 0 24 24">${d[3]}</svg><b>${d[1]}</b><span>${d[2]}</span></a>`).join('');
+document.querySelectorAll('.door').forEach(el=>{
+  el.addEventListener('pointermove',e=>{if(RM)return;const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`perspective(600px) rotateY(${x*12}deg) rotateX(${-y*12}deg) translateZ(6px)`});
+  el.addEventListener('pointerleave',()=>el.style.transform='');
+});
+
+/* ---------- background: shared grid (/assets/js/empire-grid.js) ---------- */
+const DPR=Math.min(devicePixelRatio||1,1.5);
+const spawn=(x,y,col,n)=>{if(!RM&&window.empireGridSpawn)empireGridSpawn(x,y,col,n)};
+const poke=(x,y,col,n)=>{if(!RM&&window.empireGridPoke)empireGridPoke(x,y,col,n)};
+
+/* ---------- live market ----------
+   Each asset keeps its own source and freshness:
+   - 'ws'   a mid price from the CURRENT socket generation, after that socket has delivered at least one
+            valid asset tick, received within WS_FRESH. Earlier generations never count.
+   - 'poll' a validated /api/eai-market mark price, fresh until its source retrieved_at + POLL_FRESH
+            (client receipt time never renews it), used only while that asset has no qualified stream tick
+   - 'stale' a last value past its source's deadline (shown dimmed, never as live)
+   A socket that is open but silent, or sends only empty or malformed messages, is treated as down. Delayed HTTP responses and obsolete sockets
+   can never overwrite newer state. Only prices received from these two sources are shown. */
+const WS_URL='wss://api.hyperliquid.xyz/ws',WS_FRESH=15000,WS_SILENT=10000,POLL_MS=60000,POLL_FRESH=120000,MAX_BACKOFF=30000;
+const MAIN=['BTC','ETH','SOL'],ALL=['BTC','ETH','SOL','XRP','DOGE','ADA','AVAX','LINK','DOT','BNB','APT','ARB','OP','INJ','TIA'];
+const S={};ALL.forEach(k=>S[k]={px:null,prev:null,src:null,at:0,gen:0,hist:[]}); // at: source time for poll, receipt time for ws
+$('tape').innerHTML=MAIN.map(k=>`<div class="tk" id="tk-${k}" data-src="none"><div class="row"><b>${k}</b><span class="srcTag" id="tag-${k}">Waiting</span><span class="ch" id="ch-${k}">—</span></div><div class="px" id="px-${k}">—</div><canvas id="sp-${k}"></canvas></div>`).join('');
+const fmt=v=>v==null?'—':v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:0}):v>=10?v.toFixed(2):v>=1?v.toFixed(3):v.toFixed(4);
+const pct=(a,b)=>a&&b?((a/b-1)*100):null;
+const pos=v=>{const n=typeof v==='number'?v:(typeof v==='string'&&/^\d+(\.\d+)?$/.test(v)?Number(v):NaN);return Number.isFinite(n)&&n>0&&n<1e9?n:null};
+function spark(k){
+  const c=$('sp-'+k);if(!c)return;const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const x=c.getContext('2d');
+  if(c.width!==Math.round(w*DPR)){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR)}x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,w,h);
+  const d=S[k].hist;if(d.length<2)return;
+  const lo=Math.min(...d),hi=Math.max(...d),rg=hi-lo||1,X=i=>i/(d.length-1)*(w-8)+2,Y=v=>h-6-(v-lo)/rg*(h-14);
+  const up=d[d.length-1]>=d[0],col=up?'61,255,168':'255,77,122';
+  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,`rgba(${col},.35)`);g.addColorStop(1,`rgba(${col},0)`);
+  x.beginPath();d.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
+  x.lineTo(X(d.length-1),h);x.lineTo(X(0),h);x.fillStyle=g;x.fill();
+  x.beginPath();d.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
+  x.strokeStyle=`rgba(${col},.25)`;x.lineWidth=6;x.stroke();x.strokeStyle=`rgb(${col})`;x.lineWidth=2;x.stroke();
+  const lx=X(d.length-1),ly=Y(d[d.length-1]);
+  x.fillStyle='#fff';x.beginPath();x.arc(lx,ly,3,0,7);x.fill();
+}
+const dirty=new Set();setInterval(()=>{dirty.forEach(spark);dirty.clear()},250);addEventListener('resize',()=>MAIN.forEach(k=>dirty.add(k)));
+const flashT={};
+function setPrice(k,px,src,at,g){
+  const s=S[k];const old=s.px;s.px=px;s.src=src;s.at=at;s.gen=g;
+  if(!MAIN.includes(k))return;
+  s.hist.push(px);if(s.hist.length>160)s.hist.shift();dirty.add(k);
+  $('px-'+k).textContent=fmt(px);changeText(k);
+  if(old&&px!==old){const el=$('tk-'+k),dir=px>old?'up':'dn';el.classList.remove('up','dn');el.classList.add(dir);clearTimeout(flashT[k]);flashT[k]=setTimeout(()=>el.classList.remove(dir),700);
+    const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&Math.random()<.6)spawn(r.left+r.width/2,Math.min(r.top,innerHeight*.5),dir,1);}
+}
+function changeText(k){const s=S[k],ch=$('ch-'+k);if(!ch)return;const card=$('tk-'+k),p=pct(s.px,s.prev);if(p==null){ch.textContent='—';ch.className='ch';card.classList.remove('day-up','day-dn');return}ch.textContent=(p>=0?'+':'')+p.toFixed(2)+'%';ch.className='ch '+(p>=0?'up-t':'dn-t');card.classList.toggle('day-up',p>=0);card.classList.toggle('day-dn',p<0)}
+function stateOf(k,now){const s=S[k];if(s.px==null)return 'none';if(s.src==='ws'&&s.gen===gen&&wsAlive&&now-s.at<WS_FRESH)return 'ws';if(s.src==='poll'&&now-s.at<POLL_FRESH)return 'poll';return 'stale'}
+const TAG={ws:'Live mid',poll:'Polled mark',stale:'Stale',none:'Waiting'};
+let rTimer=null;
+function render(){
+  const now=Date.now(),st=MAIN.map(k=>stateOf(k,now));
+  // re-render exactly when the next shown price reaches its deadline, not on the next 1 s tick
+  clearTimeout(rTimer);let next=Infinity;
+  for(const k of ALL){const s=S[k],x=stateOf(k,now);if(x==='ws')next=Math.min(next,s.at+WS_FRESH);else if(x==='poll')next=Math.min(next,s.at+POLL_FRESH)}
+  if(next<Infinity)rTimer=setTimeout(render,Math.max(0,next-now));
+  MAIN.forEach((k,i)=>{const el=$('tk-'+k);if(el.dataset.src!==st[i]){el.dataset.src=st[i];$('tag-'+k).textContent=TAG[st[i]]}});
+  let state,text;const fresh=st.filter(x=>x==='ws'||x==='poll');
+  if(!fresh.length&&st.every(x=>x==='none')){state='offline';text='Market data offline. Retrying.'}
+  else if(fresh.length<st.length){const t=Math.max(...MAIN.map(k=>S[k].at));state=fresh.length?'partial':'stale';text=(fresh.length?'Some prices are stale':'Prices are stale')+(t?', last update '+new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'}):'')+'. Retrying.'}
+  else if(fresh.every(x=>x==='ws')){state='live';text='Live: Hyperliquid perpetual mid prices, streaming. Indicative, not executable.'}
+  else if(fresh.every(x=>x==='poll')){state='polled';text='Polled: Hyperliquid perpetual mark prices, refreshed every minute. Indicative, not executable.'}
+  else{state='mixed';text='Mixed: streaming mid prices and polled mark prices. Indicative, not executable.'}
+  const src=$('src');if(src.dataset.state!==state||src.textContent!==text){src.dataset.state=state;src.textContent=text}
+  marquee(now);
+}
+let marqT=0;function marquee(now){if(now-marqT<4000)return;marqT=now;
+  const items=ALL.filter(k=>{const x=stateOf(k,now);return x==='ws'||x==='poll'}).map(k=>{const p=pct(S[k].px,S[k].prev);return `<span><em>${k}</em>${fmt(S[k].px)} ${p==null?'':`<b class="${p>=0?'up-t':'dn-t'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(2)}%</b>`}</span>`}).join('');
+  $('marq').innerHTML=items?items+items:'';}
+const getJ=async(u,ms=6000)=>{const c=new AbortController(),id=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{cache:'no-store',signal:c.signal,headers:{Accept:'application/json'}});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(id)}};
+
+/* HTTP: validated, ordered. A response older than one already applied is dropped. */
+let pollSeq=0,appliedSeq=0,appliedAt=0;
+async function poll(){
+  const seq=++pollSeq;let d;
+  try{d=await getJ('/api/eai-market')}catch{return}
+  if(seq<appliedSeq)return;
+  const t=d&&typeof d.retrieved_at==='string'?Date.parse(d.retrieved_at):NaN,age=Date.now()-t;
+  if(!d||d.status!=='ok'||d.source!=='HYPERLIQUID_PERP_CONTEXT'||!d.assets||typeof d.assets!=='object'||!Number.isFinite(t)||age<-30000||age>=POLL_FRESH||t<=appliedAt)return; // identical or older snapshots change nothing
+  appliedSeq=seq;appliedAt=t;
+  const off=new Set(Array.isArray(d.unavailable)?d.unavailable:[]),now=Date.now();
+  for(const k of ALL){
+    const a=Object.prototype.hasOwnProperty.call(d.assets,k)?d.assets[k]:null;if(!a||off.has(k))continue;
+    const mark=pos(a.mark),prev=pos(a.prev_day);if(!mark||!prev)continue;
+    S[k].prev=prev;
+    // never replace a qualified stream price, nor a value newer than this snapshot
+    if(stateOf(k,now)==='ws'||t<=S[k].at)changeText(k);else setPrice(k,mark,'poll',t,0);
+  }
+  marqT=0;render();
+}
+async function seed(){
+  await Promise.all(MAIN.map(async k=>{try{const d=await getJ(`/api/eai-candles?coin=${k}&interval=15m`);if(!d||d.status!=='ok'||d.coin!==k||!Array.isArray(d.candles))return;
+    const cl=d.candles.slice(-96).map(c=>pos(c&&c.c)).filter(Boolean);if(cl.length>5&&S[k].hist.length<cl.length){S[k].hist=cl.concat(S[k].hist);dirty.add(k)}}catch{}}));
+}
+
+/* WebSocket: one current socket (by generation), one reconnect timer, silence counts as down. */
+let gen=0,sock=null,lastMsg=0,backoff=1000,reTimer=null,wsAlive=false; // wsAlive: the current socket has delivered at least one valid asset tick
+function down(){
+  gen++;wsAlive=false;const old=sock;sock=null;if(old){old.onopen=old.onmessage=old.onclose=old.onerror=null;try{old.close()}catch{}}
+  render(); // show the disconnect at once
+  poll();
+  clearTimeout(reTimer);reTimer=setTimeout(()=>{reTimer=null;connect()},backoff);backoff=Math.min(backoff*2,MAX_BACKOFF);
+}
+function connect(){
+  clearTimeout(reTimer);reTimer=null;
+  const my=++gen;wsAlive=false;let s;
+  try{s=new WebSocket(WS_URL)}catch{down();return}
+  sock=s;lastMsg=Date.now();render();
+  s.onopen=()=>{if(my!==gen)return;try{s.send(JSON.stringify({method:'subscribe',subscription:{type:'allMids'}}))}catch{}};
+  s.onmessage=e=>{if(my!==gen)return;let m;try{m=JSON.parse(e.data)}catch{return}
+    if(!m||m.channel!=='allMids'||!m.data||!m.data.mids||typeof m.data.mids!=='object')return;
+    const now=Date.now(),ticks=[];
+    for(const k of ALL){const v=Object.prototype.hasOwnProperty.call(m.data.mids,k)?pos(m.data.mids[k]):null;if(v)ticks.push([k,v])}
+    if(!ticks.length)return; // empty or malformed: not market data, not a sign of health
+    lastMsg=now;backoff=1000;wsAlive=true;
+    for(const [k,v] of ticks)setPrice(k,v,'ws',now,my);
+    render()};
+  s.onclose=()=>{if(my===gen)down()};
+  s.onerror=()=>{if(my===gen)down()};
+}
+setInterval(()=>{if(sock&&Date.now()-lastMsg>WS_SILENT)down();render()},1000);
+poll();seed();connect();setInterval(poll,POLL_MS);render();
+
+
+/* ---------- motion preference can change while the page is open ---------- */
+const onMotion=e=>{RM=e.matches;if(RM){document.querySelectorAll('.door').forEach(el=>el.style.transform='')}};
+if(MQ.addEventListener)MQ.addEventListener('change',onMotion);else if(MQ.addListener)MQ.addListener(onMotion);
+}
+</script>
+<script src="/assets/js/empire-grid.js?v=5" defer></script>
+</body>
+</html>

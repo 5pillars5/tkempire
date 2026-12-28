@@ -63,8 +63,6 @@ test('Services and Web Studio are reachable from the homepage and both menus', (
     assert.ok(app.includes('href="' + route + '"'), 'experience ' + route);
     assert.ok(read('sitemap.xml').includes('https://tkempire.io' + route), 'sitemap ' + route);
   }
-  assert.match(home, /<section class="band" id="sectors">/);
-  assert.match(home, /href="#sectors">OUR SERVICES</);
 });
 
 test('new pages make no performance claims', () => {

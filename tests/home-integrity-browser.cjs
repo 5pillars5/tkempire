@@ -1,5 +1,5 @@
 'use strict';
-// Deterministic browser regression tests for /home/index.html market-data integrity.
+// Deterministic browser regression tests for /markets.html market-data integrity.
 // Mocks: WebSocket (scripted), every /api/** response (scripted, optionally delayed), the page
 // clock (page.clock), and prefers-reduced-motion. No network access is needed or allowed.
 const test=require('node:test');
@@ -75,7 +75,7 @@ async function openHome({reducedMotion='no-preference',market:mk}={}){
     window.__wsError=i=>{const s=window.__ws[i];s.onerror&&s.onerror({})};
   });
   await page.clock.install({time:T0});
-  await page.goto(origin+'/home/index.html');
+  await page.goto(origin+'/markets.html');
   const h={page,context,api,errors,
     async tick(ms){await page.clock.runFor(ms);await sleep(15);},
     async until(fn,arg,label='condition'){
@@ -230,7 +230,7 @@ test('reduced motion: title visible, no grid allocation; preference can change l
   const h=await openHome({reducedMotion:'reduce'});
   try{
     const op=await h.page.evaluate(()=>[...document.querySelectorAll('h1 .ch')].map(c=>getComputedStyle(c).opacity));
-    assert.ok(op.length===8&&op.every(o=>o==='1'),'every title letter visible: '+op.join(','));
+    assert.ok(op.length===11&&op.every(o=>o==='1'),'every title letter visible: '+op.join(','));
     await h.until(()=>typeof window.empireGridStats==='function',null,'grid loaded');
     await h.page.evaluate(()=>{empireGridPoke(100,100,'gold',5);empireGridSpawn(50,50,'cy',4)});
     assert.deepEqual(await h.page.evaluate(()=>empireGridStats()),{cycles:0,ripples:0,running:false});
@@ -259,7 +259,7 @@ test('with motion allowed the title animates in and ends fully visible',async()=
 });
 
 test('home page ships no replayed or embedded price data',()=>{
-  const html=fs.readFileSync(path.join(root,'home/index.html'),'utf8');
+  const html=fs.readFileSync(path.join(root,'markets.html'),'utf8');
   assert.doesNotMatch(html,/TK_SNAPSHOT|replay/i);
   assert.doesNotMatch(html,/"(BTC|ETH|SOL)":\s*\[\s*\d/);
 });

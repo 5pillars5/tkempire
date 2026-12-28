@@ -6,7 +6,7 @@ const apis=['/api/health','/api/genesis/status','/api/genesis/signals','/api/gen
 const okCode=new Set([200,400,401,403,404,405,502,503]);
 const errs=[];
 // Homepage check. Strict (default): '/' must answer exactly HTTP 307 to /home/index.html, and that page
-// must be the Tron homepage. Any other status (a direct 200 included), destination or redirect code fails.
+// must be the Studio homepage. Any other status (a direct 200 included), destination or redirect code fails.
 // Transitional (HOME_REDIRECT_TRANSITIONAL=1): also accepts 307 to the previous /experience/ homepage
 // or a direct 200, for a release that is still rolling out.
 const HOME_STRICT='/home/index.html',HOME_PREVIOUS='/experience/index.html';
@@ -28,7 +28,7 @@ async function verifyHome({fetchFn,base,options={},transitional=false}){
  if(dest===HOME_STRICT){
   if(response.status!==200)return {errors:['HOME_PAGE_HTTP_'+response.status],mode};
   const page=await response.clone().text();
-  if(!/<html[^>]*data-eg="bg"/.test(page)||!/<title>TK Empire<\/title>/.test(page)||!/\/assets\/js\/empire-grid\.js\?v=\d+/.test(page))return {errors:['HOME_PAGE_NOT_TRON_HOMEPAGE'],mode};
+  if(!/<html[^>]*data-home="studio"/.test(page)||!/<title>TK Empire \| /.test(page)||!/\/assets\/js\/studio-home\.js\?v=\d+/.test(page))return {errors:['HOME_PAGE_NOT_STUDIO_HOMEPAGE'],mode};
  }
  return {errors:[],response,dest,mode};
 }

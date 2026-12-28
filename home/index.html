@@ -1,437 +1,157 @@
 <!DOCTYPE html>
-<html lang="en" data-eg="bg" data-eg-horizon="0.58" data-eg-horizon-phone="0.8">
+<html lang="en" data-home="studio">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TK Empire</title>
-<meta name="claude:search" content="A dark Tron-style homepage for TK Empire: a glowing perspective grid with light cycles racing across it, live crypto prices that flash and draw sparklines, the company's sectors and four doorways into the rest of the site. Neon cyan and gold on black; the grid reacts to touch and to every price tick.">
-<meta name="description" content="TK Empire: a Rockford family business. Websites for local businesses, live market intelligence, and more.">
-<meta name="theme-color" content="#03060b">
+<title>TK Empire | Custom websites for Rockford businesses</title>
+<meta name="description" content="Custom websites for Rockford businesses. See a free sample of yours before you spend a dollar.">
 <link rel="canonical" href="https://tkempire.io/">
+<meta property="og:title" content="TK Empire | Custom websites for Rockford businesses">
+<meta property="og:description" content="See a free sample of your new website before you spend a dollar.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tkempire.io/">
+<meta property="og:image" content="https://tkempire.io/assets/img/og-tkempire.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070d1f">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
-<meta property="og:title" content="TK Empire">
-<meta property="og:image" content="https://tkempire.io/assets/img/og-tkempire.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/big-shoulders-latin-800.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{color-scheme:dark;--bg:#03060b;--ink:#e9f6ff;--dim:#8fa6ba;--cy:#18e6ff;--gold:#f2c879;--up:#3dffa8;--dn:#ff4d7a;--line:#18e6ff33}
-*{box-sizing:border-box;min-width:0}
-html{background:var(--bg)}
-body{margin:0;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;background:transparent;font-variant-numeric:tabular-nums}
-a{color:inherit;text-decoration:none}
-.w{width:min(1180px,calc(100% - 32px));margin:auto}
-.orb{font-family:Orbitron,Manrope,sans-serif}
-a:focus-visible,button:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@font-face{font-family:'Big Shoulders Display';font-weight:800;font-display:swap;src:url(/assets/fonts/big-shoulders-latin-800.woff2) format('woff2')}
+@font-face{font-family:Saira;font-weight:400;font-display:swap;src:url(/assets/fonts/saira-latin-400.woff2) format('woff2')}
+@font-face{font-family:Saira;font-weight:600;font-display:swap;src:url(/assets/fonts/saira-latin-600.woff2) format('woff2')}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{margin:0;background:#070d1f}
+a{color:#e9bd55}a:hover{color:#ffd98a}
+button{font:inherit}
+a:focus-visible,button:focus-visible{outline:3px solid #45c8ff;outline-offset:3px}
+.drop{animation:drip 1.5s ease-in infinite}
+@keyframes drip{from{transform:translateY(0)}to{transform:translateY(74px)}}
+.flakes{animation:fall 7s linear infinite}
+@keyframes fall{from{transform:translateY(-120px)}to{transform:translateY(0)}}
+.mv{transition:transform 1.1s cubic-bezier(.6,0,.2,1),opacity .9s}
+@media (prefers-reduced-motion: reduce){.drop,.flakes{animation:none}.mv{transition:none}}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+.needle{transform:rotate(-95deg);transform-origin:268px 112px}.hot{opacity:0}.heat-text{fill:#cfeaff;transition:fill .9s}
+[aria-pressed=true] .plow{transform:translateX(520px)}
+[aria-pressed=true] .door{transform:translateY(-158px)}
+[aria-pressed=true] .needle{transform:rotate(60deg)}
+[aria-pressed=true] .hot{opacity:1}[aria-pressed=true] .cold{opacity:0}[aria-pressed=true] .heat-text{fill:#ffc08a}
+[aria-pressed=true] .leak{display:none}
+.menu{position:relative}.menu summary{list-style:none;cursor:pointer;padding:10px 0 10px 10px;font-size:16px}.menu summary::-webkit-details-marker{display:none}
+.menu summary:focus-visible{outline:3px solid #45c8ff}
+.menu div{position:absolute;right:0;top:100%;width:210px;padding:8px 0;background:#0d1833;border:1px solid #2b4377;border-radius:4px}
+.menu div a{display:block;padding:11px 18px;color:#eef2fb;text-decoration:none;font-size:16px}.menu div a:hover{background:#1a2b55}
 </style>
 </head>
 <body>
+<div style="background: #070d1f; color: #eef2fb; font-family: Saira, sans-serif; font-size: 17px; line-height: 1.5; overflow: hidden">
 
-<style>
-header{position:fixed;top:0;left:0;right:0;z-index:30;backdrop-filter:blur(10px);background:linear-gradient(#03060bcc,#03060b55);border-bottom:1px solid var(--line)}
-header .w{display:flex;align-items:center;gap:14px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:14px;margin-right:auto}
-.brand img{width:36px;height:36px;border-radius:8px;border:1px solid var(--cy);box-shadow:0 0 14px #18e6ff66}
-.navlink{color:var(--dim);font-weight:600;font-size:15px;padding:10px 6px}
-.navlink:hover{color:var(--cy)}
-.menu-btn{background:none;border:1px solid var(--cy);color:var(--cy);font:700 13px Orbitron,sans-serif;letter-spacing:.12em;padding:10px 14px;border-radius:6px;cursor:pointer;min-height:44px;box-shadow:inset 0 0 12px #18e6ff33,0 0 12px #18e6ff33}
-.menu-btn:hover{background:#18e6ff18}
-@media(max-width:600px){.navlink{display:none}.brand span{display:none}header{backdrop-filter:none;background:#03060bf0}}
-</style>
-<header>
-  <div class="w">
-    <a class="brand orb" href="/"><img src="/assets/img/tk-empire-crest-64.jpg" alt=""><span>TK EMPIRE</span></a>
-    <a class="navlink" href="/services.html">Services</a>
-    <a class="navlink" href="/eai-live.html">Live Deck</a>
-    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">MENU</button>
-  </div>
+<header style="position: relative; z-index: 5; max-width: 1120px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<div style="font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: 0.04em">TK EMPIRE</div>
+<nav aria-label="Main" style="display: flex; align-items: center; gap: 4px">
+<a href="#work" style="padding: 10px; color: #eef2fb; text-decoration: none; font-size: 16px">Work</a>
+<a href="#pricing" style="padding: 10px; color: #eef2fb; text-decoration: none; font-size: 16px">Pricing</a>
+<details class="menu"><summary>More</summary><div><a href="/services.html">All services</a><a href="/web-studio.html">Web Studio</a><a href="/markets.html">Live markets</a><a href="/eai-live.html">Live Deck</a><a href="/radar.html">Empire Radar</a><a href="/smart-money.html">Wallet positions</a><a href="/wallet-watch.html">Wallet watch</a><a href="/smart-money-flow.html">Flow map</a><a href="/markets.html#ebook">Free ebook</a><a href="/about.html">About</a></div></details>
+</nav>
 </header>
 
-<style>
-#menu{position:fixed;inset:0;z-index:40;background:#03060bf2;display:none;overflow:auto;padding:90px 0 40px}
-#menu.open{display:block;animation:fade .25s ease}
-@keyframes fade{from{opacity:0;transform:scale(1.02)}}
-#menu .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
-#menu h2{font:800 13px Orbitron,sans-serif;letter-spacing:.16em;color:var(--gold);margin:0 0 8px}
-#menu a{display:block;padding:11px 0;border-bottom:1px solid #18e6ff22;font-size:17px;font-weight:600}
-#menu a:hover{color:var(--cy);padding-left:6px;transition:.15s}
-#menuClose{position:fixed;top:12px;right:16px}
-</style>
-<nav id="menu" aria-label="All pages">
-  <button class="menu-btn" id="menuClose">CLOSE</button>
-  <div class="w grid">
-    <div><h2>SERVICES</h2><a href="/services.html">All services</a><a href="/web-studio.html">Web Studio</a></div>
-    <div><h2>LIVE</h2><a href="/eai-live.html">EAI Live Deck</a><a href="/radar.html">Empire Radar</a></div>
-    <div><h2>WALLETS &amp; HEAT</h2><a href="/smart-money.html">Wallet positions</a><a href="/wallet-watch.html">Wallet watch</a><a href="/smart-money-flow.html">Flow map</a></div>
-    <div><h2>EMPIRE</h2><a href="/about.html">About</a></div>
-  </div>
-</nav>
-
-<style>
-.hero{min-height:100svh;display:grid;align-content:center;padding:96px 0 40px;position:relative}
-.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid #f2c87966;color:var(--gold);padding:6px 12px;border-radius:99px;font-size:13px;font-weight:700;background:#0a0a0699}
-.chip i{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up);animation:beat 1.4s infinite}
-@keyframes beat{50%{opacity:.25;transform:scale(.7)}}
-h1{font:900 clamp(60px,15vw,132px)/.92 Orbitron,sans-serif;margin:22px 0 18px;letter-spacing:.02em;color:#effcff;text-shadow:0 0 8px #18e6ff,0 0 32px #18e6ff99,0 0 80px #18e6ff44}
-h1 .g{display:block;color:var(--gold);text-shadow:0 0 8px #f2c879,0 0 40px #f2c87988}
-h1 .ch{display:inline-block}
-@media (prefers-reduced-motion:no-preference){h1 .ch{opacity:0;animation:boot .35s forwards}}
-@keyframes boot{0%{opacity:0;filter:blur(3px);transform:translateY(-6px)}60%{opacity:1;filter:blur(0)}70%{opacity:.5}100%{opacity:1;transform:none}}
-.tag{font-size:clamp(17px,2.2vw,21px);color:#cfe3f2;max-width:34ch;margin:0}
-.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
-.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 22px;border-radius:6px;font:800 14px Orbitron,sans-serif;letter-spacing:.1em;border:1px solid var(--cy);color:var(--cy);overflow:hidden;transition:.2s}
-.btn:hover{box-shadow:0 0 24px #18e6ff88;color:#fff}
-.btn.solid{background:var(--cy);color:#001318;box-shadow:0 0 26px #18e6ff99}
-.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff66 50%,transparent 70%);transform:translateX(-120%);animation:sweep 3.6s infinite}
-@keyframes sweep{60%,100%{transform:translateX(120%)}}
-.scroll-cue{position:absolute;bottom:22px;left:50%;translate:-50%;width:2px;height:48px;background:linear-gradient(var(--cy),transparent);animation:drip 1.8s infinite}
-@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
-</style>
 <main>
-<section class="hero">
-  <div class="w">
-    <div class="chip"><i></i><span id="mode">Family-run · Rockford, IL</span></div>
-    <h1 id="title" aria-label="TK Empire">TK<span class="g">EMPIRE</span></h1>
-    <p class="tag">A Rockford family business. Websites for local businesses, market intelligence, and what comes next.</p>
-    <div class="cta"><a class="btn solid" href="/web-studio.html#start">GET A FREE SAMPLE</a><a class="btn" href="#sectors">OUR SERVICES</a></div>
-  </div>
-  <div class="scroll-cue" aria-hidden="true"></div>
+<section id="hero" style="position: relative; overflow: hidden; padding: 16px 20px 72px; background-image: linear-gradient(#15274c 1px, transparent 1px), linear-gradient(90deg, #15274c 1px, transparent 1px); background-size: 40px 40px; background-position: calc(50% + 20px) 0">
+<canvas id="lightCanvas" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block"></canvas>
+<div style="position: relative; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center">
+<div id="crest" style="width: min(100%, 440px); aspect-ratio: 1; margin: 4px 0 6px"><img src="/assets/img/tk-empire-crest-cutout.webp" alt="TK Empire crest: a crowned gold lion holding a lightning bolt" width="1200" height="1200" fetchpriority="high" style="width: 100%; height: 100%; display: block"></div>
+<h1 style="margin: 0; font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: clamp(54px, 9vw, 96px); line-height: 0.94; text-wrap: balance">Custom websites for Rockford businesses</h1>
+<p style="margin: 0; font-size: 19px; color: #c6d1e8">See yours before you spend a dollar.</p>
+<a href="/web-studio.html#start" style="background: #e9bd55; color: #14100a; font-weight: 600; font-size: 18px; text-decoration: none; padding: 15px 28px; border-radius: 4px">Get a free sample</a>
+</div>
 </section>
 
-<style>
-.band{padding:70px 0}
-.band h2{font:800 clamp(26px,4vw,40px)/1.1 Orbitron,sans-serif;margin:0 0 6px;letter-spacing:.02em}
-.sub{color:var(--dim);margin:0 0 26px;font-size:15px}
-.tape{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-@media(max-width:820px){.tape{grid-template-columns:1fr}}
-.tk{position:relative;padding:18px 18px 12px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(160deg,#07131dcc,#03060bcc);overflow:hidden;transition:border-color .3s,box-shadow .3s}
-.tk.up{border-color:#3dffa8aa;box-shadow:0 0 28px #3dffa833}
-.tk.dn{border-color:#ff4d7aaa;box-shadow:0 0 28px #ff4d7a33}
-.tk .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:nowrap;white-space:nowrap} /* status changes never wrap the row */
-.tk b{font:800 15px Orbitron,sans-serif;letter-spacing:.14em;color:var(--cy)}
-.tk .ch{font-weight:800;font-size:14px}
-.px{font:800 clamp(30px,4.4vw,42px)/1.15 Orbitron,sans-serif;margin:6px 0 4px;transition:color .4s}
-.tk.day-up .px{color:var(--up)}.tk.day-dn .px{color:var(--dn)} /* colour = change since yesterday, not the last tick */
-.tk canvas{display:block;width:100%;height:86px}
-.tk .srcTag{font-size:12px;font-weight:700;color:var(--dim);letter-spacing:.04em}
-.tk[data-src=ws] .srcTag{color:var(--up)}
-.tk[data-src=stale]{opacity:.55;border-style:dashed}
-.tk[data-src=stale] .srcTag{color:var(--dn)}
-.marquee{margin-top:16px;border-block:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:11px 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.marquee div{display:inline-block;animation:run 40s linear infinite;font-weight:700;font-size:14px;min-height:1.55em;vertical-align:top} /* one line reserved before prices arrive */
-.marquee span{margin-right:34px}.marquee em{font-style:normal;color:var(--cy);margin-right:6px}
-@keyframes run{to{transform:translateX(-50%)}}
-.src{font-size:13px;color:var(--dim);margin-top:10px;min-height:3.2em} /* room for the longest status, so updates never push the page */
-.up-t{color:var(--up)}.dn-t{color:var(--dn)}
-</style>
-<style>
-.sectors{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.sector{position:relative;display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(160deg,#091621c7,#03060bd1);transition:border-color .2s,box-shadow .2s}
-a.sector:hover{border-color:#18e6ff99;box-shadow:0 0 26px #18e6ff2e}
-.sector b{font:800 16px Orbitron,sans-serif;letter-spacing:.04em;padding-right:48px} /* room for the Open/Soon label */
-.sector span{color:var(--dim);font-size:15px}
-.sector em{position:absolute;top:14px;right:14px;font:700 10px Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:var(--dim)}
-.sector.open em{color:var(--up)}
-.sector.feature{border-color:#f2c87988}
-.sector.feature b{color:var(--gold)}
-</style>
-<section class="band" id="sectors">
-  <div class="w">
-    <h2>What we build.</h2>
-    <p class="sub">One empire, several sectors.</p>
-    <div class="sectors">
-      <a class="sector open feature" href="/web-studio.html"><em>Open</em><b>Web Studio</b><span>Websites for local businesses</span></a>
-      <a class="sector open" href="/eai-live.html"><em>Open</em><b>Market Intelligence</b><span>Live charts and research</span></a>
-      <div class="sector"><em>Soon</em><b>Real Estate</b><span>Rockford property</span></div>
-      <div class="sector"><em>Soon</em><b>Media &amp; Music</b><span>Music, video, brand</span></div>
-      <div class="sector"><em>Soon</em><b>Wellness</b><span>Health and wellbeing</span></div>
-    </div>
-    <p style="margin:18px 0 0"><a class="btn" href="/services.html">ALL SERVICES</a></p>
-  </div>
+<section id="work" style="max-width: 1120px; margin: 0 auto; padding: 56px 20px">
+<h2 style="margin: 0 0 6px; font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 42px; line-height: 1">Tap one</h2>
+<p style="margin: 0 0 24px; color: #c6d1e8">Samples we made up to show the idea. Yours gets its own.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px">
+
+<button type="button" aria-pressed="false" data-tile="snow" style="display: block; width: 100%; padding: 0; border: 0; background: none; color: #eef2fb; text-align: left; cursor: pointer">
+<svg aria-hidden="true" viewBox="0 0 360 240" style="display: block; width: 100%; height: auto; border-radius: 3px; overflow: hidden">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#07142c"></stop><stop offset="1" stop-color="#355c8c"></stop></linearGradient><linearGradient id="trk" x2="0" y2="1"><stop stop-color="#ffd968"></stop><stop offset=".45" stop-color="#f2a900"></stop><stop offset="1" stop-color="#a86a00"></stop></linearGradient><linearGradient id="road" x2="0" y2="1"><stop stop-color="#0c1220"></stop><stop offset="1" stop-color="#2a3342"></stop></linearGradient><radialGradient id="moon"><stop stop-color="#cfe2ff" stop-opacity=".55"></stop><stop offset="1" stop-color="#cfe2ff" stop-opacity="0"></stop></radialGradient><linearGradient id="cone" x2="0" y2="1"><stop stop-color="#ffe6a3" stop-opacity=".7"></stop><stop offset="1" stop-color="#ffe6a3" stop-opacity="0"></stop></linearGradient><linearGradient id="beam"><stop stop-color="#fff3c0" stop-opacity=".9"></stop><stop offset="1" stop-color="#fff3c0" stop-opacity="0"></stop></linearGradient><linearGradient id="bank" x2="0" y2="1"><stop stop-color="#ffffff"></stop><stop offset="1" stop-color="#a9c3e2"></stop></linearGradient></defs>
+<path d="M0 0h360v120H0z" fill="url(#sky)"></path><circle cx="318" cy="30" r="58" fill="url(#moon)"></circle><circle cx="318" cy="30" r="13" fill="#fbf8e6"></circle><circle cx="314" cy="27" r="3" fill="#ddd9c2"></circle><circle cx="322" cy="34" r="2" fill="#ddd9c2"></circle><path d="M0 118L0 92L10 70L20 92L28 78L40 118zM196 118L206 82L216 60L226 82L236 118zM300 118L314 84L326 58L338 84L352 118z" fill="#0b1830"></path><path d="M10 70l6 12-6-3-6 4zM216 60l7 14-7-4-7 5zM326 58l8 15-8-4-8 5z" fill="#dbe9fa"></path>
+<path d="M16 118V78L48 54L80 78V118z" fill="#101f3a"></path><path d="M11 81L48 53L85 81" fill="none" stroke="#e8f1fb" stroke-width="5"></path><path d="M28 92h12v14h-12zM34 92v14" fill="#ffd36b" stroke="#101f3a" stroke-width="1.5"></path><path d="M52 92h12v14h-12zM58 92v14" fill="#ffd36b" stroke="#101f3a" stroke-width="1.5"></path><path d="M104 118V68L148 44L192 68V118z" fill="#16294a"></path><path d="M99 71L148 43L197 71" fill="none" stroke="#e8f1fb" stroke-width="5"></path><path d="M116 82h12v14h-12zM122 82v14" fill="#ffd36b" stroke="#16294a" stroke-width="1.5"></path><path d="M140 82h12v14h-12zM146 82v14" fill="#ffd36b" stroke="#16294a" stroke-width="1.5"></path><path d="M164 82h12v14h-12zM170 82v14" fill="#ffd36b" stroke="#16294a" stroke-width="1.5"></path><path d="M226 118V82L258 58L290 82V118z" fill="#101f3a"></path><path d="M221 85L258 57L295 85" fill="none" stroke="#e8f1fb" stroke-width="5"></path><path d="M238 96h12v14h-12zM244 96v14" fill="#ffd36b" stroke="#101f3a" stroke-width="1.5"></path><path d="M262 96h12v14h-12zM268 96v14" fill="#ffd36b" stroke="#101f3a" stroke-width="1.5"></path>
+<path d="M0 116h360v124H0z" fill="url(#road)"></path><path d="M0 116h360v5H0z" fill="#c9dcf2"></path><path d="M0 226h360" stroke="#f0c63c" stroke-width="3" stroke-dasharray="26 16"></path>
+<text x="20" y="168" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="54" fill="#ffd23f">CLEAR</text><text x="20" y="215" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="54" fill="#ffd23f">BY SIX.</text>
+<path d="M208 118V52h-14" fill="none" stroke="#0a1120" stroke-width="4"></path><path d="M184 54L150 150H232L202 54z" fill="url(#cone)"></path><path d="M182 50h22v5h-22z" fill="#fff3c0"></path><g class="mv plow"><path d="M-6 240V146Q14 118 44 126T104 120T170 126T236 118T300 125T366 116V240z" fill="url(#bank)"></path><path d="M40 160q30-12 62 0M150 186q34-12 70 0M250 154q26-10 52 0M66 214q30-10 58 0" fill="none" stroke="#8fb0d6" stroke-width="2.5" stroke-linecap="round"></path><path d="M-6 146Q14 118 44 126T104 120T170 126T236 118T300 125T366 116" fill="none" stroke="#fff" stroke-width="3"></path><path d="M-6 240V206Q40 190 90 208T190 204T280 210T366 200V240z" fill="#8facd2" opacity=".55"></path>
+<ellipse cx="-74" cy="228" rx="76" ry="6" fill="#05080f" opacity=".7"></ellipse><path d="M-138 176h52v-34h40l18 32h16v40h-126z" fill="url(#trk)"></path><path d="M-138 176h52v-34h40l18 32h16" fill="none" stroke="#fff0b8" stroke-width="2"></path><path d="M-88 178v34M-46 176v36" stroke="#8a5600" stroke-width="1.5"></path><path d="M-82 184h10" stroke="#5d3a00" stroke-width="3"></path><path d="M-6 178L150 150V214L-6 192z" fill="url(#beam)"></path><path d="M-80 149h30l14 25h-44z" fill="#bfe6ff"></path><path d="M-74 149l-6 14v-14z" fill="#fff"></path><path d="M-138 190h126" stroke="#a86f00" stroke-width="3"></path><path d="M-76 134h16v8h-16z" fill="#ff5a1f"></path><path d="M-14 180h8v10h-8z" fill="#fff7c9"></path><path d="M-14 206h12" stroke="#3b4656" stroke-width="6"></path><path d="M4 168Q-16 198 10 226L14 220Q-4 198 10 172z" fill="#e3e9f0" stroke="#59677a" stroke-width="2"></path>
+<g fill="#0c1118" stroke="#8c99a8" stroke-width="5"><circle cx="-112" cy="214" r="13"></circle><circle cx="-36" cy="214" r="13"></circle></g><g fill="#dfe6ee"><circle cx="-112" cy="214" r="4"></circle><circle cx="-36" cy="214" r="4"></circle></g></g>
+<g class="flakes" fill="#fff"><circle cx="194" cy="11" r="2"></circle><circle cx="194" cy="131" r="2"></circle><circle cx="194" cy="251" r="2"></circle><circle cx="176" cy="85" r="1.4"></circle><circle cx="176" cy="205" r="1.4"></circle><circle cx="176" cy="325" r="1.4"></circle><circle cx="263" cy="31" r="1"></circle><circle cx="263" cy="151" r="1"></circle><circle cx="263" cy="271" r="1"></circle><circle cx="130" cy="60" r="1.4"></circle><circle cx="130" cy="180" r="1.4"></circle><circle cx="130" cy="300" r="1.4"></circle><circle cx="49" cy="119" r="2"></circle><circle cx="49" cy="239" r="2"></circle><circle cx="49" cy="359" r="2"></circle><circle cx="157" cy="0" r="1.4"></circle><circle cx="157" cy="120" r="1.4"></circle><circle cx="157" cy="240" r="1.4"></circle><circle cx="297" cy="90" r="1.4"></circle><circle cx="297" cy="210" r="1.4"></circle><circle cx="297" cy="330" r="1.4"></circle><circle cx="264" cy="24" r="1.4"></circle><circle cx="264" cy="144" r="1.4"></circle><circle cx="264" cy="264" r="1.4"></circle><circle cx="220" cy="76" r="1.4"></circle><circle cx="220" cy="196" r="1.4"></circle><circle cx="220" cy="316" r="1.4"></circle><circle cx="224" cy="57" r="1"></circle><circle cx="224" cy="177" r="1"></circle><circle cx="224" cy="297" r="1"></circle><circle cx="123" cy="39" r="1.4"></circle><circle cx="123" cy="159" r="1.4"></circle><circle cx="123" cy="279" r="1.4"></circle><circle cx="26" cy="10" r="1"></circle><circle cx="26" cy="130" r="1"></circle><circle cx="26" cy="250" r="1"></circle><circle cx="240" cy="80" r="1.4"></circle><circle cx="240" cy="200" r="1.4"></circle><circle cx="240" cy="320" r="1.4"></circle><circle cx="269" cy="68" r="2"></circle><circle cx="269" cy="188" r="2"></circle><circle cx="269" cy="308" r="2"></circle><circle cx="245" cy="89" r="1.4"></circle><circle cx="245" cy="209" r="1.4"></circle><circle cx="245" cy="329" r="1.4"></circle><circle cx="78" cy="86" r="1"></circle><circle cx="78" cy="206" r="1"></circle><circle cx="78" cy="326" r="1"></circle><circle cx="38" cy="52" r="1"></circle><circle cx="38" cy="172" r="1"></circle><circle cx="38" cy="292" r="1"></circle><circle cx="329" cy="80" r="1.4"></circle><circle cx="329" cy="200" r="1.4"></circle><circle cx="329" cy="320" r="1.4"></circle><circle cx="145" cy="23" r="1.4"></circle><circle cx="145" cy="143" r="1.4"></circle><circle cx="145" cy="263" r="1.4"></circle><circle cx="227" cy="95" r="2"></circle><circle cx="227" cy="215" r="2"></circle><circle cx="227" cy="335" r="2"></circle></g>
+</svg>
+<span style="display: flex; justify-content: space-between; gap: 12px; padding-top: 10px"><span style="font-weight: 600">Snow removal</span><span style="color: #7fd8ff" data-off="Plow it" data-on="Let it snow">Plow it</span></span>
+</button>
+
+<button type="button" aria-pressed="false" data-tile="heat" style="display: block; width: 100%; padding: 0; border: 0; background: none; color: #eef2fb; text-align: left; cursor: pointer">
+<svg aria-hidden="true" viewBox="0 0 360 240" style="display: block; width: 100%; height: auto; border-radius: 3px; overflow: hidden">
+<defs><radialGradient id="cw" cx=".75" cy=".45" r=".9"><stop stop-color="#2c6594"></stop><stop offset="1" stop-color="#081a2e"></stop></radialGradient><radialGradient id="hw" cx=".75" cy=".45" r=".9"><stop stop-color="#ff7a2b"></stop><stop offset=".45" stop-color="#a52f10"></stop><stop offset="1" stop-color="#3a0d08"></stop></radialGradient><linearGradient id="bez" x2="1" y2="1"><stop stop-color="#ffffff"></stop><stop offset=".35" stop-color="#8996a5"></stop><stop offset=".6" stop-color="#eef3f8"></stop><stop offset="1" stop-color="#4a5665"></stop></linearGradient><radialGradient id="face" cx=".5" cy=".3" r=".8"><stop stop-color="#263446"></stop><stop offset="1" stop-color="#04070c"></stop></radialGradient><linearGradient id="gls" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".32"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient><radialGradient id="shd"><stop offset=".78" stop-color="#000" stop-opacity=".6"></stop><stop offset="1" stop-color="#000" stop-opacity="0"></stop></radialGradient></defs><path d="M0 0h360v240H0z" fill="url(#cw)"></path><path d="M0 0h360v240H0z" fill="url(#hw)" class="mv hot"></path>
+<g class="mv cold" fill="none" stroke="#bfe4ff" stroke-width="2"><path d="M0 0L74 74M20 20V52M20 20H52M40 40V72M40 40H72M58 58V80M58 58H80M0 34L30 64M34 0L64 30M104 0l18 26M150 0l8 18M0 104l26 16"></path></g>
+<g class="mv hot" fill="none" stroke="#ffb067" stroke-width="5" stroke-linecap="round"><path d="M34 92q-14-17 0-34t0-34M74 92q-14-17 0-34t0-34M114 92q-14-17 0-34t0-34"></path></g>
+<circle cx="270" cy="120" r="96" fill="url(#shd)"></circle><circle cx="268" cy="112" r="81" fill="url(#bez)"></circle><circle cx="268" cy="112" r="74" fill="#0a0f17"></circle><circle cx="268" cy="112" r="72" fill="url(#face)"></circle><circle cx="268" cy="112" r="62" fill="none" stroke="#7d8ca0" stroke-width="10" stroke-dasharray="2 6.12"></circle>
+<path d="M214.3 143A62 62 0 0 1 214.3 81" fill="none" stroke="#5cc4ff" stroke-width="10"></path><path class="mv hot" d="M214.3 81A62 62 0 0 1 321.7 81" fill="none" stroke="#ff7a2b" stroke-width="10"></path>
+<g class="mv needle"><path d="M268 38l7 22h-14z" fill="#fff"></path></g>
+<text x="270" y="130" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="54" fill="#fff" data-off="52°" data-on="70°">52°</text>
+<path d="M204 92A66 66 0 0 1 332 92Q268 68 204 92z" fill="url(#gls)"></path><text x="20" y="168" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="50" class="heat-text">HEAT’S</text><text x="20" y="214" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="50" class="heat-text">BACK ON.</text>
+</svg>
+<span style="display: flex; justify-content: space-between; gap: 12px; padding-top: 10px"><span style="font-weight: 600">Heating and air</span><span style="color: #7fd8ff" data-off="Warm it up" data-on="Cool it down">Warm it up</span></span>
+</button>
+
+<button type="button" aria-pressed="false" data-tile="pipe" style="display: block; width: 100%; padding: 0; border: 0; background: none; color: #eef2fb; text-align: left; cursor: pointer">
+<svg aria-hidden="true" viewBox="0 0 360 240" style="display: block; width: 100%; height: auto; border-radius: 3px; overflow: hidden">
+<defs><linearGradient id="chr"><stop stop-color="#5d6f80"></stop><stop offset=".3" stop-color="#ffffff"></stop><stop offset=".55" stop-color="#9fb1c0"></stop><stop offset="1" stop-color="#435362"></stop></linearGradient><pattern id="til" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M0 0h60v30H0z" fill="#d6ece9"></path><path d="M0 1h60M0 16h60M1 0v15M31 15v15" stroke="#a9cdc9" stroke-width="2"></path></pattern></defs>
+<defs><radialGradient id="wl" cx=".3" cy=".2" r="1"><stop stop-color="#fff" stop-opacity=".75"></stop><stop offset=".5" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#063a40" stop-opacity=".55"></stop></radialGradient><linearGradient id="ctr" x2="0" y2="1"><stop stop-color="#1c6a6c"></stop><stop offset="1" stop-color="#062427"></stop></linearGradient><radialGradient id="wat" cy=".3"><stop stop-color="#9be4ff"></stop><stop offset="1" stop-color="#0c5f8c"></stop></radialGradient><linearGradient id="nk" gradientUnits="userSpaceOnUse" x1="215" y1="40" x2="330" y2="160"><stop stop-color="#dfe9f1"></stop><stop offset=".3" stop-color="#6d8193"></stop><stop offset=".55" stop-color="#eef5fa"></stop><stop offset=".8" stop-color="#5b6f81"></stop><stop offset="1" stop-color="#a9bac8"></stop></linearGradient></defs><path d="M0 0h360v240H0z" fill="url(#til)"></path><path d="M0 0h360v240H0z" fill="url(#wl)"></path><path d="M330 198V104A46 46 0 0 0 238 104V128" fill="none" stroke="#0a4245" stroke-width="26" opacity=".22"></path><path d="M0 198h360v42H0z" fill="url(#ctr)"></path><path d="M0 198h360v3H0z" fill="#a6e0dd"></path>
+<ellipse cx="226" cy="212" rx="66" ry="11" fill="#06282b"></ellipse><ellipse cx="226" cy="214" rx="54" ry="7" fill="url(#wat)"></ellipse><ellipse cx="226" cy="214" rx="20" ry="3" fill="none" stroke="#c9f0ff" stroke-width="1.5" class="leak"></ellipse>
+<path d="M318 200V92A46 46 0 0 0 226 92V112" fill="none" stroke="#2f3d4a" stroke-width="26"></path><path d="M318 200V92A46 46 0 0 0 226 92V112" fill="none" stroke="url(#nk)" stroke-width="23"></path><path d="M313 200V92A41 41 0 0 0 221 92V112" fill="none" stroke="#fff" stroke-width="3.5"></path><path d="M326 200V92A54 54 0 0 0 290 42" fill="none" stroke="#2c3b49" stroke-width="2.5"></path>
+<path d="M210 108h32v13h-32zM300 184h36v16h-36z" fill="url(#chr)" stroke="#2f3d4a" stroke-width="2"></path><path d="M328 150h26v10h-26z" fill="#d23c2a" stroke="#2f3d4a" stroke-width="2"></path>
+<path class="drop leak" d="M226 122q-11 15 0 20q11-5 0-20z" fill="url(#wat)" stroke="#0a5f8a" stroke-width="1"></path>
+<text x="20" y="128" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="58" fill="#0a4245">DRIP.</text><text x="20" y="180" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="58" fill="#0a4245" data-off="DRIP." data-on="DONE.">DRIP.</text>
+</svg>
+<span style="display: flex; justify-content: space-between; gap: 12px; padding-top: 10px"><span style="font-weight: 600">Plumbing</span><span style="color: #7fd8ff" data-off="Fix the leak" data-on="Leak again">Fix the leak</span></span>
+</button>
+
+<button type="button" aria-pressed="false" data-tile="auto" style="display: block; width: 100%; padding: 0; border: 0; background: none; color: #eef2fb; text-align: left; cursor: pointer">
+<svg aria-hidden="true" viewBox="0 0 360 240" style="display: block; width: 100%; height: auto; border-radius: 3px; overflow: hidden">
+<defs><clipPath id="bay"><path d="M32 50h296v170H32z"></path></clipPath><linearGradient id="pnt" x2="0" y2="1"><stop stop-color="#7cc0ff"></stop><stop offset=".25" stop-color="#2b7ee0"></stop><stop offset="1" stop-color="#0b2f66"></stop></linearGradient><linearGradient id="chm" x2="0" y2="1"><stop stop-color="#fff"></stop><stop offset=".5" stop-color="#8d9aa8"></stop><stop offset="1" stop-color="#e8eef4"></stop></linearGradient><linearGradient id="dr" x2="0" y2="1"><stop stop-color="#fdfefe"></stop><stop offset="1" stop-color="#a9b4bf"></stop></linearGradient><linearGradient id="gw" x2="1" y2="1"><stop stop-color="#e9f7ff"></stop><stop offset=".5" stop-color="#7fb4d6"></stop><stop offset="1" stop-color="#37617f"></stop></linearGradient><radialGradient id="hl"><stop stop-color="#fffef0"></stop><stop offset=".25" stop-color="#fff6c4" stop-opacity=".8"></stop><stop offset="1" stop-color="#fff0a8" stop-opacity="0"></stop></radialGradient><linearGradient id="lc" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".75"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient><linearGradient id="brs" x2="0" y2="1"><stop stop-color="#000" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity=".5"></stop></linearGradient><pattern id="brk" width="24" height="16" patternUnits="userSpaceOnUse"><path d="M0 0h24v16H0z" fill="#5e1a11"></path><path d="M0 0h23v7H0z" fill="#a83425"></path><path d="M0 8h11v7H0zM12 8h12v7H12z" fill="#96291c"></path></pattern><linearGradient id="lit" x2="0" y2="1"><stop stop-color="#fff0c2"></stop><stop offset="1" stop-color="#c98a3a"></stop></linearGradient></defs>
+<path d="M0 0h360v240H0z" fill="url(#brk)"></path><path d="M0 44h360v196H0z" fill="url(#brs)"></path><path d="M0 0h360v44H0z" fill="#12161c"></path><path d="M0 44h360" stroke="#ffd23f" stroke-width="3"></path>
+<text x="180" y="35" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="800" font-size="36" letter-spacing="1" fill="#ffd23f">PULL RIGHT IN.</text><path d="M0 220h360v20H0z" fill="#3a4049"></path>
+<g clip-path="url(#bay)"><path d="M32 50h296v170H32z" fill="url(#lit)"></path><path d="M60 50v24h60V50M240 50v24h60V50" fill="none" stroke="#7a4b14" stroke-width="3"></path><path d="M60 80L36 210H146L120 80zM240 80L214 210H324L300 80z" fill="url(#lc)"></path><path d="M60 74h60v7H60zM240 74h60v7h-60z" fill="#fff"></path><path d="M32 206h296v14H32z" fill="#6e4413"></path><ellipse cx="190" cy="213" rx="88" ry="6" fill="#1c0f02" opacity=".75"></ellipse><path d="M46 130h48v90H46z" fill="#a51f17"></path><path d="M46 148h48M46 166h48M46 184h48M64 139h12M64 157h12M64 175h12" stroke="#fff" stroke-width="2"></path>
+<path d="M124 192h26v20h-26z" fill="#0a0d12"></path><path d="M230 192h26v20h-26z" fill="#0a0d12"></path><path d="M136 146l18-38h72l18 38z" fill="#123c74"></path><path d="M146 144l14-29h60l14 29z" fill="url(#gw)"></path><path d="M172 115h16l-14 29h-16z" fill="#fff" opacity=".7"></path><path d="M116 152q2-8 16-8h116q14 0 16 8v44H116z" fill="url(#pnt)"></path><path d="M122 149h136" stroke="#d8efff" stroke-width="2"></path><path d="M160 164h60v16h-60z" fill="#0c1522"></path><path d="M160 169h60M160 175h60" stroke="#8b9bb0" stroke-width="1.5"></path><path d="M112 186h156v10H112z" fill="url(#chm)"></path><path d="M122 162h28v14h-22zM238 162h28l-6 14h-22z" fill="#fffbe0" stroke="#0c1522" stroke-width="2"></path><path d="M112 128h24v12h-20zM244 128h24l-4 12h-20z" fill="url(#pnt)"></path><circle cx="136" cy="169" r="34" fill="url(#hl)"></circle><circle cx="252" cy="169" r="34" fill="url(#hl)"></circle>
+<g class="mv door"><path d="M32 50h296v170H32z" fill="url(#dr)"></path><path d="M40 56h66v22h-66z" fill="url(#gw)" stroke="#5a6672" stroke-width="2"></path><path d="M112 56h66v22h-66z" fill="url(#gw)" stroke="#5a6672" stroke-width="2"></path><path d="M184 56h66v22h-66z" fill="url(#gw)" stroke="#5a6672" stroke-width="2"></path><path d="M256 56h66v22h-66z" fill="url(#gw)" stroke="#5a6672" stroke-width="2"></path><path d="M40 90h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M112 90h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M184 90h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M256 90h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M40 124h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M112 124h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M184 124h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M256 124h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M40 158h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M112 158h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M184 158h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M256 158h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M40 192h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M112 192h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M184 192h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M256 192h66v22h-66z" fill="#c3cbd4" stroke="#6d7986" stroke-width="2"></path><path d="M32 84.500h296M32 118.500h296M32 152.500h296M32 186.500h296" stroke="#808c99" stroke-width="1.500"></path><path d="M164 203h32v7h-32z" fill="#2b333d"></path></g></g>
+<path d="M32 220V50h296v170" fill="none" stroke="#f0f3f6" stroke-width="5"></path>
+</svg>
+<span style="display: flex; justify-content: space-between; gap: 12px; padding-top: 10px"><span style="font-weight: 600">Auto repair</span><span style="color: #7fd8ff" data-off="Open the bay" data-on="Close the bay">Open the bay</span></span>
+</button>
+
+</div>
 </section>
 
-<style>
-.studio{padding:28px;border:1px solid #f2c87988;border-radius:12px;background:linear-gradient(160deg,#141106d9,#03060be6);display:grid;gap:18px;grid-template-columns:1fr auto;align-items:center}
-.studio h2{margin:0 0 6px}
-.studio p{margin:0;color:#cfe3f2;max-width:52ch}
-.studio .cta{margin:0}
-@media(max-width:820px){.studio{grid-template-columns:1fr;padding:22px}}
-</style>
-<section class="band" id="studio">
-  <div class="w">
-    <div class="studio">
-      <div>
-        <h2>Own a local business?</h2>
-        <p>We build you a free sample homepage first. Like it? Rent it for $99 a month with nothing down, or buy it.</p>
-      </div>
-      <div class="cta"><a class="btn solid" href="/web-studio.html#start">GET A FREE SAMPLE</a><a class="btn" href="/web-studio.html#packages">PACKAGES</a></div>
-    </div>
-  </div>
+<section id="pricing" style="background: #0d1833">
+<div style="max-width: 1120px; margin: 0 auto; padding: 56px 20px">
+<h2 style="margin: 0 0 20px; font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 42px; line-height: 1">What it costs</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); column-gap: 48px">
+<div style="display: flex; justify-content: space-between; gap: 20px; padding: 18px 0; border-top: 1px solid #2b4377"><div><h3 style="margin: 0; font-weight: 600; font-size: 19px">Rent your site</h3><div style="color: #c6d1e8">One page, hosting and edits. Nothing down, 12-month commitment.</div></div><div style="color: #e9bd55; font-weight: 600; font-size: 19px; white-space: nowrap">$99 a month</div></div>
+<div style="display: flex; justify-content: space-between; gap: 20px; padding: 18px 0; border-top: 1px solid #2b4377"><div><h3 style="margin: 0; font-weight: 600; font-size: 19px">Buy your site</h3><div style="color: #c6d1e8">One time. Yours from day one.</div></div><div style="color: #e9bd55; font-weight: 600; font-size: 19px; white-space: nowrap">From $600</div></div>
+<div style="display: flex; justify-content: space-between; gap: 20px; padding: 18px 0; border-top: 1px solid #2b4377"><div><h3 style="margin: 0; font-weight: 600; font-size: 19px">Care plan</h3><div style="color: #c6d1e8">For sites you buy: hosting, small edits, monthly report.</div></div><div style="color: #e9bd55; font-weight: 600; font-size: 19px; white-space: nowrap">$75 a month</div></div>
+<div style="display: flex; justify-content: space-between; gap: 20px; padding: 18px 0; border-top: 1px solid #2b4377"><div><h3 style="margin: 0; font-weight: 600; font-size: 19px">Google reviews</h3><div style="color: #c6d1e8">We answer every new one.</div></div><div style="color: #e9bd55; font-weight: 600; font-size: 19px; white-space: nowrap">From $49 a month</div></div>
+</div>
+<a href="/web-studio.html#packages" style="display: inline-block; margin-top: 12px; padding: 12px 0; font-weight: 600">See every package</a>
+</div>
 </section>
 
-<section class="band" id="pulse">
-  <div class="w">
-    <h2>The market, breathing.</h2>
-    <p class="sub">Every tick lights up the grid behind you.</p>
-    <div class="tape" id="tape"></div>
-    <div class="marquee" aria-hidden="true"><div id="marq"></div></div>
-    <p class="src" id="src">Connecting to the live feed…</p>
-  </div>
-</section>
-
-<style>
-/* Free ebook: CSS-only motion (transform and opacity), off under reduced motion */
-.book{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:26px;border:1px solid #f2c87988;border-radius:12px;background:linear-gradient(160deg,#141106d9,#03060be6)}
-.book .cover{display:block;width:clamp(120px,22vw,190px);aspect-ratio:480/621;border-radius:4px;overflow:hidden;box-shadow:0 14px 40px #000c,0 0 0 1px #f2c87955,0 0 26px #f2c87933;transform-origin:50% 90%}
-.book picture,.bookpop picture{display:block;height:100%}
-.book img,.bookpop img{display:block;width:100%;height:100%;object-fit:cover}
-.book small{display:inline-block;font:800 11px Orbitron,sans-serif;letter-spacing:.18em;color:var(--gold);margin-bottom:8px}
-.book h2{margin:0 0 8px}
-.book p{margin:0 0 20px;color:#cfe3f2;max-width:46ch}
-.book .cta{margin:0}
-@media(max-width:600px){.book{grid-template-columns:1fr;justify-items:center;text-align:center;padding:24px 18px}.book .cta{justify-content:center}}
-@keyframes jig{0%,84%,100%{transform:none}86%{transform:translateY(-6px) rotate(-6deg)}88%{transform:translateY(-6px) rotate(5deg)}90%{transform:translateY(-3px) rotate(-4deg)}92%{transform:rotate(2deg)}94%{transform:none}}
-@media (prefers-reduced-motion:no-preference){.book .cover{animation:jig 6s ease-in-out 1s infinite}.book:hover .cover{animation:none;transform:translateY(-4px) rotate(-2deg);transition:transform .2s}}
-</style>
-<section class="band" id="ebook">
-  <div class="w">
-    <div class="book">
-      <a class="cover" href="/ebook/the-dip-before-the-rise.pdf" target="_blank" rel="noopener" aria-label="Read The Dip Before the Rise (PDF, opens in a new tab)"><picture><source srcset="/assets/img/ebook-dip-cover-480.webp" type="image/webp"><img src="/assets/img/ebook-dip-cover-480.jpg" width="480" height="621" alt="Cover of The Dip Before the Rise" loading="lazy" decoding="async"></picture></a>
-      <div>
-        <small>FREE EBOOK</small>
-        <h2>The Dip Before the Rise</h2>
-        <p>Every great company hit the dip. Six stages of struggle, and how they climbed out. A 25-minute read.</p>
-        <div class="cta"><a class="btn solid" href="/ebook/the-dip-before-the-rise.pdf" target="_blank" rel="noopener">READ IT FREE</a></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-<style>
-.doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-@media(max-width:900px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){.doors{grid-template-columns:1fr}}
-.door{position:relative;display:block;padding:22px 18px 20px;min-height:170px;border:1px solid var(--line);border-radius:10px;background:#03060bcc;overflow:hidden;transform-style:preserve-3d;transition:transform .15s,border-color .2s,box-shadow .2s}
-.door:hover{border-color:var(--cy);box-shadow:0 0 30px #18e6ff44}
-.door svg{width:38px;height:38px;stroke:var(--cy);fill:none;stroke-width:1.6;filter:drop-shadow(0 0 6px #18e6ff)}
-.door b{display:block;font:800 18px Orbitron,sans-serif;margin:16px 0 4px;letter-spacing:.04em}
-.door span{color:var(--dim);font-size:14px}
-.door::before{content:"";position:absolute;left:0;top:0;height:2px;width:100%;background:linear-gradient(90deg,transparent,var(--cy),transparent);transform:translateX(-100%);transition:.6s}
-.door:hover::before{transform:translateX(100%)}
-</style>
-<section class="band">
-  <div class="w">
-    <h2>Choose your grid.</h2>
-    <p class="sub">Four ways in.</p>
-    <div class="doors" id="doors"></div>
-  </div>
-</section>
 </main>
 
-<style>
-footer{padding:40px 0 50px;border-top:1px solid var(--line);background:#03060bdd;font-size:13px;color:var(--dim)}
-footer .w{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
-footer b{color:var(--gold);font-family:Orbitron,sans-serif;letter-spacing:.12em}
-footer p{margin:0;max-width:62ch}
-</style>
-<footer>
-  <div class="w">
-    <div><b>永不放棄</b><p>Market data and research are educational, not financial advice. Trading carries substantial risk; past results don't guarantee future results.</p></div>
-    <div>© <span id="yr">2026</span> TK Empire · <a href="mailto:signals@tkempire.io">signals@tkempire.io</a></div>
-  </div>
-</footer>
-
-<style>
-/* small book in the corner: slides in, does a little jig every few seconds, hides near the ebook band and footer */
-.bookpop{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:25;display:block;width:64px;aspect-ratio:480/621;border-radius:3px;box-shadow:0 10px 28px #000d,0 0 0 1px #f2c87977,0 0 18px #f2c87944;transform-origin:50% 100%;opacity:0;transform:translateY(24px);visibility:hidden;transition:opacity .35s,transform .35s,visibility 0s .35s;pointer-events:none}
-.bookpop.on{opacity:1;transform:none;visibility:visible;transition:opacity .35s,transform .35s,visibility 0s;pointer-events:auto} /* hidden also takes it out of the tab order */
-.bookpop span{position:absolute;left:50%;top:-11px;translate:-50%;white-space:nowrap;font:800 8px Orbitron,sans-serif;letter-spacing:.08em;color:#1a1206;background:var(--gold);padding:3px 6px;border-radius:99px;box-shadow:0 0 10px #f2c87988}
-.bookpop img{border-radius:3px}
-.bookpop-x{position:absolute;bottom:-8px;left:-10px;width:24px;height:24px;border-radius:50%;border:1px solid #f2c87988;background:#03060bf0;color:var(--gold);font:700 14px/1 Manrope,sans-serif;cursor:pointer;padding:0}
-.bookpop-x::before{content:"";position:absolute;inset:-10px}
-@media(min-width:760px){.bookpop{width:78px;right:22px;bottom:22px}}
-@media (prefers-reduced-motion:no-preference){.bookpop.on .jig{animation:jig 6s ease-in-out 2s infinite}}
-.bookpop .jig{display:block;height:100%;transform-origin:50% 100%}
-</style>
-<div class="bookpop" id="bookpop">
-  <a class="jig" href="/ebook/the-dip-before-the-rise.pdf" target="_blank" rel="noopener" aria-label="Free ebook: The Dip Before the Rise (PDF, opens in a new tab)"><span>FREE EBOOK</span><picture><source srcset="/assets/img/ebook-dip-cover-480.webp" type="image/webp"><img src="/assets/img/ebook-dip-cover-480.jpg" width="480" height="621" alt="" decoding="async"></picture></a>
-  <button class="bookpop-x" id="bookpopX" type="button" aria-label="Hide the ebook">×</button>
+<footer style="border-top: 1px solid #2b4377">
+<div style="max-width: 1120px; margin: 0 auto; padding: 40px 20px 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px">
+<div><div lang="zh-Hant" style="font-size: 34px; line-height: 1.2; color: #e9bd55">永不放棄</div><div style="color: #c6d1e8">Never give up</div></div>
+<a href="mailto:architect@tkempire.io" style="padding: 10px 0">architect@tkempire.io</a>
 </div>
-<script>
-{
-/* show after a beat; hide while the ebook band or footer is on screen, or once dismissed */
-const pop=document.getElementById('bookpop');let dismissed=false;try{dismissed=localStorage.getItem('tk-ebook-pop')==='hidden'}catch{}
-if(dismissed)pop.remove();else{
-  const seen=new Set();let ready=false;
-  const set=()=>pop.classList.toggle('on',ready&&!seen.size);
-  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));set()},{threshold:.15});
-    ['ebook'].forEach(id=>{const el=document.getElementById(id);if(el)io.observe(el)});const f=document.querySelector('footer');if(f)io.observe(f);}
-  setTimeout(()=>{ready=true;set()},1200);
-  document.getElementById('bookpopX').onclick=()=>{pop.remove();try{localStorage.setItem('tk-ebook-pop','hidden')}catch{}};
-}
-}
-</script>
-
-<script>
-{
-const $=id=>document.getElementById(id);
-const MQ=matchMedia('(prefers-reduced-motion: reduce)');
-let RM=MQ.matches;
-$('yr').textContent=new Date().getFullYear();
-
-/* ---------- title boot (letters are visible by default; CSS animates them only when motion is allowed) ---------- */
-{let i=0;const wrap=el=>{const t=el.textContent;el.textContent='';[...t].forEach(c=>{const s=document.createElement('span');s.className='ch';s.textContent=c;s.style.animationDelay=(0.05+i++*0.035)+'s';el.appendChild(s)})};
- const h=$('title'),sp=h.querySelector('.g');const first=h.firstChild;const tk=document.createElement('span');tk.style.cssText='display:inline;color:inherit;text-shadow:inherit';tk.textContent=first.textContent;h.replaceChild(tk,first);wrap(tk);wrap(sp);}
-
-/* ---------- menu ---------- */
-const menu=$('menu'),mb=$('menuBtn');
-const setMenu=o=>{menu.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':''};
-mb.onclick=()=>setMenu(true);$('menuClose').onclick=()=>setMenu(false);
-menu.addEventListener('click',e=>{if(e.target.tagName==='A')setMenu(false)});
-addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
-
-/* ---------- doors ---------- */
-const DOORS=[
- ['/eai-live.html','Live Deck','Real-time charts and setups across 15 markets','<path d="M3 17l5-6 4 3 6-8 3 4"/><path d="M3 21h18"/>'],
- ['/smart-money.html','Wallets','What the wallets worth watching are holding','<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 9h18"/>'],
- ['/smart-money-flow.html','Smart Money','Follow where the big wallets move','<path d="M4 6h10l-3-3M20 18H10l3 3"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/>'],
- ['/radar.html','Radar','Sweep the market for what\'s waking up','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/>']];
-$('doors').innerHTML=DOORS.map(d=>`<a class="door" href="${d[0]}"><svg viewBox="0 0 24 24">${d[3]}</svg><b>${d[1]}</b><span>${d[2]}</span></a>`).join('');
-document.querySelectorAll('.door').forEach(el=>{
-  el.addEventListener('pointermove',e=>{if(RM)return;const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`perspective(600px) rotateY(${x*12}deg) rotateX(${-y*12}deg) translateZ(6px)`});
-  el.addEventListener('pointerleave',()=>el.style.transform='');
-});
-
-/* ---------- background: shared grid (/assets/js/empire-grid.js) ---------- */
-const DPR=Math.min(devicePixelRatio||1,1.5);
-const spawn=(x,y,col,n)=>{if(!RM&&window.empireGridSpawn)empireGridSpawn(x,y,col,n)};
-const poke=(x,y,col,n)=>{if(!RM&&window.empireGridPoke)empireGridPoke(x,y,col,n)};
-
-/* ---------- live market ----------
-   Each asset keeps its own source and freshness:
-   - 'ws'   a mid price from the CURRENT socket generation, after that socket has delivered at least one
-            valid asset tick, received within WS_FRESH. Earlier generations never count.
-   - 'poll' a validated /api/eai-market mark price, fresh until its source retrieved_at + POLL_FRESH
-            (client receipt time never renews it), used only while that asset has no qualified stream tick
-   - 'stale' a last value past its source's deadline (shown dimmed, never as live)
-   A socket that is open but silent, or sends only empty or malformed messages, is treated as down. Delayed HTTP responses and obsolete sockets
-   can never overwrite newer state. Only prices received from these two sources are shown. */
-const WS_URL='wss://api.hyperliquid.xyz/ws',WS_FRESH=15000,WS_SILENT=10000,POLL_MS=60000,POLL_FRESH=120000,MAX_BACKOFF=30000;
-const MAIN=['BTC','ETH','SOL'],ALL=['BTC','ETH','SOL','XRP','DOGE','ADA','AVAX','LINK','DOT','BNB','APT','ARB','OP','INJ','TIA'];
-const S={};ALL.forEach(k=>S[k]={px:null,prev:null,src:null,at:0,gen:0,hist:[]}); // at: source time for poll, receipt time for ws
-$('tape').innerHTML=MAIN.map(k=>`<div class="tk" id="tk-${k}" data-src="none"><div class="row"><b>${k}</b><span class="srcTag" id="tag-${k}">Waiting</span><span class="ch" id="ch-${k}">—</span></div><div class="px" id="px-${k}">—</div><canvas id="sp-${k}"></canvas></div>`).join('');
-const fmt=v=>v==null?'—':v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:0}):v>=10?v.toFixed(2):v>=1?v.toFixed(3):v.toFixed(4);
-const pct=(a,b)=>a&&b?((a/b-1)*100):null;
-const pos=v=>{const n=typeof v==='number'?v:(typeof v==='string'&&/^\d+(\.\d+)?$/.test(v)?Number(v):NaN);return Number.isFinite(n)&&n>0&&n<1e9?n:null};
-function spark(k){
-  const c=$('sp-'+k);if(!c)return;const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const x=c.getContext('2d');
-  if(c.width!==Math.round(w*DPR)){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR)}x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,w,h);
-  const d=S[k].hist;if(d.length<2)return;
-  const lo=Math.min(...d),hi=Math.max(...d),rg=hi-lo||1,X=i=>i/(d.length-1)*(w-8)+2,Y=v=>h-6-(v-lo)/rg*(h-14);
-  const up=d[d.length-1]>=d[0],col=up?'61,255,168':'255,77,122';
-  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,`rgba(${col},.35)`);g.addColorStop(1,`rgba(${col},0)`);
-  x.beginPath();d.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
-  x.lineTo(X(d.length-1),h);x.lineTo(X(0),h);x.fillStyle=g;x.fill();
-  x.beginPath();d.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
-  x.strokeStyle=`rgba(${col},.25)`;x.lineWidth=6;x.stroke();x.strokeStyle=`rgb(${col})`;x.lineWidth=2;x.stroke();
-  const lx=X(d.length-1),ly=Y(d[d.length-1]);
-  x.fillStyle='#fff';x.beginPath();x.arc(lx,ly,3,0,7);x.fill();
-}
-const dirty=new Set();setInterval(()=>{dirty.forEach(spark);dirty.clear()},250);addEventListener('resize',()=>MAIN.forEach(k=>dirty.add(k)));
-const flashT={};
-function setPrice(k,px,src,at,g){
-  const s=S[k];const old=s.px;s.px=px;s.src=src;s.at=at;s.gen=g;
-  if(!MAIN.includes(k))return;
-  s.hist.push(px);if(s.hist.length>160)s.hist.shift();dirty.add(k);
-  $('px-'+k).textContent=fmt(px);changeText(k);
-  if(old&&px!==old){const el=$('tk-'+k),dir=px>old?'up':'dn';el.classList.remove('up','dn');el.classList.add(dir);clearTimeout(flashT[k]);flashT[k]=setTimeout(()=>el.classList.remove(dir),700);
-    const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&Math.random()<.6)spawn(r.left+r.width/2,Math.min(r.top,innerHeight*.5),dir,1);}
-}
-function changeText(k){const s=S[k],ch=$('ch-'+k);if(!ch)return;const card=$('tk-'+k),p=pct(s.px,s.prev);if(p==null){ch.textContent='—';ch.className='ch';card.classList.remove('day-up','day-dn');return}ch.textContent=(p>=0?'+':'')+p.toFixed(2)+'%';ch.className='ch '+(p>=0?'up-t':'dn-t');card.classList.toggle('day-up',p>=0);card.classList.toggle('day-dn',p<0)}
-function stateOf(k,now){const s=S[k];if(s.px==null)return 'none';if(s.src==='ws'&&s.gen===gen&&wsAlive&&now-s.at<WS_FRESH)return 'ws';if(s.src==='poll'&&now-s.at<POLL_FRESH)return 'poll';return 'stale'}
-const TAG={ws:'Live mid',poll:'Polled mark',stale:'Stale',none:'Waiting'};
-let rTimer=null;
-function render(){
-  const now=Date.now(),st=MAIN.map(k=>stateOf(k,now));
-  // re-render exactly when the next shown price reaches its deadline, not on the next 1 s tick
-  clearTimeout(rTimer);let next=Infinity;
-  for(const k of ALL){const s=S[k],x=stateOf(k,now);if(x==='ws')next=Math.min(next,s.at+WS_FRESH);else if(x==='poll')next=Math.min(next,s.at+POLL_FRESH)}
-  if(next<Infinity)rTimer=setTimeout(render,Math.max(0,next-now));
-  MAIN.forEach((k,i)=>{const el=$('tk-'+k);if(el.dataset.src!==st[i]){el.dataset.src=st[i];$('tag-'+k).textContent=TAG[st[i]]}});
-  let state,text;const fresh=st.filter(x=>x==='ws'||x==='poll');
-  if(!fresh.length&&st.every(x=>x==='none')){state='offline';text='Market data offline. Retrying.'}
-  else if(fresh.length<st.length){const t=Math.max(...MAIN.map(k=>S[k].at));state=fresh.length?'partial':'stale';text=(fresh.length?'Some prices are stale':'Prices are stale')+(t?', last update '+new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'}):'')+'. Retrying.'}
-  else if(fresh.every(x=>x==='ws')){state='live';text='Live: Hyperliquid perpetual mid prices, streaming. Indicative, not executable.'}
-  else if(fresh.every(x=>x==='poll')){state='polled';text='Polled: Hyperliquid perpetual mark prices, refreshed every minute. Indicative, not executable.'}
-  else{state='mixed';text='Mixed: streaming mid prices and polled mark prices. Indicative, not executable.'}
-  const src=$('src');if(src.dataset.state!==state||src.textContent!==text){src.dataset.state=state;src.textContent=text}
-  marquee(now);
-}
-let marqT=0;function marquee(now){if(now-marqT<4000)return;marqT=now;
-  const items=ALL.filter(k=>{const x=stateOf(k,now);return x==='ws'||x==='poll'}).map(k=>{const p=pct(S[k].px,S[k].prev);return `<span><em>${k}</em>${fmt(S[k].px)} ${p==null?'':`<b class="${p>=0?'up-t':'dn-t'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(2)}%</b>`}</span>`}).join('');
-  $('marq').innerHTML=items?items+items:'';}
-const getJ=async(u,ms=6000)=>{const c=new AbortController(),id=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{cache:'no-store',signal:c.signal,headers:{Accept:'application/json'}});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(id)}};
-
-/* HTTP: validated, ordered. A response older than one already applied is dropped. */
-let pollSeq=0,appliedSeq=0,appliedAt=0;
-async function poll(){
-  const seq=++pollSeq;let d;
-  try{d=await getJ('/api/eai-market')}catch{return}
-  if(seq<appliedSeq)return;
-  const t=d&&typeof d.retrieved_at==='string'?Date.parse(d.retrieved_at):NaN,age=Date.now()-t;
-  if(!d||d.status!=='ok'||d.source!=='HYPERLIQUID_PERP_CONTEXT'||!d.assets||typeof d.assets!=='object'||!Number.isFinite(t)||age<-30000||age>=POLL_FRESH||t<=appliedAt)return; // identical or older snapshots change nothing
-  appliedSeq=seq;appliedAt=t;
-  const off=new Set(Array.isArray(d.unavailable)?d.unavailable:[]),now=Date.now();
-  for(const k of ALL){
-    const a=Object.prototype.hasOwnProperty.call(d.assets,k)?d.assets[k]:null;if(!a||off.has(k))continue;
-    const mark=pos(a.mark),prev=pos(a.prev_day);if(!mark||!prev)continue;
-    S[k].prev=prev;
-    // never replace a qualified stream price, nor a value newer than this snapshot
-    if(stateOf(k,now)==='ws'||t<=S[k].at)changeText(k);else setPrice(k,mark,'poll',t,0);
-  }
-  marqT=0;render();
-}
-async function seed(){
-  await Promise.all(MAIN.map(async k=>{try{const d=await getJ(`/api/eai-candles?coin=${k}&interval=15m`);if(!d||d.status!=='ok'||d.coin!==k||!Array.isArray(d.candles))return;
-    const cl=d.candles.slice(-96).map(c=>pos(c&&c.c)).filter(Boolean);if(cl.length>5&&S[k].hist.length<cl.length){S[k].hist=cl.concat(S[k].hist);dirty.add(k)}}catch{}}));
-}
-
-/* WebSocket: one current socket (by generation), one reconnect timer, silence counts as down. */
-let gen=0,sock=null,lastMsg=0,backoff=1000,reTimer=null,wsAlive=false; // wsAlive: the current socket has delivered at least one valid asset tick
-function down(){
-  gen++;wsAlive=false;const old=sock;sock=null;if(old){old.onopen=old.onmessage=old.onclose=old.onerror=null;try{old.close()}catch{}}
-  render(); // show the disconnect at once
-  poll();
-  clearTimeout(reTimer);reTimer=setTimeout(()=>{reTimer=null;connect()},backoff);backoff=Math.min(backoff*2,MAX_BACKOFF);
-}
-function connect(){
-  clearTimeout(reTimer);reTimer=null;
-  const my=++gen;wsAlive=false;let s;
-  try{s=new WebSocket(WS_URL)}catch{down();return}
-  sock=s;lastMsg=Date.now();render();
-  s.onopen=()=>{if(my!==gen)return;try{s.send(JSON.stringify({method:'subscribe',subscription:{type:'allMids'}}))}catch{}};
-  s.onmessage=e=>{if(my!==gen)return;let m;try{m=JSON.parse(e.data)}catch{return}
-    if(!m||m.channel!=='allMids'||!m.data||!m.data.mids||typeof m.data.mids!=='object')return;
-    const now=Date.now(),ticks=[];
-    for(const k of ALL){const v=Object.prototype.hasOwnProperty.call(m.data.mids,k)?pos(m.data.mids[k]):null;if(v)ticks.push([k,v])}
-    if(!ticks.length)return; // empty or malformed: not market data, not a sign of health
-    lastMsg=now;backoff=1000;wsAlive=true;
-    for(const [k,v] of ticks)setPrice(k,v,'ws',now,my);
-    render()};
-  s.onclose=()=>{if(my===gen)down()};
-  s.onerror=()=>{if(my===gen)down()};
-}
-setInterval(()=>{if(sock&&Date.now()-lastMsg>WS_SILENT)down();render()},1000);
-poll();seed();connect();setInterval(poll,POLL_MS);render();
-
-
-/* ---------- motion preference can change while the page is open ---------- */
-const onMotion=e=>{RM=e.matches;if(RM){document.querySelectorAll('.door').forEach(el=>el.style.transform='')}};
-if(MQ.addEventListener)MQ.addEventListener('change',onMotion);else if(MQ.addListener)MQ.addListener(onMotion);
-}
-</script>
-<script src="/assets/js/empire-grid.js?v=5" defer></script>
+</footer>
+</div>
+<script src="/assets/js/studio-home.js?v=1" defer></script>
 </body>
 </html>
