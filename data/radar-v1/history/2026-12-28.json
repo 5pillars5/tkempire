@@ -1073,7 +1073,10 @@
         "thin": false,
         "sharp": true
       },
-      "after24h": null
+      "after24h": {
+        "status": "unavailable",
+        "reason": "missed_24h_window"
+      }
     },
     {
       "tx": "0x70238cdffeedf497a140cce527ae3b1040cf0ccdd62b0ab5b8002fafefe04213",
@@ -2125,8 +2128,37 @@
         "sharp": false
       },
       "after24h": null
+    },
+    {
+      "tx": "0x438584b3f43000f5fbe829500011e71066c46a6b07999c8a939288a089236f37",
+      "at": "2026-12-28T20:02:30.000Z",
+      "seen_at": "2026-12-29T09:04:41.444Z",
+      "wallet": "0x88c4919de76e526d55a32c1f8afb439dd1f1129a",
+      "who": "Sardonic-Lentil",
+      "flags": [
+        "SHARP"
+      ],
+      "usd": 5100.03,
+      "side": "BUY",
+      "outcome": "Yes",
+      "toward_yes": true,
+      "price": 0.898252837,
+      "market": "0x50642b28be893e8752649e9ae6d687558fc5dcfeeecd10713cf59ef6ea0edce4",
+      "question": "Will the Fed increase interest rates by 25 bps after the January 2027 meeting?",
+      "label": "25 bps increase",
+      "cat": "fed",
+      "yes_at_scan": 0.865,
+      "wallet_profile": {
+        "trades": 572,
+        "age_days": 330.5,
+        "pnl": 315137,
+        "new_wallet": false,
+        "thin": false,
+        "sharp": true
+      },
+      "after24h": null
     }
   ],
   "sent": [],
-  "updated_at": "2026-12-29T08:58:49.875Z"
+  "updated_at": "2026-12-29T09:04:41.444Z"
 }
