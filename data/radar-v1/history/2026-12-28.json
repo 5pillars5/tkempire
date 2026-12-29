@@ -1137,7 +1137,10 @@
         "thin": true,
         "sharp": false
       },
-      "after24h": null
+      "after24h": {
+        "status": "unavailable",
+        "reason": "missed_24h_window"
+      }
     },
     {
       "tx": "0xd2b2fa1b886c698e03ddf2c2bbc5cf8c060c427f2ac3cac57c04deb53c0de3bc",
@@ -1202,7 +1205,14 @@
         "thin": false,
         "sharp": true
       },
-      "after24h": null
+      "after24h": {
+        "status": "verified_24h",
+        "checked_at": "2026-12-29T09:18:58.679Z",
+        "sample_started_at": "2026-12-29T09:18:55.214Z",
+        "yes": 0.9775,
+        "edge_points": 2.8,
+        "right_way": true
+      }
     },
     {
       "tx": "0x147d768375bb9f1bd09f235dbc9c05f3f11fb926be140a0d195d9141f0776a99",
@@ -2163,5 +2173,5 @@
     }
   ],
   "sent": [],
-  "updated_at": "2026-12-29T09:13:09.291Z"
+  "updated_at": "2026-12-29T09:18:55.214Z"
 }
