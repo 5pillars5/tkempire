@@ -888,6 +888,28 @@
       "lag_ms": 319552
     },
     {
+      "id": "DOT|1h|1798506000000|setup",
+      "type": "setup",
+      "at": 1798509600000,
+      "pair": "DOT",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "breakdown",
+      "level": 0.519625,
+      "touches": 2,
+      "entry": 0.51744,
+      "stop": 0.522191,
+      "targets": [
+        0.512689,
+        0.507938,
+        0.503187
+      ],
+      "at_iso": "2026-12-29T02:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 14598669
+    },
+    {
       "id": "ETH|1h|1798423200000|stop",
       "type": "stop",
       "at": 1798509600000,
@@ -1486,6 +1508,22 @@
       "lag_ms": 143541
     },
     {
+      "id": "DOT|1h|1798506000000|stop",
+      "type": "stop",
+      "at": 1798516800000,
+      "pair": "DOT",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 0.51744,
+      "price": 0.522191,
+      "after_tp": 0,
+      "pnl_r": -1.098,
+      "result": "STOPPED",
+      "at_iso": "2026-12-29T04:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 7398669
+    },
+    {
       "id": "INJ|1h|1798430400000|stop",
       "type": "stop",
       "at": 1798516800000,
@@ -1872,7 +1910,215 @@
       "at_iso": "2026-12-29T05:00:00.000Z",
       "observed_at": "2026-12-29T05:05:38.688Z",
       "lag_ms": 338688
+    },
+    {
+      "id": "ADA|1h|1798516800000|stop",
+      "type": "stop",
+      "at": 1798524000000,
+      "pair": "ADA",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 0.12492,
+      "price": 0.12428,
+      "after_tp": 0,
+      "pnl_r": -1.1758,
+      "result": "STOPPED",
+      "at_iso": "2026-12-29T06:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 198669
+    },
+    {
+      "id": "ADA|1h|1798520400000|setup",
+      "type": "setup",
+      "at": 1798524000000,
+      "pair": "ADA",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "resistance rejection",
+      "level": 0.12554,
+      "touches": 2,
+      "entry": 0.1242,
+      "stop": 0.126092,
+      "targets": [
+        0.122308,
+        0.120416,
+        0.118524
+      ],
+      "at_iso": "2026-12-29T06:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 198669
+    },
+    {
+      "id": "BNB|1h|1798520400000|setup",
+      "type": "setup",
+      "at": 1798524000000,
+      "pair": "BNB",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "resistance rejection",
+      "level": 464.896,
+      "touches": 5,
+      "entry": 462.81,
+      "stop": 466.0539,
+      "targets": [
+        459.5661,
+        456.3223,
+        453.0784
+      ],
+      "at_iso": "2026-12-29T06:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 198669
+    },
+    {
+      "id": "DOGE|1h|1798520400000|setup",
+      "type": "setup",
+      "at": 1798524000000,
+      "pair": "DOGE",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "resistance rejection",
+      "level": 0.047743,
+      "touches": 2,
+      "entry": 0.047552,
+      "stop": 0.047934,
+      "targets": [
+        0.04717,
+        0.046789,
+        0.046407
+      ],
+      "at_iso": "2026-12-29T06:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 198669
+    },
+    {
+      "id": "ETH|1h|1798520400000|setup",
+      "type": "setup",
+      "at": 1798524000000,
+      "pair": "ETH",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "resistance rejection",
+      "level": 1586.85,
+      "touches": 4,
+      "entry": 1576.9,
+      "stop": 1592.85,
+      "targets": [
+        1560.95,
+        1544.99,
+        1529.04
+      ],
+      "at_iso": "2026-12-29T06:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 198669
+    },
+    {
+      "id": "INJ|1h|1798509600000|tp3",
+      "type": "tp",
+      "n": 3,
+      "at": 1798524000000,
+      "pair": "INJ",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 4.9932,
+      "price": 5.1443,
+      "pnl_r": 1.9108,
+      "result": "TP3",
+      "at_iso": "2026-12-29T06:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 198669
+    },
+    {
+      "id": "INJ|1h|1798520400000|setup",
+      "type": "setup",
+      "at": 1798524000000,
+      "pair": "INJ",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "resistance rejection",
+      "level": 5.1261,
+      "touches": 5,
+      "entry": 5.0809,
+      "stop": 5.1552,
+      "targets": [
+        5.0066,
+        4.9322,
+        4.8579
+      ],
+      "at_iso": "2026-12-29T06:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 198669
+    },
+    {
+      "id": "LINK|1h|1798520400000|setup",
+      "type": "setup",
+      "at": 1798524000000,
+      "pair": "LINK",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "standard",
+      "kind": "resistance rejection",
+      "level": 7.7531,
+      "touches": 11,
+      "entry": 7.6818,
+      "stop": 7.792,
+      "targets": [
+        7.5716,
+        7.4614,
+        7.3513
+      ],
+      "at_iso": "2026-12-29T06:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 198669
+    },
+    {
+      "id": "OP|1h|1798520400000|setup",
+      "type": "setup",
+      "at": 1798524000000,
+      "pair": "OP",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "resistance rejection",
+      "level": 0.062417,
+      "touches": 3,
+      "entry": 0.06175,
+      "stop": 0.062768,
+      "targets": [
+        0.060732,
+        0.059714,
+        0.058696
+      ],
+      "at_iso": "2026-12-29T06:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 198669
+    },
+    {
+      "id": "XRP|1h|1798520400000|setup",
+      "type": "setup",
+      "at": 1798524000000,
+      "pair": "XRP",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "resistance rejection",
+      "level": 0.775122,
+      "touches": 6,
+      "entry": 0.76697,
+      "stop": 0.777354,
+      "targets": [
+        0.756586,
+        0.746201,
+        0.735817
+      ],
+      "at_iso": "2026-12-29T06:00:00.000Z",
+      "observed_at": "2026-12-29T06:03:18.669Z",
+      "lag_ms": 198669
     }
   ],
-  "updated_at": "2026-12-29T05:05:38.688Z"
+  "updated_at": "2026-12-29T06:03:18.669Z"
 }
