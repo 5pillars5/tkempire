@@ -804,7 +804,10 @@
         "thin": true,
         "sharp": false
       },
-      "after24h": null
+      "after24h": {
+        "status": "unavailable",
+        "reason": "missed_24h_window"
+      }
     },
     {
       "tx": "0x77bd793ea71ebc45257f24bd41e9a44a8bc52f6dd22d2656e2701751bfe9911b",
@@ -833,7 +836,10 @@
         "thin": false,
         "sharp": true
       },
-      "after24h": null
+      "after24h": {
+        "status": "unavailable",
+        "reason": "missed_24h_window"
+      }
     },
     {
       "tx": "0x685388941effc7a212d5b6fce2654bdf989eb87cd7b37d45e519ae1115e14e87",
@@ -2106,5 +2112,5 @@
     }
   ],
   "sent": [],
-  "updated_at": "2026-12-29T08:24:13.079Z"
+  "updated_at": "2026-12-29T08:29:59.083Z"
 }
