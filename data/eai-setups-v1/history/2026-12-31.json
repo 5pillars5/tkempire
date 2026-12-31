@@ -776,6 +776,22 @@
       "lag_ms": 61483002
     },
     {
+      "id": "SOL|1h|1798646400000|stop",
+      "type": "stop",
+      "at": 1798678800000,
+      "pair": "SOL",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 59.502,
+      "price": 60.638,
+      "after_tp": 0,
+      "pnl_r": -1.0471,
+      "result": "STOPPED",
+      "at_iso": "2026-12-31T01:00:00.000Z",
+      "observed_at": "2026-12-31T23:05:42.327Z",
+      "lag_ms": 79542327
+    },
+    {
       "id": "TIA|1h|1798621200000|stop",
       "type": "stop",
       "at": 1798678800000,
@@ -5838,7 +5854,97 @@
       "at_iso": "2026-12-31T22:00:00.000Z",
       "observed_at": "2026-12-31T22:02:15.800Z",
       "lag_ms": 135800
+    },
+    {
+      "id": "ADA|1h|1798750800000|stop",
+      "type": "stop",
+      "at": 1798758000000,
+      "pair": "ADA",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 0.12374,
+      "price": 0.12457,
+      "after_tp": 0,
+      "pnl_r": -1.1341,
+      "result": "STOPPED",
+      "at_iso": "2026-12-31T23:00:00.000Z",
+      "observed_at": "2026-12-31T23:05:42.327Z",
+      "lag_ms": 342327
+    },
+    {
+      "id": "APT|1h|1798754400000|setup",
+      "type": "setup",
+      "at": 1798758000000,
+      "pair": "APT",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "breakout",
+      "level": 0.321,
+      "touches": 3,
+      "entry": 0.3221,
+      "stop": 0.318907,
+      "targets": [
+        0.325293,
+        0.328486,
+        0.331679
+      ],
+      "at_iso": "2026-12-31T23:00:00.000Z",
+      "observed_at": "2026-12-31T23:05:42.327Z",
+      "lag_ms": 342327
+    },
+    {
+      "id": "ARB|1h|1798754400000|setup",
+      "type": "setup",
+      "at": 1798758000000,
+      "pair": "ARB",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "resistance rejection",
+      "level": 0.09523,
+      "touches": 2,
+      "entry": 0.09507,
+      "stop": 0.095949,
+      "targets": [
+        0.094191,
+        0.093313,
+        0.092434
+      ],
+      "at_iso": "2026-12-31T23:00:00.000Z",
+      "observed_at": "2026-12-31T23:05:42.327Z",
+      "lag_ms": 342327
+    },
+    {
+      "id": "BNB|1h|1798740000000|tp1",
+      "type": "tp",
+      "n": 1,
+      "at": 1798758000000,
+      "pair": "BNB",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 461.67,
+      "price": 464.6614,
+      "at_iso": "2026-12-31T23:00:00.000Z",
+      "observed_at": "2026-12-31T23:05:42.327Z",
+      "lag_ms": 342327
+    },
+    {
+      "id": "BNB|1h|1798747200000|stop",
+      "type": "stop",
+      "at": 1798758000000,
+      "pair": "BNB",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 460.66,
+      "price": 464.7542,
+      "after_tp": 0,
+      "pnl_r": -1.1013,
+      "result": "STOPPED",
+      "at_iso": "2026-12-31T23:00:00.000Z",
+      "observed_at": "2026-12-31T23:05:42.327Z",
+      "lag_ms": 342327
     }
   ],
-  "updated_at": "2026-12-31T22:02:15.800Z"
+  "updated_at": "2026-12-31T23:05:42.327Z"
 }
