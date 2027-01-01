@@ -998,7 +998,75 @@
       "at_iso": "2027-01-01T05:00:00.000Z",
       "observed_at": "2027-01-01T05:00:51.689Z",
       "lag_ms": 51689
+    },
+    {
+      "id": "OP|1h|1798779600000|setup",
+      "type": "setup",
+      "at": 1798783200000,
+      "pair": "OP",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "breakout",
+      "level": 0.062556,
+      "touches": 5,
+      "entry": 0.06291,
+      "stop": 0.062294,
+      "targets": [
+        0.063526,
+        0.064142,
+        0.064758
+      ],
+      "at_iso": "2027-01-01T06:00:00.000Z",
+      "observed_at": "2027-01-01T06:04:57.037Z",
+      "lag_ms": 297037
+    },
+    {
+      "id": "TIA|1h|1798729200000|stop",
+      "type": "stop",
+      "at": 1798783200000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 0.24291,
+      "price": 0.249503,
+      "after_tp": 0,
+      "pnl_r": -1.0332,
+      "result": "STOPPED",
+      "at_iso": "2027-01-01T06:00:00.000Z",
+      "observed_at": "2027-01-01T06:04:57.037Z",
+      "lag_ms": 297037
+    },
+    {
+      "id": "TIA|1h|1798761600000|tp1",
+      "type": "tp",
+      "n": 1,
+      "at": 1798783200000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "BUY",
+      "entry": 0.24493,
+      "price": 0.250717,
+      "at_iso": "2027-01-01T06:00:00.000Z",
+      "observed_at": "2027-01-01T06:04:57.037Z",
+      "lag_ms": 297037
+    },
+    {
+      "id": "TIA|1h|1798776000000|stop",
+      "type": "stop",
+      "at": 1798783200000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 0.24727,
+      "price": 0.248999,
+      "after_tp": 0,
+      "pnl_r": -1.1287,
+      "result": "STOPPED",
+      "at_iso": "2027-01-01T06:00:00.000Z",
+      "observed_at": "2027-01-01T06:04:57.037Z",
+      "lag_ms": 297037
     }
   ],
-  "updated_at": "2027-01-01T05:00:51.689Z"
+  "updated_at": "2027-01-01T06:04:57.037Z"
 }
