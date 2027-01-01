@@ -992,7 +992,10 @@
         "thin": false,
         "sharp": false
       },
-      "after24h": null
+      "after24h": {
+        "status": "unavailable",
+        "reason": "missed_24h_window"
+      }
     },
     {
       "tx": "0x4b887efd697a34e2c89d4130f87498e659bfb9e3eef04693fa4ff95c2ac19818",
@@ -1396,7 +1399,14 @@
         "thin": false,
         "sharp": true
       },
-      "after24h": null
+      "after24h": {
+        "status": "verified_24h",
+        "checked_at": "2027-01-01T15:05:23.489Z",
+        "sample_started_at": "2027-01-01T15:05:20.204Z",
+        "yes": 0.915,
+        "edge_points": 2,
+        "right_way": true
+      }
     },
     {
       "tx": "0xdf52c5a81f46fff2998a6180adcf792fb3f01465285e36b08c6793255f6e0a5b",
@@ -2446,5 +2456,5 @@
     }
   ],
   "sent": [],
-  "updated_at": "2027-01-01T14:59:31.354Z"
+  "updated_at": "2027-01-01T15:05:20.204Z"
 }
