@@ -1476,7 +1476,10 @@
         "thin": false,
         "sharp": true
       },
-      "after24h": null
+      "after24h": {
+        "status": "unavailable",
+        "reason": "missed_24h_window"
+      }
     },
     {
       "tx": "0xc27094cff046772cd66208478c4af166bac58ffc8dff7c89e5edd83c785e8cf4",
@@ -2465,8 +2468,37 @@
         "sharp": true
       },
       "after24h": null
+    },
+    {
+      "tx": "0xc9080b35fd1513a9e4ac239fcc46850add68a093cbc0c89570082b4ded0f04a6",
+      "at": "2026-12-31T19:08:01.000Z",
+      "seen_at": "2027-01-01T16:44:33.972Z",
+      "wallet": "0xb4f2592e67c333e73c923547cfe05e768180e5fa",
+      "who": "Smoggy-Sunglasses",
+      "flags": [
+        "SHARP"
+      ],
+      "usd": 7495.62,
+      "side": "BUY",
+      "outcome": "Yes",
+      "toward_yes": true,
+      "price": 0.6893816312,
+      "market": "0x017764f11160be33d0fbe72b4c3c4ac0b1000000000000000000000000000000",
+      "question": "Israel x Iran ceasefire continues through January 4, 2027?",
+      "label": "January 4, 2027",
+      "cat": "war",
+      "yes_at_scan": 0.655,
+      "wallet_profile": {
+        "trades": 662,
+        "age_days": 448.2,
+        "pnl": 167942,
+        "new_wallet": false,
+        "thin": false,
+        "sharp": true
+      },
+      "after24h": null
     }
   ],
   "sent": [],
-  "updated_at": "2027-01-01T16:09:20.190Z"
+  "updated_at": "2027-01-01T16:44:33.972Z"
 }
