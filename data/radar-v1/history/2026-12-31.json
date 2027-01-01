@@ -411,7 +411,10 @@
         "thin": false,
         "sharp": true
       },
-      "after24h": null
+      "after24h": {
+        "status": "unavailable",
+        "reason": "missed_24h_window"
+      }
     },
     {
       "tx": "0x09e1bf5103c9278ab04a12bd25f501ebd3379bd1c539d4c84ca13901bed92cd2",
@@ -512,7 +515,14 @@
         "thin": false,
         "sharp": true
       },
-      "after24h": null
+      "after24h": {
+        "status": "verified_24h",
+        "checked_at": "2027-01-01T05:01:35.698Z",
+        "sample_started_at": "2027-01-01T05:01:35.683Z",
+        "yes": 0.0005,
+        "edge_points": 0.2,
+        "right_way": true
+      }
     },
     {
       "tx": "0x5b23255d903e42ea1289c964196d75e74af04a71fceaf66fb07d94492a13f4ba",
@@ -2082,8 +2092,240 @@
         "sharp": true
       },
       "after24h": null
+    },
+    {
+      "tx": "0x076244cd7b0926e1ce7b7288153b62fbab70b52beb10f2140b9240f6c25a4183",
+      "at": "2026-12-31T23:23:16.000Z",
+      "seen_at": "2027-01-01T05:01:31.997Z",
+      "wallet": "0x30c2770b1a43816fab5e757cca9fe423ce8306a5",
+      "who": "LlamaLoco0000",
+      "flags": [
+        "SHARP"
+      ],
+      "usd": 20763.41,
+      "side": "BUY",
+      "outcome": "Yes",
+      "toward_yes": true,
+      "price": 0.377968902,
+      "market": "0xef36219a5c150ad7b0bf37607bf3833e16e88efa42f2c3da63742cbf1a65eaf4",
+      "question": "Russia military action against an EU country by December 31, 2027?",
+      "label": "December 31, 2027",
+      "cat": "war",
+      "yes_at_scan": 0.365,
+      "wallet_profile": {
+        "trades": 497,
+        "age_days": 1619.6,
+        "pnl": 772436,
+        "new_wallet": false,
+        "thin": false,
+        "sharp": true
+      },
+      "after24h": null
+    },
+    {
+      "tx": "0xf440f128ee833341eb18de1db212741cafbbab3f00189eac963335538da70f30",
+      "at": "2026-12-31T23:16:45.000Z",
+      "seen_at": "2027-01-01T05:01:31.997Z",
+      "wallet": "0x5cd5c8d7a17c78d7389d8b87b611aed83322ac33",
+      "who": "Vengeful-Netsuke",
+      "flags": [
+        "SHARP"
+      ],
+      "usd": 6370,
+      "side": "BUY",
+      "outcome": "Yes",
+      "toward_yes": true,
+      "price": 0.91,
+      "market": "0x50642b28be893e8752649e9ae6d687558fc5dcfeeecd10713cf59ef6ea0edce4",
+      "question": "Will the Fed increase interest rates by 25 bps after the January 2027 meeting?",
+      "label": "25 bps increase",
+      "cat": "fed",
+      "yes_at_scan": 0.905,
+      "wallet_profile": {
+        "trades": 10004,
+        "age_days": 883.2,
+        "pnl": 130356,
+        "new_wallet": false,
+        "thin": false,
+        "sharp": true
+      },
+      "after24h": null
+    },
+    {
+      "tx": "0x6e03a994eb7b33e534f7df4511698e44fce4c9f744ddc31377c55cce71363fbc",
+      "at": "2026-12-31T23:16:34.000Z",
+      "seen_at": "2027-01-01T05:01:31.997Z",
+      "wallet": "0x5cd5c8d7a17c78d7389d8b87b611aed83322ac33",
+      "who": "Vengeful-Netsuke",
+      "flags": [
+        "SHARP"
+      ],
+      "usd": 9100,
+      "side": "BUY",
+      "outcome": "Yes",
+      "toward_yes": true,
+      "price": 0.91,
+      "market": "0x50642b28be893e8752649e9ae6d687558fc5dcfeeecd10713cf59ef6ea0edce4",
+      "question": "Will the Fed increase interest rates by 25 bps after the January 2027 meeting?",
+      "label": "25 bps increase",
+      "cat": "fed",
+      "yes_at_scan": 0.905,
+      "wallet_profile": {
+        "trades": 10004,
+        "age_days": 883.2,
+        "pnl": 130356,
+        "new_wallet": false,
+        "thin": false,
+        "sharp": true
+      },
+      "after24h": null
+    },
+    {
+      "tx": "0x33a81d3dec298b50f3b5faa92dd21294371cac2d163d0f09b9bf1ff524f51547",
+      "at": "2026-12-31T21:54:28.000Z",
+      "seen_at": "2027-01-01T05:01:31.997Z",
+      "wallet": "0x2974bd0059e48f215c391882976e0f1b4c8c9c23",
+      "who": "Crowded-Distance",
+      "flags": [
+        "SHARP"
+      ],
+      "usd": 5000,
+      "side": "BUY",
+      "outcome": "Yes",
+      "toward_yes": true,
+      "price": 0.799340817,
+      "market": "0x016ee93afa0364f42ef081c6bc0a7c3a9a000000000000000000000000000000",
+      "question": "Israel x Iran ceasefire continues through January 2, 2027?",
+      "label": "January 2, 2027",
+      "cat": "war",
+      "yes_at_scan": 0.865,
+      "wallet_profile": {
+        "trades": 477,
+        "age_days": 315.4,
+        "pnl": 60192,
+        "new_wallet": false,
+        "thin": false,
+        "sharp": true
+      },
+      "after24h": null
+    },
+    {
+      "tx": "0x41f3d26be4384cfc42d66d6343a1fce1de7857224e996d212a5253614ec5d974",
+      "at": "2026-12-31T20:58:42.000Z",
+      "seen_at": "2027-01-01T05:01:31.997Z",
+      "wallet": "0x5cd5c8d7a17c78d7389d8b87b611aed83322ac33",
+      "who": "Vengeful-Netsuke",
+      "flags": [
+        "SHARP"
+      ],
+      "usd": 5824,
+      "side": "BUY",
+      "outcome": "Yes",
+      "toward_yes": true,
+      "price": 0.91,
+      "market": "0x50642b28be893e8752649e9ae6d687558fc5dcfeeecd10713cf59ef6ea0edce4",
+      "question": "Will the Fed increase interest rates by 25 bps after the January 2027 meeting?",
+      "label": "25 bps increase",
+      "cat": "fed",
+      "yes_at_scan": 0.905,
+      "wallet_profile": {
+        "trades": 10004,
+        "age_days": 883.2,
+        "pnl": 130356,
+        "new_wallet": false,
+        "thin": false,
+        "sharp": true
+      },
+      "after24h": null
+    },
+    {
+      "tx": "0xefc8306df9737f29f7b9f12eb71b66901f477d4f546767d6f989f0a136b9d713",
+      "at": "2026-12-31T20:54:46.000Z",
+      "seen_at": "2027-01-01T05:01:31.997Z",
+      "wallet": "0xfc2f4f50ce2f6045d35558a5e2d8d4b2ac6610c7",
+      "who": "Skinny-Class",
+      "flags": [
+        "SHARP"
+      ],
+      "usd": 5475.25,
+      "side": "BUY",
+      "outcome": "Yes",
+      "toward_yes": true,
+      "price": 0.7847678769,
+      "market": "0x016ee93afa0364f42ef081c6bc0a7c3a9a000000000000000000000000000000",
+      "question": "Israel x Iran ceasefire continues through January 2, 2027?",
+      "label": "January 2, 2027",
+      "cat": "war",
+      "yes_at_scan": 0.865,
+      "wallet_profile": {
+        "trades": 892,
+        "age_days": 343.5,
+        "pnl": 189794,
+        "new_wallet": false,
+        "thin": false,
+        "sharp": true
+      },
+      "after24h": null
+    },
+    {
+      "tx": "0xe272a7995f941333cf248f9c4376b7c74fc5eaddb832dc3f0c4146842df39e5b",
+      "at": "2026-12-31T19:30:01.000Z",
+      "seen_at": "2027-01-01T05:01:31.997Z",
+      "wallet": "0x2974bd0059e48f215c391882976e0f1b4c8c9c23",
+      "who": "Crowded-Distance",
+      "flags": [
+        "SHARP"
+      ],
+      "usd": 6604,
+      "side": "BUY",
+      "outcome": "Yes",
+      "toward_yes": true,
+      "price": 0.76,
+      "market": "0x016ee93afa0364f42ef081c6bc0a7c3a9a000000000000000000000000000000",
+      "question": "Israel x Iran ceasefire continues through January 2, 2027?",
+      "label": "January 2, 2027",
+      "cat": "war",
+      "yes_at_scan": 0.865,
+      "wallet_profile": {
+        "trades": 477,
+        "age_days": 315.4,
+        "pnl": 60192,
+        "new_wallet": false,
+        "thin": false,
+        "sharp": true
+      },
+      "after24h": null
+    },
+    {
+      "tx": "0x400a5470c5d9d45a6e8d301b5fb072f93eaefa4c97e78a131517972c02c1c3f5",
+      "at": "2026-12-31T13:56:52.000Z",
+      "seen_at": "2027-01-01T05:01:31.997Z",
+      "wallet": "0xfc2f4f50ce2f6045d35558a5e2d8d4b2ac6610c7",
+      "who": "Skinny-Class",
+      "flags": [
+        "SHARP"
+      ],
+      "usd": 5667.94,
+      "side": "BUY",
+      "outcome": "Yes",
+      "toward_yes": true,
+      "price": 0.8097069996,
+      "market": "0x016ee93afa0364f42ef081c6bc0a7c3a9a000000000000000000000000000000",
+      "question": "Israel x Iran ceasefire continues through January 2, 2027?",
+      "label": "January 2, 2027",
+      "cat": "war",
+      "yes_at_scan": 0.865,
+      "wallet_profile": {
+        "trades": 892,
+        "age_days": 343.5,
+        "pnl": 189794,
+        "new_wallet": false,
+        "thin": false,
+        "sharp": true
+      },
+      "after24h": null
     }
   ],
   "sent": [],
-  "updated_at": "2027-01-01T04:38:41.536Z"
+  "updated_at": "2027-01-01T05:01:31.997Z"
 }
