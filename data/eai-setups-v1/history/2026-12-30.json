@@ -6636,6 +6636,28 @@
       "lag_ms": 60079
     },
     {
+      "id": "TIA|1h|1798660800000|setup",
+      "type": "setup",
+      "at": 1798664400000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "SELL",
+      "grade": "plus",
+      "kind": "resistance rejection",
+      "level": 0.240034,
+      "touches": 5,
+      "entry": 0.23886,
+      "stop": 0.241471,
+      "targets": [
+        0.236249,
+        0.233638,
+        0.231028
+      ],
+      "at_iso": "2026-12-30T21:00:00.000Z",
+      "observed_at": "2027-01-02T06:03:01.150Z",
+      "lag_ms": 205381150
+    },
+    {
       "id": "XRP|1h|1798660800000|setup",
       "type": "setup",
       "at": 1798664400000,
@@ -6910,6 +6932,22 @@
       "at_iso": "2026-12-30T22:00:00.000Z",
       "observed_at": "2026-12-30T22:10:09.961Z",
       "lag_ms": 609961
+    },
+    {
+      "id": "TIA|1h|1798660800000|stop",
+      "type": "stop",
+      "at": 1798668000000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "SELL",
+      "entry": 0.23886,
+      "price": 0.241471,
+      "after_tp": 0,
+      "pnl_r": -1.0823,
+      "result": "STOPPED",
+      "at_iso": "2026-12-30T22:00:00.000Z",
+      "observed_at": "2027-01-02T06:03:01.150Z",
+      "lag_ms": 201781150
     },
     {
       "id": "XRP|1h|1798660800000|stop",
@@ -7520,6 +7558,28 @@
       "lag_ms": 128615
     },
     {
+      "id": "TIA|1h|1798668000000|setup",
+      "type": "setup",
+      "at": 1798671600000,
+      "pair": "TIA",
+      "tf": "1h",
+      "side": "BUY",
+      "grade": "standard",
+      "kind": "breakout",
+      "level": 0.240034,
+      "touches": 5,
+      "entry": 0.24353,
+      "stop": 0.238426,
+      "targets": [
+        0.248634,
+        0.253738,
+        0.258842
+      ],
+      "at_iso": "2026-12-30T23:00:00.000Z",
+      "observed_at": "2027-01-02T06:03:01.150Z",
+      "lag_ms": 198181150
+    },
+    {
       "id": "XRP|1h|1798668000000|setup",
       "type": "setup",
       "at": 1798671600000,
@@ -7542,5 +7602,5 @@
       "lag_ms": 128615
     }
   ],
-  "updated_at": "2027-01-02T04:00:46.330Z"
+  "updated_at": "2027-01-02T06:03:01.150Z"
 }
