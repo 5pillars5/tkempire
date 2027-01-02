@@ -2,21 +2,21 @@
   "schema_version": 1,
   "source": "PUBLIC_POLYMARKET_WALLET_WATCH",
   "cohort_id": "empire_polymarket_20261120_v1",
-  "at": "2027-01-01T21:46:30.000Z",
+  "at": "2027-01-02T02:16:22.000Z",
   "archive_days": [
-    {
-      "day": "2026-12-31",
-      "file": "data/wallet-watch-history-v1/2026-12-31.json.gz",
-      "sha256": "3bc6ff81f2aff1fe9790f8dd11b5745099e4df4734036ee9f5376bd3ae349101",
-      "count": 416,
-      "new_events": 0
-    },
     {
       "day": "2027-01-01",
       "file": "data/wallet-watch-history-v1/2027-01-01.json.gz",
-      "sha256": "7408ef9c03032d37dcf3b05b0093c86baa22a77e5667de93ce4f1cdcbd167772",
-      "count": 415,
-      "new_events": 169
+      "sha256": "b5294153e0891b883708964e8d9bedae5c7267c8274e3840cd96fa7165fa517a",
+      "count": 499,
+      "new_events": 84
+    },
+    {
+      "day": "2027-01-02",
+      "file": "data/wallet-watch-history-v1/2027-01-02.json.gz",
+      "sha256": "9f138f030fc9e1d76148052ec55352a26f47a968f56212a9cc4379b097b13fa0",
+      "count": 46,
+      "new_events": 46
     }
   ],
   "successful_wallets": 8,
@@ -27,7 +27,7 @@
       "wallet": "0x76eca4109d0dfe8649d5e3861dfccac67ae7d630",
       "status": "ok",
       "pages": 1,
-      "sampled": 0
+      "sampled": 7
     },
     {
       "wallet": "0x93fb8127a1b21a112b11af936361225df0563e4a",
@@ -39,13 +39,13 @@
       "wallet": "0xf705fa045201391d9632b7f3cde06a5e24453ca7",
       "status": "ok",
       "pages": 1,
-      "sampled": 137
+      "sampled": 154
     },
     {
       "wallet": "0xa19cbababc312f9df185e49d7004c249ed1ade6b",
       "status": "ok",
-      "pages": 1,
-      "sampled": 198
+      "pages": 2,
+      "sampled": 279
     },
     {
       "wallet": "0x646404ea0d3bd89a4c96af6f155a20b2545186bc",
@@ -72,7 +72,7 @@
       "sampled": 0
     }
   ],
-  "scan_trades": 429,
+  "scan_trades": 534,
   "execution_authority": "none",
   "collection_window_seconds": 86400,
   "history_limitations": "Up to 3 keyset pages of 200 activities per wallet per scan; missed observations are possible."
